@@ -8,6 +8,7 @@ import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs
 import { lightShape, packNear } from "../../../packages/opencities/src/builder/detail.mjs";
 import { readGlb } from "../../../packages/opencities/src/builder/glb.mjs";
 import { addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { CAPS, cap } from "./culiacan-dorados.mjs";
 import { cross, glb, round, shape as plainShape, sub } from "./tools.mjs";
 
 const { PI, cos, sin, min, max, floor, hypot } = Math;
@@ -1262,17 +1263,18 @@ const RIVERS = {
   izquierdo: { name: "Malecón Margen Izquierdo", ids: ["w1590607497", "w193020652", "w1592185211", "w1592185213"], notes: "The two roadways are from OpenStreetMap. The state government says its first 4.5 of 6 km opened on December 6, 2026, 32 m wide with a 4 m walk by the river, a cycleway, benches and LED lamps: https://sinaloa.gob.mx/con-el-malecon-margen-izquierdo-no-solo-buscamos-la-materializacion-sino-impulsar-obras-que-reconstruyan-el-tejido-social-gobernadora-graciela-dominguez/. Where each part lies within that width is estimated." },
 };
 for (const [key, r] of Object.entries(RIVERS)) { const l = track(MALECON[key].river.map(xy)).l, n = r.ids.length; r.ids.forEach((id, i) => { ALL[`malecon-${key}-${i + 1}`] = { make: malecon(key, (l * i) / n, (l * (i + 1)) / n), open: true, building: id, name: r.name, notes: r.notes }; }); }
+for (const key of Object.keys(CAPS)) ALL[`estadio-dorados-${key}`] = { make: async () => cap(key)(KIT), partly: true, plain: true, building: "w665630739", name: "Estadio Dorados", notes: "A narrow cap on a wall or railing that the stadium's own model draws, measured there. It is a model of its own because that one is open, and this one has to stop people at the end of the stands." };
 for (const d of ["models", "near"]) mkdirSync(folder + d, { recursive: true });
 /** Terraces and stairs that people can walk on, model by model. The map itself keeps them as one list. */
 const PAVED = new URL("culiacan-floors.json", import.meta.url), FLOORS = existsSync(PAVED) ? JSON.parse(readFileSync(PAVED, "utf8")) : {};
 const chosen = process.argv.slice(2), facts = read("facts.json");
 for (const [id, o] of Object.entries(ALL)) {
   if (chosen.length && !chosen.includes(id)) continue;
-  const { s, light, at: [x, y], floors } = await o.make(), foot = Math.round(smooth([2 * x, 2 * y]) * 10) / 10;
+  const { s, light, at: [x, y], floors, gates = o.gates?.() } = await o.make(), foot = Math.round(smooth([2 * x, 2 * y]) * 10) / 10;
   const soup = async (t) => { for (const p of t.sets.values()) for (let j = 0; j < p.length; j += 3) { p[j] -= x; p[j + 1] -= foot; p[j + 2] += y; } return readGlb(glb(t)); };
   const { soup: fine, ...pictures } = await soup(s), { full, small, faces, smallFaces } = await packNear(fine, pictures);
-  const model = { id, building: o.building, name: o.name, by: "eduardoemb", at: [LAT + y / KY, LON + x / KX].map((v) => Math.round(v * 1e7) / 1e7), near: true, ...(o.open && { open: true }), ...(o.partly && { partly: true }), ...(o.gates && { gates: o.gates() }), ...(o.road && { road: o.road }), replaces: o.replaces ?? [], source: `https://www.openstreetmap.org/${{ n: "node", w: "way", r: "relation" }[o.building[0]]}/${o.building.slice(1)}`, license: "ODbL-1.0", notes: o.notes, ...(await lightShape((await soup(light)).soup)) };
-  saveModel(folder, model); writeFileSync(`${folder}near/${id}.bin`, full); writeFileSync(`${folder}near/${id}-small.bin`, small);
+  const model = { id, building: o.building, name: o.name, by: "eduardoemb", at: [LAT + y / KY, LON + x / KX].map((v) => Math.round(v * 1e7) / 1e7), ...(!o.plain && { near: true }), ...(o.open && { open: true }), ...(o.partly && { partly: true }), ...(gates && { gates }), ...(o.road && { road: o.road }), replaces: o.replaces ?? [], source: `https://www.openstreetmap.org/${{ n: "node", w: "way", r: "relation" }[o.building[0]]}/${o.building.slice(1)}`, license: "ODbL-1.0", notes: o.notes, ...(await lightShape((await soup(light)).soup)) };
+  saveModel(folder, model); if (!o.plain) { writeFileSync(`${folder}near/${id}.bin`, full); writeFileSync(`${folder}near/${id}-small.bin`, small); }
   scene = addToScene(scene, model, place.center); facts[o.building] = { ...facts[o.building], name: facts[o.building]?.name ?? o.name };
   if (floors) FLOORS[id] = floors.map(({ width, line }) => [width, ...line.flatMap(([a, b, h]) => [a, b, h].map((v) => Math.round(v * 200) / 100))]);
   console.log(`${o.name}: ${faces} triangles up close (${Math.round(full.length / 1024)} KB), ${smallFaces} on a phone (${Math.round(small.length / 1024)} KB)`);
