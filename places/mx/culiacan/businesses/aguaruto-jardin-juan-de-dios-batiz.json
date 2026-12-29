@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-jardin-juan-de-dios-batiz",
+  "name": "Jardín de Niños Juan de Dios Bátiz",
+  "category": "kindergarten",
+  "at": [
+    24.77628488,
+    -107.51658413
+  ],
+  "address": "Avenida Hermanos Flores Magón, Aguaruto",
+  "website": "https://www.sepyc.gob.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}

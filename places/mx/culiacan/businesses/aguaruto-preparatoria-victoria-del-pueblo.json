@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-preparatoria-victoria-del-pueblo",
+  "name": "Preparatoria Victoria del Pueblo",
+  "category": "high school",
+  "at": [
+    24.77894156,
+    -107.51358663
+  ],
+  "address": "Avenida Canal de Panamá, Aguaruto",
+  "website": "https://www.uas.edu.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}

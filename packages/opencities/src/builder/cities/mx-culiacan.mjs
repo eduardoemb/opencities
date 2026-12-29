@@ -31,6 +31,10 @@ const ROWS = [
   [[-107.392863, 24.797468], [-107.393831, 24.797417]],
   [[-107.397823, 24.797289], [-107.400145, 24.79718]],
 ];
+// Shade trees of Aguaruto's square and cemetery. Each stands where Sentinel-2 (October 2025) shows a treetop's green, and in the square where ESA WorldCover says trees too. The exact spots and their heights are estimated.
+const SHADE = [[-107.511614,24.781563],[-107.511594,24.781482],[-107.511554,24.781437],[-107.511633,24.781411],[-107.508793,24.778999],[-107.508828,24.778985],[-107.5087,24.778398],[-107.508628,24.77835],[-107.508751,24.778627],[-107.508389,24.778278],[-107.50853,24.778811],[-107.508424,24.778415],[-107.508591,24.778698],[-107.50891,24.778665],[-107.508877,24.778479],[-107.508727,24.778732],[-107.508539,24.778657],[-107.508559,24.778224],[-107.508866,24.778539],[-107.508669,24.778492],[-107.508616,24.778575],[-107.508671,24.778225],[-107.508744,24.778803],[-107.508478,24.778458],[-107.50829,24.778339],[-107.508588,24.778457],[-107.508487,24.778883],[-107.508536,24.778292],[-107.508397,24.778681],[-107.508771,24.778345],[-107.508659,24.77874],[-107.508823,24.778617],[-107.508809,24.778479],[-107.50856,24.778522],[-107.508516,24.77874],[-107.508741,24.778247],[-107.508851,24.778722],[-107.508605,24.778875],[-107.508723,24.778456],[-107.508637,24.778796],[-107.508529,24.778379],[-107.508462,24.7787],[-107.508977,24.7787],[-107.508463,24.778317],[-107.508397,24.77849],[-107.508703,24.778545],[-107.508795,24.778539],[-107.508637,24.778157],[-107.508493,24.778238],[-107.508697,24.778321],[-107.508693,24.778678],[-107.508929,24.778597],[-107.508402,24.778352],[-107.508631,24.778412],[-107.50868,24.778846],[-107.508662,24.778621],[-107.508782,24.778409],[-107.506483,24.781906],[-107.505525,24.78206],[-107.505203,24.782231],[-107.504977,24.78232],[-107.505212,24.782109],[-107.505689,24.782306],[-107.505292,24.782157],[-107.505424,24.782066],[-107.504892,24.782137],[-107.505595,24.782147],[-107.505825,24.782328],[-107.506495,24.782074],[-107.504983,24.78211],[-107.505324,24.782075],[-107.505904,24.782313],[-107.506598,24.78186],[-107.505462,24.782182],[-107.506113,24.782283],[-107.504916,24.782237],[-107.505047,24.782216],[-107.506142,24.782362],[-107.505375,24.782526],[-107.506523,24.782],[-107.50636,24.781898],[-107.505277,24.782455],[-107.506295,24.78246],[-107.505267,24.782529],[-107.506682,24.781942],[-107.506577,24.781947],[-107.505678,24.782064],[-107.505521,24.782258],[-107.505805,24.781976],[-107.506163,24.782525],[-107.505621,24.782004],[-107.505125,24.782199],[-107.505113,24.782337],[-107.506366,24.782],[-107.50482,24.782239],[-107.506686,24.781857],[-107.505376,24.782139]];
+/** The town of Aguaruto, as [longitude, latitude] and meters around it, where every house keeps its own shape. */
+const TOWN = [-107.5085, 24.777, 1300];
 const KX = 111320 * Math.cos((24.8 * Math.PI) / 180), KY = 111320;
 /** Trees along a line, `gap` meters apart, `off` to its left. */
 function along(line, gap, off, tree) {
@@ -45,11 +49,14 @@ function along(line, gap, off, tree) {
 // A photo shows royal palms in rows on the boulevard's grass. How far apart they stand and their 14 m are estimated.
 const trees = {
   source: { name: "OpenStreetMap contributors", license: "ODbL-1.0", url: "https://www.openstreetmap.org/copyright", used: "Rows of trees. The royal palms of Boulevard Gabriel Leyva Solano are from https://commons.wikimedia.org/wiki/File:Boulevard_Gabriel_Leyva_Solano,_Culiac%C3%A1n,_14_de_julio_de_2022.jpg (CC0)" },
-  read: async () => [...PALMS.flatMap((l) => [-2.6, 2.6].flatMap((off) => along(l, 9, off, { tall: 14, shape: shapeOf("Roystonea") }))), ...[-15, 15].flatMap((off) => along(POND, 6, off, { tall: 13, shape: shapeOf("Roystonea") })), ...ROWS.flatMap((l) => along(l, 8, 0, { tall: 7 }))],
+  read: async () => [...PALMS.flatMap((l) => [-2.6, 2.6].flatMap((off) => along(l, 9, off, { tall: 14, shape: shapeOf("Roystonea") }))), ...[-15, 15].flatMap((off) => along(POND, 6, off, { tall: 13, shape: shapeOf("Roystonea") })), ...ROWS.flatMap((l) => along(l, 8, 0, { tall: 7 })), ...SHADE.map(([lon, lat], i) => ({ lon, lat, tall: 6.5 + (i * 7) % 5 * 0.7 }))],
 };
 
 // Plots, as [longitude, latitude] corners, where a landmark's own 3D model stands and the satellites' outlines would show through it: the slide of Parque 87, Iglesia del Carmen, the terrace of La Lomita, and the square, the cemetery and a school of Aguaruto.
 const DRAWN = [
+  // The town hall of Aguaruto and its parish church, whose outlines come from here too.
+  [[-107.508694, 24.779048], [-107.508764, 24.77921], [-107.508872, 24.779174], [-107.508843, 24.779084], [-107.508927, 24.779057], [-107.508892, 24.778976]],
+  [[-107.511604, 24.781446], [-107.511158, 24.781446], [-107.511158, 24.781662], [-107.511604, 24.781662]],
   [[-107.509058, 24.778748], [-107.508701, 24.778107], [-107.507966, 24.778437], [-107.508311, 24.779075]],
   [[-107.506849, 24.782435], [-107.505267, 24.782696], [-107.50467, 24.782124], [-107.506704, 24.781829], [-107.50678, 24.782075]],
   [[-107.514557, 24.776961], [-107.513629, 24.777038], [-107.513577, 24.776174], [-107.514472, 24.776075]],
@@ -129,6 +136,8 @@ function volumes(pieces, taken, at, [s, w, n, e]) {
 }
 /** Meters from which a house keeps its own shape and height, about two floors. Lower ones are joined. */
 const TWO = 6.5;
+const SINGLE = 17600;
+const inTown = ([lon, lat]) => Math.hypot((lon - TOWN[0]) * KX, (lat - TOWN[1]) * KY) < TOWN[2];
 /** Houses that the map lacks, and Google's satellite heights of 2023 for every building without a height or floors on the map. */
 async function roofs(buildings, box, { say }) {
   const mapped = buildings.map(lineOf).filter((l) => l.length > 3), pieces = unmapped(await overturePieces(box, say), mapped).filter((q) => !DRAWN.some((plot) => inside(middle(q.ring), plot)));
@@ -136,7 +145,10 @@ async function roofs(buildings, box, { say }) {
   const at = await openTops({ manifest: "87_EPSG_32613_2023_06_30.json", zone: 13 }, box);
   const more = volumes([...pieces, NEW], [...mapped, ...DRAWN], at, box);
   say(`${more.lacking} large roofs that no map has, and ${more.stepped} buildings with a higher part.`);
-  const measured = withTops(more.pieces, at).map((q, i) => { const m = more.pieces[i].m ?? q.m; return { ...q, m, ...(m >= TWO && { own: true }) }; });
+  const measured = withTops(more.pieces, at).map((q, i) => { const m = more.pieces[i].m ?? q.m; return { ...q, m, own: undefined, ...((q.own || m >= TWO) && { tall: true }) }; });
+  // The builder keeps single houses for the nearest 17,680 only, so the town's come first and the tall ones nearest the center after them.
+  const rank = (q) => { const c = middle(q.ring); return inTown(c) ? 0 : q.tall ? Math.hypot(...meters(c)) : Infinity; }, order = measured.map((q) => [rank(q), q]).filter(([r]) => r < Infinity).sort((a, b) => a[0] - b[0]);
+  for (const [, q] of order.slice(0, SINGLE)) q.own = true;
   return { added: addTops(buildings, at), houses: measured };
 }
 

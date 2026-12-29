@@ -590,14 +590,76 @@ function townSquare() {
     const post = oct(3.3, 0); post.forEach(([a, , b], i) => { s.bar("paint #e9e6dc", [a, g + 0.9, b], [a, g + 3.7, b], 0.18); const [d, , e] = post[(i + 1) % 8]; if (i && i !== 7) { for (const h of [1.1, 1.75]) s.bar(IRON, [a, g + h, b], [d, g + h, e], 0.06); if (fine) for (let k = 1; k < 9; k++) s.bar(IRON, [a + ((d - a) * k) / 9, g + 1.1, b + ((e - b) * k) / 9], [a + ((d - a) * k) / 9, g + 1.75, b + ((e - b) * k) / 9], 0.035); } });
     s.skin("paint #e9e6dc", [oct(3.95, 3.65), oct(3.95, 3.9)], { base: true, cap: false }); s.skin("metal #9c5342", [oct(4.05, 3.9), oct(0.5, 5.2), oct(0.1, 5.9)]);
     if (fine) for (let k = 0; k < 8; k++) { const t = (k * PI) / 4 + PI / 8; bench(s, [c[0] + 6.6 * cos(t), c[1] + 6.6 * sin(t)], [-sin(t), cos(t)]); }
+    // Lamps and benches along the walks, turned toward the kiosk.
+    for (const e of edge.flatMap((p, i) => [p, lerp(p, edge[(i + 1) % n], 0.5)])) { const l = len(c, e), d = [(e[0] - c[0]) / l, (e[1] - c[1]) / l], o = [-d[1], d[0]]; for (const at of [13, 23, 33]) { const p = [c[0] + d[0] * at + o[0] * 1.5, c[1] + d[1] * at + o[1] * 1.5], b = [c[0] + d[0] * (at + 4) - o[0] * 1.45, c[1] + d[1] * (at + 4) - o[1] * 1.45]; if (at > l - 4 || len(p, shade) < 17) continue; if (at !== 23) { const h = ground(...p); s.skin(IRON, [round(0.13, h, 6, p[0], -p[1]), round(0.06, h + 0.7, 6, p[0], -p[1]), round(0.05, h + 3.3, 6, p[0], -p[1])]); s.skin("lamp #ffe9bd", [round(0.1, h + 3.3, 6, p[0], -p[1]), round(0.2, h + 3.5, 6, p[0], -p[1]), round(0.05, h + 3.75, 6, p[0], -p[1])]); } if (fine && len(b, shade) > 17) bench(s, b, d); } }
     // The court's roof stands about 7 m high on posts, in a shallow arch.
     const [A, B] = len(roof[0], roof[1]) > len(roof[1], roof[2]) ? [[roof[0], roof[1]], [roof[3], roof[2]]] : [[roof[1], roof[2]], [roof[0], roof[3]]], gr = ground(...shade), up = (p, h) => [p[0], gr + h, -p[1]];
-    pave(s, inset(roof, 1), "concrete #a8a59c", 0.09);
-    for (let k = 0; k <= 5; k++) { const a = lerp(A[0], A[1], k / 5), b = lerp(B[0], B[1], k / 5); for (const p of [a, b]) s.bar("metal #8c9196", up(p, -0.3), up(p, 6), 0.28); for (let i = 0; i < 6; i++) { const h = (t) => 6 + 1.6 * sin(PI * t); s.bar("metal #8c9196", up(lerp(a, b, i / 6), h(i / 6)), up(lerp(a, b, (i + 1) / 6), h((i + 1) / 6)), 0.16); } }
+    pave(s, inset(roof, 0.6), "paint #34594c", 0.09); { const [m0, m1] = [lerp(A[0], B[0], 0.5), lerp(A[1], B[1], 0.5)], along = (t) => lerp(m0, m1, t); for (const [a, b] of [[0.06, 0.26], [0.74, 0.94]]) pave(s, ccw(strip(along(a), along(b), 3.6)), "paint #7a3336", 0.11); pave(s, ccw(strip(along(0.497), along(0.503), 12)), "paint #e8e6de", 0.11);
+      // A backboard at each end.
+      for (const [t, w] of [[0.05, 0.08], [0.95, 0.92]]) { const p = along(t), q = along(w), [e, k] = strip(p, q, 1.8); s.bar("paint #e9e4d6", up(p, 0), up(p, 3.4), 0.16); s.bar("paint #f3f3ef", up([(e[0] + q[0] - p[0]), (e[1] + q[1] - p[1])], 3.3), up([(k[0] + q[0] - p[0]), (k[1] + q[1] - p[1])], 3.3), 0.06, 1.05); s.bar("paint #e9e4d6", up(p, 3.2), up(q, 3.2), 0.1); s.bar("paint #c9562f", up(q, 3.05), up(lerp(q, along(0.5), 0.05), 3.05), 0.35, 0.04); } }
+    for (let k = 0; k <= 5; k++) { const a = lerp(A[0], A[1], k / 5), b = lerp(B[0], B[1], k / 5); for (const p of [a, b]) s.bar("paint #e9e4d6", up(p, -0.3), up(p, 6), 0.28); for (let i = 0; i < 6; i++) { const h = (t) => 6 + 1.6 * sin(PI * t); s.bar("paint #e9e4d6", up(lerp(a, b, i / 6), h(i / 6)), up(lerp(a, b, (i + 1) / 6), h((i + 1) / 6)), 0.16); } }
     for (let i = 0; i < 8; i++) { const h = (t) => 6.15 + 1.6 * sin(PI * t), [t0, t1] = [i / 8, (i + 1) / 8], q = [up(lerp(A[0], B[0], t0), h(t0)), up(lerp(A[1], B[1], t0), h(t0)), up(lerp(A[1], B[1], t1), h(t1)), up(lerp(A[0], B[0], t1), h(t1))]; away(s, "metal #d5d9da", up(shade, -30), ...q); away(s, "metal #b4b9bb", up(shade, 60), ...q.map(([x, y, w]) => [x, y - 0.05, w])); }
+    // Trusses under the arch, as a photo shows them.
+    if (fine) for (let k = 0; k <= 5; k++) { const a = lerp(A[0], A[1], k / 5), e = lerp(B[0], B[1], k / 5), low = (t) => 5.4 + 1.6 * sin(PI * t), top = (t) => 6 + 1.6 * sin(PI * t); for (let i = 0; i < 12; i++) { const [t, v] = [i / 12, (i + 1) / 12]; s.bar("paint #e9e4d6", up(lerp(a, e, t), low(t)), up(lerp(a, e, v), low(v)), 0.09); s.bar("paint #e9e4d6", up(lerp(a, e, t), i % 2 ? top(t) : low(t)), up(lerp(a, e, v), i % 2 ? low(v) : top(v)), 0.06); } }
+    townHall(s, fine);
     return s;
   };
   return { s: draw(true), light: draw(false), at: midOf(TOWN.plaza.map(xy)) };
+}
+/** Meters east and north of the town's middle, as the outlines below were read. */
+const inTown = ([x, y]) => xy([24.7785 + y / 111320, -107.5072 + x / 101050]);
+/** A front seen straight on: `a` meters to the right along it, `h` up, and `o` out toward the viewer. */
+function front(from, to) {
+  const [p, q] = [from, to].map(inTown), l = len(p, q), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], g = Math.max(ground(...p), ground(...q)), spot = (a, o) => [p[0] + u[0] * a + u[1] * o, p[1] + u[1] * a - u[0] * o];
+  return { l, g, spot, at: (a, h, o = 0) => { const [x, y] = spot(a, o); return [x, g + h, -y]; } };
+}
+/** A flat plate from a counterclockwise outline of [a, h], with openings cut through it. */
+function plate(s, m, f, ring, holes, o, thick) {
+  const cuts = holes.map((r) => [...r].reverse()), all = [ring, ...cuts].flat(), P = (q, d) => f.at(q[0], q[1], d);
+  for (const [i, j, k] of ShapeUtils.triangulateShape(ring.map((p) => new Vector2(...p)), cuts.map((r) => r.map((p) => new Vector2(...p))))) { const t = [all[i], all[j], all[k]], up = area(t) > 0 ? t : [t[0], t[2], t[1]]; s.tri(m, ...up.map((q) => P(q, o))); s.tri(m, ...[up[0], up[2], up[1]].map((q) => P(q, o - thick))); }
+  for (const r of [ring, ...cuts]) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; s.quad(m, P(p, o), P(p, o - thick), P(q, o - thick), P(q, o)); });
+}
+const rect = (a, b, h, k) => [[a, h], [b, h], [b, k], [a, k]], arch = (c, w, h, k, n = 8) => [[c - w / 2, h], [c + w / 2, h], ...Array.from({ length: n + 1 }, (_, i) => [c + (w / 2) * cos((i * PI) / n), k - w / 2 + (w / 2) * sin((i * PI) / n)])];
+/** Aguaruto's parish church: a white front under a stepped bell wall, with its nave and the iron fence before it. */
+function parish() {
+  const WHITE = "paint #f0eee8", TRIM = "stone #dccdb2", IRON = "metal #24262a", draw = (fine) => {
+    const s = shape(), f = front([-430.3, 345.6], [-429.9, 335.6]), c = 6.8, half = [[3.1, 6.3], [2.6, 6.6], [2.3, 7.2], [2.25, 8.6], [2.1, 9.1], [1.75, 9.4], [1.65, 10], [1.65, 11.4], [1.5, 11.9], [1.1, 12.2], [1, 12.7], [1, 13.4], [0.8, 13.8], [0.4, 14.05]];
+    const arches = [[-1.45, 0.75, 6.9, 8.5], [0, 0.75, 6.9, 8.5], [1.45, 0.75, 6.9, 8.5], [-0.75, 0.75, 9.7, 11.4], [0.75, 0.75, 9.7, 11.4], [0, 0.8, 12.35, 13.6]].map(([a, w, h, k]) => [c + a, w, h, k]);
+    plate(s, WHITE, f, [[0, -0.4], [10, -0.4], [10, 6.3], ...half.map(([a, h]) => [c + a, h]), [c, 14.1], ...[...half].reverse().map(([a, h]) => [c - a, h]), [0, 6.3]], arches.map((q) => arch(...q)), 0, 0.9);
+    // Moldings: over each arch, along the cornice and around the door.
+    for (const [a, w, h, k] of arches) { const r = arch(a, w + 0.3, h, k + 0.15).slice(2); for (let i = 0; i + 1 < r.length; i++) s.bar(TRIM, f.at(...r[i], 0.04), f.at(...r[i + 1], 0.04), 0.13, 0.13); }
+    for (const [h, w] of [[5.3, 0.16], [6.3, 0.22]]) s.bar(TRIM, f.at(0, h, 0.05), f.at(10, h, 0.05), w, w);
+    const D = 6.5; plate(s, TRIM, f, rect(D - 1.35, D + 1.35, 0.1, 3.75), [rect(D - 0.95, D + 0.95, 0.1, 3.35)], 0.12, 0.2); plate(s, "paint #4b2c22", f, rect(D - 0.95, D + 0.95, 0.1, 3.35), [], 0.03, 0.05); s.bar("paint #2f1b15", f.at(D, 0.1, 0.04), f.at(D, 3.35, 0.04), 0.05, 0.05);
+    for (let k = 0; k < 2; k++) s.bar("stone #c9bda6", f.at(D - 1.9 + k * 0.2, 0.05 + k * 0.12, 0.65 - k * 0.3), f.at(D + 1.9 - k * 0.2, 0.05 + k * 0.12, 0.65 - k * 0.3), 0.5, 0.14);
+    // Three wrought-iron stars on the wall, which light up after dark as the cross does.
+    for (const a of [1.9, 4.45, 8.7]) { for (let k = 0; k < 4; k++) { const t = (k * PI) / 4; s.bar(IRON, f.at(a - 0.42 * cos(t), 4.1 - 0.42 * sin(t), 0.1), f.at(a + 0.42 * cos(t), 4.1 + 0.42 * sin(t), 0.1), 0.09, 0.06); } plate(s, "lamp #ffe2ad", f, arch(a, 0.3, 3.95, 4.25), [], 0.18, 0.08); }
+    s.bar("neon #4d86ff", f.at(c, 14.05, -0.45), f.at(c, 15.7, -0.45), 0.14); s.bar("neon #4d86ff", f.at(c - 0.55, 15.1, -0.45), f.at(c + 0.55, 15.1, -0.45), 0.14);
+    hut(s, [[-429.6, 335.7], [-401, 337], [-401, 345.5], [-429.6, 345.5]].map(inTown), 5.9, WHITE, "concrete #cfcabf"); hut(s, [[-407, 345.6], [-401, 345.6], [-401.5, 351], [-407.2, 350.8]].map(inTown), 4.3, WHITE, "concrete #cfcabf");
+    // The yard and its fence, 7 m out, open in front of the door.
+    pave(s, ccw([[-3, 0.2], [-3, 7], [13, 7], [13, 0.2]].map(([a, o]) => f.spot(a, o))), "stone #bfb09a", 0.05);
+    for (const [p, q] of [[[-3, 0.2], [-3, 7]], [[-3, 7], [5, 7]], [[8, 7], [13, 7]], [[13, 7], [13, 0.2]]]) {
+      const l = len(p, q), n = Math.round(l / 2.5), on = (t, h) => { const [x, y] = f.spot(...lerp(p, q, t)); return [x, ground(x, y) + h, -y]; };
+      s.bar("stone #cfc3ac", on(0, 0.2), on(1, 0.2), 0.25, 0.5); for (const h of [0.6, 1.85]) s.bar(IRON, on(0, h), on(1, h), 0.05); for (let k = 0; k <= n; k++) s.bar(IRON, on(k / n, 0), on(k / n, 2.15), 0.14);
+      if (fine) for (let k = 1; k < l / 0.2; k++) s.bar(IRON, on((k * 0.2) / l, 0.45), on((k * 0.2) / l, 2), 0.025);
+    }
+    return s;
+  };
+  return { s: draw(true), light: draw(false), at: inTown([-416, 341]) };
+}
+/** The town hall across from the square, white with two floors, and the family services office in cream beside it. */
+function townHall(s, fine) {
+  const WHITE = "paint #f1f0ea", CREAM = "paint #ebe2c8", f = front([-170.9, 54.2], [-152.3, 61.1]), hole = "glass #39434b", IRON = "metal #2b2d30";
+  const box = (m, a, b, h, k, o, d) => { const p = [f.spot(a, o - d), f.spot(b, o - d), f.spot(b, o), f.spot(a, o)], up = (y) => ccw(p).map(([x, w]) => [x, f.g + y, -w]); s.skin(m, [up(h), up(k)], { base: h > 0.3 }); };
+  hut(s, [[-152.3, 61.1], [-158.4, 77.8], [-168, 74.3], [-164.5, 64.7], [-173.5, 61.4], [-170.9, 54.2]].map(inTown), 6.8, WHITE, "concrete #cbc7bd");
+  // The gable over the middle, the cream part and the office that steps forward.
+  plate(s, WHITE, f, [[7.3, 6.7], [12.7, 6.7], [12.7, 7.1], [10.7, 8.3], [9.3, 8.3], [7.3, 7.1]], [], 0.08, 0.3);
+  box(CREAM, 12.4, 14.9, -0.3, 7, 0.12, 0.3); box(CREAM, 14.9, 19.8, -0.3, 7.5, 1.3, 1.4);
+  // The porch on the left, with a terrace above it.
+  for (const a of [0.8, 3.4, 6]) box(WHITE, a - 0.18, a + 0.18, -0.3, 3.7, 2.2, 0.36); box(WHITE, 0.5, 6.4, 3.7, 4.8, 2.35, 2.4); plate(s, "paint #8f8d86", f, rect(3, 5.6, 5, 6.3), [], 0.03, 0.05); plate(s, "paint #56524b", f, rect(2.4, 4, 0, 2.6), [], 0.03, 0.05);
+  const window = (a, b, h, k, o) => { plate(s, hole, f, rect(a, b, h, k), [], o + 0.03, 0.05); if (fine) for (let x = a + 0.12; x < b; x += 0.16) s.bar(IRON, f.at(x, h - 0.05, o + 0.1), f.at(x, k + 0.05, o + 0.1), 0.025); };
+  window(8.7, 10.3, 4.2, 5.7, 0); window(12.9, 13.6, 4, 5.8, 0.12); window(14, 14.7, 4, 5.8, 0.12); window(15.6, 17.8, 4.4, 6.9, 1.3); plate(s, "paint #4a3326", f, arch(16.6, 1.6, 0, 2.9), [], 1.33, 0.05); window(8.2, 9.2, 1, 2.3, 0);
+  box("metal #c9ccca", 7.6, 8.5, 5.2, 5.75, 0.55, 0.55); box(WHITE, 7.4, 12.4, -0.2, 2.6, 2.6, 0.25); box("stone #c3bbab", 7, 12.8, -0.2, 0.16, 5.5, 2.9);
+  for (const h of [0.45, 0.85]) s.bar("paint #f4f3ee", f.at(13.2, h, 4.4), f.at(19.8, h, 4.4), 0.06); for (let k = 0; k <= 6; k++) s.bar("paint #f4f3ee", f.at(13.2 + k * 1.1, -0.2, 4.4), f.at(13.2 + k * 1.1, 0.95, 4.4), 0.08);
 }
 /** Panteón Aguaruto: each tomb and small chapel where the open outlines have it. */
 function cemetery() {
@@ -657,7 +719,8 @@ const ALL = {
   "explanada-asta": { make: meeting, open: true, building: "w1480977647", name: "Explanada del Asta Bandera", notes: `${FROM} The lawns, the pool and the paving are drawn from an aerial photo at ${S360("parque-las-riberas-de-culiacan")}. Lettering and the flag are left out.` },
   "jardin-botanico-estanque": { make: lilies, open: true, building: "w179930786", name: "Jardín Botánico Culiacán", notes: `${FROM} The lily pond is drawn from photos at ${S360("jardin-botanico-culiacan")}. The garden's artworks are left out.` },
   ...Object.fromEntries(Object.entries(GROUNDS).map(([id, g]) => [id, { make: grounds(g), open: true, building: g.building, name: g.name, notes: `${FROM} Colors and lines are typical ones.` }])),
-  "aguaruto-plazuela": { make: townSquare, open: true, building: "w273009379", name: "Plazuela de Aguaruto", notes: `${FROM} That the small roof near the middle is the kiosk is an inference. Its place and size, about 7 m across, and the high roof over the court are from Roofs and heights are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). No openly licensed photo was found, so the kiosk's shape and colors, the walks and the beds are typical ones.` },
+  "aguaruto-plazuela": { make: townSquare, open: true, building: "w273009379", name: "Plazuela de Aguaruto", notes: `${FROM} The kiosk's spot and size, the high roof and the town hall are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). No open photo of the kiosk was found, so its shape, the walks, beds and lamps are typical ones. Roof and court from a photo at tvpacifico.mx/noticias/319996, town hall from one at riodoce.mx/2020/01/03 (Amenaza de bomba en Aguaruto). Its signs and pictures are left out.` },
+  "aguaruto-parroquia": { make: parish, open: true, building: "n2778996554", name: "Parroquia de San Bartolomé Apóstol", notes: `OpenStreetMap has no outline of the church yet, so this uses the town's own number there. Outline: Overture Maps. Name and spot: INEGI's DENUE (2026). The front, bell wall, cross and fence are drawn from a photo by the city's culture institute (IMCC) in tusbuenasnoticias.com, "Fiestas Patronales de San Bartolomé 2025". Heights are estimated from it. The sides are plain because no photo shows them.` },
   "aguaruto-panteon": { make: cemetery, open: true, building: "w294293568", name: "Panteón Aguaruto", notes: `${FROM} Each tomb stands where Overture Maps has an outline, as high as Google Open Buildings 2.5D Temporal (2023) reads, within 1.3 to 3.2 m. Their colors and crosses are typical ones. The name is from INEGI's business directory (DENUE, 2026).` },
   "aguaruto-cam-10": { make: schoolYard, open: true, building: "w294293590", name: "Centro de Atención Múltiple 10", notes: `${FROM} Roofs and heights are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). Colors and windows are typical ones. The name is from INEGI's business directory (DENUE, 2026).` },
   "aguaruto-beisbol": { make: townDiamond, open: true, building: "w294293581", name: "Campo de béisbol de Aguaruto", notes: `${FROM} Which corner is home is read from the shape of the field.` },

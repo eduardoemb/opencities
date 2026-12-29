@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-primaria-ezequiel-almanza",
+  "name": "Escuela Primaria Ezequiel Almanza Villegas",
+  "category": "primary school",
+  "at": [
+    24.77638067,
+    -107.50797062
+  ],
+  "address": "Avenida Adolfo López Mateos, Aguaruto",
+  "website": "https://www.sepyc.gob.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}

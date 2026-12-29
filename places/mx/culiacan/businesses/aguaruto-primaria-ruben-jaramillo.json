@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-primaria-ruben-jaramillo",
+  "name": "Escuela Primaria Rubén Jaramillo",
+  "category": "primary school",
+  "at": [
+    24.77689741,
+    -107.51672128
+  ],
+  "address": "Avenida Hermanos Flores Magón, Aguaruto",
+  "website": "https://www.sepyc.gob.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}

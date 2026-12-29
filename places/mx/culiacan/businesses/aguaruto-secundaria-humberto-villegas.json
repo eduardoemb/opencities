@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-secundaria-humberto-villegas",
+  "name": "Escuela Secundaria Profesor Humberto Villegas Castaños",
+  "category": "secondary school",
+  "at": [
+    24.77591708,
+    -107.51149931
+  ],
+  "address": "Calle Avellana, Aguaruto",
+  "website": "https://www.sepyc.gob.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-jardin-maria-helena-chanes",
+  "name": "Jardín de Niños María Helena Chanes",
+  "category": "kindergarten",
+  "at": [
+    24.78190296,
+    -107.51152239
+  ],
+  "address": "Calle Iglesia, Aguaruto",
+  "website": "https://www.sepyc.gob.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}

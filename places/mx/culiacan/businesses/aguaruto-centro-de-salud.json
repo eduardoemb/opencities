@@ -1,0 +1,14 @@
+{
+  "id": "aguaruto-centro-de-salud",
+  "name": "Centro de Salud Aguaruto",
+  "category": "clinic",
+  "at": [
+    24.77795789,
+    -107.50860146
+  ],
+  "address": "Avenida Adolfo López Mateos, Aguaruto",
+  "website": "https://saludsinaloa.gob.mx",
+  "source": "https://www.inegi.org.mx/app/descarga/?ti=6",
+  "checked": "2026-12-28",
+  "by": "eduardoemb"
+}
