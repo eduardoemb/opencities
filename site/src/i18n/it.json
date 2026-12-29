@@ -28,6 +28,7 @@
   "near.failed": "Non è stato possibile leggere la tua posizione. Controlla che il browser lo consenta.",
   "search.park": "Parco, {where}",
   "search.park.only": "Parco",
+  "search.greaterLondon": "Grande Londra",
   "search.building": "Edificio a {place}",
   "sight.peak": "Cima",
   "sight.fall": "Cascata",

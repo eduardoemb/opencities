@@ -28,6 +28,7 @@
   "near.failed": "Konumun okunamadı. Tarayıcının buna izin verip vermediğini kontrol et.",
   "search.park": "Park, {where}",
   "search.park.only": "Park",
+  "search.greaterLondon": "Büyük Londra",
   "search.building": "Bina, {place}",
   "sight.peak": "Zirve",
   "sight.fall": "Şelale",

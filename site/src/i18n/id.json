@@ -28,6 +28,7 @@
   "near.failed": "Lokasimu tidak dapat dibaca. Periksa apakah browser mengizinkannya.",
   "search.park": "Taman, {where}",
   "search.park.only": "Taman",
+  "search.greaterLondon": "London Raya",
   "search.building": "Bangunan, {place}",
   "sight.peak": "Puncak",
   "sight.fall": "Air terjun",

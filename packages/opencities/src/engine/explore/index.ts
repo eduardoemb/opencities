@@ -22,7 +22,7 @@ import { driveOf } from "./drive.ts";
 import { ceilingOf, CITY, diveOf, FALL, HIGH, hoverOf, launch, liftOf, RUN, steerOf, WALK } from "./jump.ts";
 import { clearSight } from "./sight.ts";
 import { PLATED } from "./plate-styles.ts";
-import { outsideOf, platesOf } from "./plates.ts";
+import type { platesOf } from "./plates.ts";
 import { projectedDistricts } from "./signs/districts.js";
 import { type GardenFile, gardenOf } from "./garden.ts";
 import { type BoxFile, postboxesOf } from "./postboxes.ts";
@@ -322,24 +322,19 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
   const plated = PLATED[id];
-  const paths = Promise.all([file, plated ? roadFacts().catch(() => null) : null, plated?.other?.areas().catch(() => null)]).then(([f, facts, areas]) => {
+  const paths = Promise.all([file, plated ? roadFacts().catch(() => null) : null, plated?.other?.areas().catch(() => null),
+    plated ? import("./plates.ts").catch((e) => { console.warn("Street plates:", e); return null; }) : null]).then(([f, facts, areas, mounts]) => {
     if (closed()) return;
     // Plates first, so that shop signs leave them room.
-    if (facts && plated) {
+    if (facts && plated && mounts) {
+      const { platesOf, outsideOf } = mounts;
       const { style, not, other } = plated, usual = outsideOf(areas?.map((ring) => ring.map(spot)));
       const district = projectedDistricts(id, spot);
       plates = platesOf(city.scene, walls, roads, (i) => facts.road(i)?.name, outsideOf(not?.map((ring) => ring.map(spot))), (p, name) => {
-        const local = district(p, name);
         const ordinary = other && !usual(p) ? other.style : style;
-        if (!local) return ordinary;
-        return import("./signs/index.js").then(async (lettering) => {
-          await lettering.loadFonts(local.style, { name, name2: local.name2 }, { base: fonts });
-          return { ...style, inscription: { ...local, lettering } };
-        }).catch((e) => {
-          console.warn("Street inscription:", e);
-          return ordinary;
-        });
-      }, style, net, surface, city.closeUp.small);
+        const local = district(p, name);
+        return local ? { ...ordinary, blade: local.style, name2: local.name2 } : ordinary;
+      }, style, net, surface, city.closeUp.small, fonts);
       if (style.post) posts.named(plates.posts);
     }
     if (!f) return;

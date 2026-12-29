@@ -28,6 +28,7 @@
   "near.failed": "无法获取你的位置。请检查浏览器是否允许。",
   "search.park": "公园，{where}",
   "search.park.only": "公园",
+  "search.greaterLondon": "大伦敦",
   "search.building": "{place}的建筑",
   "sight.peak": "山峰",
   "sight.fall": "瀑布",

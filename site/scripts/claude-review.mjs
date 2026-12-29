@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { couldBe, headlineMark, headlineOf, nameOk } from "./headline.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 
 /** Which Claude reads which kind, and how hard it thinks. This decides the cost, so it is Haiku for all of them (William, December 27, 2026). Changes to the whole site also get a full review on William's Mac or by Andy. */
@@ -100,6 +101,7 @@ const SCHEMA = {
     findings: { type: "array", items: { type: "object", additionalProperties: false, required: ["file", "problem", "change"], properties: { file: { type: "string" }, problem: { type: "string", description: "What is wrong, with the exact words quoted" }, change: { type: "string", description: "What to change" } } } },
     summary: { type: "string", description: "One plain sentence for the contributor" },
     verdict: { type: "string", enum: ["pass", "stop", "unsure"] },
+    headline: { type: "string", description: "A headline for the contributor's certificate, at most 60 characters, for a picture of what changed: their GitHub username, a verb in the past tense, then the place, building or bridge that the files change, named as in its file. For example \"tbrecheisen added Mesa\" or \"andyszy rebuilt the Bishop Museum in Honolulu\". No country, person, business, number, link or praise, and nothing that only the description says. Leave it out when you aren't sure." },
   },
 };
 const words = (description) => ({ type: "string", description });
@@ -164,6 +166,17 @@ export function resultOf(answer, unread) {
   return { state: "success", says: "Claude found nothing to stop it" };
 }
 
+const WORK = /^places\/[a-z]{2}\/[a-z0-9-]+\/(buildings|bridges|models)\/[^/]+\.json$/;
+/** The names a suggested headline may use: those of the places and buildings, bridges and models that the pull request changes, as their files say at its newest version. Never a business's, so a headline can't advertise one, and only names that pass `nameOk`. */
+export async function namesOf(files, read) {
+  const kept = files.filter((f) => f.status !== "removed").map((f) => f.filename), places = [...new Set(kept.filter((f) => f.startsWith("places/")).map((f) => f.split("/").slice(0, 3).join("/")))];
+  const paths = [...places.slice(0, 10).map((p) => [`${p}/place.json`, true]), ...kept.filter((f) => WORK.test(f)).slice(0, 10).map((p) => [p, false])];
+  const found = [];
+  // Five at a time, so a large pull request asks GitHub for at most 20 small files.
+  for (let i = 0; i < paths.length; i += 5) found.push(...await Promise.all(paths.slice(i, i + 5).map(([p, place]) => read(p).then((json) => (nameOk(json?.name, place) ? json.name.normalize("NFC").trim() : null), () => null))));
+  return [...new Set(found.filter(Boolean))];
+}
+
 /** At most this many in one round, and this many at the same time. The rest wait for the next round. */
 const ROUND = 25, TOGETHER = 5;
 /** The pull requests whose newest version still needs a review, the longest waiting first. A review that has said "reading" for half an hour was cut off. */
@@ -199,7 +212,7 @@ export async function askClaude(kind, rules, text, card = false) {
   const stream = new Anthropic().beta.messages.stream({
     model, max_tokens: 32_000, thinking: { type: "adaptive" }, output_config: { effort, format: { type: "json_schema", schema: card ? WITH_CARD : SCHEMA } },
     system: [{ type: "text", text: rules, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `<pull_request>\n${text}\n</pull_request>\n\nReview the pull request above by your rules.` }],
+    messages: [{ role: "user", content: `<pull_request>\n${text}\n</pull_request>\n\nReview the pull request above by your rules, and suggest a headline for its certificate as the answer's format says.` }],
   });
   const reply = await stream.finalMessage();
   console.log(`${reply.model}: ${reply.stop_reason}, ${JSON.stringify(reply.usage)}`);
@@ -251,12 +264,21 @@ async function main(number, look, dry = false) {
     if (!dry) await say("error", "Claude couldn't review it, so a person decides");
     throw e;
   }
+  // Only a suggestion: anything that goes wrong here means no headline, and the review is posted as before. It reads at most 20 small
+  // files, only for a headline whose words could pass, and gives up after 20 seconds in all. Before the checks below, so a newer review still wins.
+  let headline = null;
+  if (couldBe(answer.headline, pull.user.login)) try {
+    const read = async (path) => JSON.parse((await run("gh", ["api", `repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`, "-H", "Accept: application/vnd.github.raw+json"], { timeout: 10_000 })).said);
+    const names = await Promise.race([namesOf(files, read), new Promise((_, no) => setTimeout(() => no(new Error("too slow")), 20_000).unref())]);
+    headline = headlineOf(answer.headline, { user: pull.user.login, names });
+  } catch (e) { console.log(`No headline: ${e.message}`); }
+  console.log(`Headline: ${headline ? JSON.stringify(headline) : "none"}`);
   let hidden = "";
   try { if (card) hidden = cardIn(answer, { unread, sha, review: id, number }); } catch (e) { console.error(`No card: ${e.message}`); }
   if (dry) {
     const now = (await api(`commits/${sha}/statuses?per_page=100`)).find((s) => s.context === CONTEXT)?.description ?? null;
     // GitHub reads "##[" in a job's log as a command.
-    return console.log(JSON.stringify({ number: pull.number, kind, now, says: resultOf(answer, unread).says, card: hidden ? JSON.parse(hidden.slice(CARD.length, -4)) : null }, null, 2).replaceAll("##[", "# #["));
+    return console.log(JSON.stringify({ number: pull.number, kind, now, says: resultOf(answer, unread).says, card: hidden ? JSON.parse(hidden.slice(CARD.length, -4)) : null, headline }, null, 2).replaceAll("##[", "# #["));
   }
   // Somebody pushed meanwhile: that version gets a review of its own.
   if ((await api(`pulls/${number}`)).head.sha !== sha) { await say("error", "There is a newer version"); return console.log("There is a newer version, so this answer doesn't count"); }
@@ -264,7 +286,8 @@ async function main(number, look, dry = false) {
   if (!await last(mine)) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
-  const body = [MARK, `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._", hidden].filter(Boolean).join("\n\n");
+  // The headline is hidden, for the certificate, which checks it again with what the merged pull request shows. Claude's card stays last.
+  const body = [MARK, headline && headlineMark(headline), `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._", hidden].filter(Boolean).join("\n\n");
   const old = (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().find((c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARK));
   // Also when all is well, so everybody sees that Claude was here (William, December 27, 2026). A newer version changes the same comment, which sends no new email.
   if (old) await api(`issues/comments/${old.id}`, "-X", "PATCH", "-f", `body=${body}`);

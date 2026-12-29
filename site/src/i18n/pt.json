@@ -28,6 +28,7 @@
   "near.failed": "Não foi possível obter sua localização. Verifique se o navegador permite.",
   "search.park": "Parque, {where}",
   "search.park.only": "Parque",
+  "search.greaterLondon": "Grande Londres",
   "search.building": "Edifício em {place}",
   "sight.peak": "Pico",
   "sight.fall": "Cachoeira",

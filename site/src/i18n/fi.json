@@ -28,6 +28,7 @@
   "near.failed": "Sijaintiasi ei saatu luettua. Tarkista, salliiko selaimesi sen.",
   "search.park": "Puisto, {where}",
   "search.park.only": "Puisto",
+  "search.greaterLondon": "Suur-Lontoo",
   "search.building": "Rakennus, {place}",
   "sight.peak": "Huippu",
   "sight.fall": "Vesiputous",

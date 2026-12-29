@@ -7,7 +7,7 @@ import { filesOf, isGood, keep, listToSave, type Pull, SAVED } from "./merged.ts
 import { pathOf } from "./language.ts";
 import { type Makers, makersOf } from "./makers.ts";
 import { allPlaces } from "./places";
-import { type Changed, ownOf, plain, tell, type Works } from "./pull";
+import { type Changed, ownOf, plain, type Shows, tell, type Works } from "./pull";
 
 type Kind = "added" | "buildings" | "bridges" | "businesses";
 type Credit = { user: string; places: Record<string, Partial<Record<Kind, number>> & { /** The building they shaped in the most detail. */ best?: { name: string } }> };
@@ -17,7 +17,7 @@ export type Contributor = { user: string; founder: boolean; places: { place: Lis
 /** One piece of work with a certificate of its own: a merged pull request, or work that came without one. */
 export type Change = { user: string; /** Its certificate, after /contributors/. */ path: string; when?: string; place?: string; did?: Did; /** What the pull request is called, when it changed no place. */ title?: string };
 /** One for each merged pull request, at an address such as `gdilla/3`. Work that came without one, and the founder, have a general one. */
-export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null };
+export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null; /** What a postcard of a pull request should show. Only a pull request's own certificate has it. */ shows?: Shows };
 
 const FOUNDER = REPO.split("/")[3], USER = /^[a-z\d][a-z\d-]{0,38}$/i;
 

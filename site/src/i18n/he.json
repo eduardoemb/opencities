@@ -30,6 +30,7 @@
   "near.failed": "לא הצלחנו לקרוא את המיקום. בדקו שהדפדפן מאפשר זאת.",
   "search.park": "פארק, {where}",
   "search.park.only": "פארק",
+  "search.greaterLondon": "לונדון רבתי",
   "search.building": "בניין, {place}",
   "sight.peak": "פסגה",
   "sight.fall": "מפל",

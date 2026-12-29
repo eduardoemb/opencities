@@ -28,6 +28,7 @@
   "near.failed": "आपकी लोकेशन नहीं मिल सकी। देखें कि आपका ब्राउज़र इसकी अनुमति देता है या नहीं।",
   "search.park": "पार्क, {where}",
   "search.park.only": "पार्क",
+  "search.greaterLondon": "ग्रेटर लंदन",
   "search.building": "{place} की इमारत",
   "sight.peak": "चोटी",
   "sight.fall": "झरना",

@@ -28,6 +28,7 @@
   "near.failed": "Your location couldn't be read. Check that your browser allows it.",
   "search.park": "Park, {where}",
   "search.park.only": "Park",
+  "search.greaterLondon": "Greater London",
   "search.building": "Building in {place}",
   "sight.peak": "Peak",
   "sight.fall": "Waterfall",

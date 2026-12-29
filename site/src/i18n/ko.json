@@ -28,6 +28,7 @@
   "near.failed": "위치를 확인할 수 없습니다. 브라우저에서 허용되어 있는지 확인해 주세요.",
   "search.park": "공원, {where}",
   "search.park.only": "공원",
+  "search.greaterLondon": "그레이터런던",
   "search.building": "{place}의 건물",
   "sight.peak": "봉우리",
   "sight.fall": "폭포",

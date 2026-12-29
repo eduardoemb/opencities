@@ -28,6 +28,7 @@
   "near.failed": "อ่านตำแหน่งของคุณไม่ได้ โปรดตรวจสอบว่าเบราว์เซอร์อนุญาตแล้ว",
   "search.park": "อุทยาน, {where}",
   "search.park.only": "อุทยาน",
+  "search.greaterLondon": "เกรเทอร์ลอนดอน",
   "search.building": "อาคารใน {place}",
   "sight.peak": "ยอดเขา",
   "sight.fall": "น้ำตก",

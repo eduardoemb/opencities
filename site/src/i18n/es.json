@@ -28,6 +28,7 @@
   "near.failed": "No se pudo obtener tu ubicación. Comprueba que tu navegador lo permita.",
   "search.park": "Parque, {where}",
   "search.park.only": "Parque",
+  "search.greaterLondon": "Gran Londres",
   "search.building": "Edificio en {place}",
   "sight.peak": "Cumbre",
   "sight.fall": "Cascada",

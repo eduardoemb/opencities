@@ -28,6 +28,7 @@
   "near.failed": "Dein Standort konnte nicht ermittelt werden. Prüfe, ob dein Browser es erlaubt.",
   "search.park": "Park, {where}",
   "search.park.only": "Park",
+  "search.greaterLondon": "Greater London",
   "search.building": "Gebäude in {place}",
   "sight.peak": "Gipfel",
   "sight.fall": "Wasserfall",
