@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { standing } from "../src/lib/pins.ts";
+
+/** Spots spread evenly over the earth. */
+const earth = (n) => Array.from({ length: n }, (_, i) => { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963; return { x: r * Math.cos(a), y, z: r * Math.sin(a) }; });
+
+test("a map with every city shows no more columns than one with a few hundred", () => {
+  const counts = [300, 7000].map((n) => standing(Array.from({ length: n }, (_, i) => ((i * 7919) % n) / n), earth(n), 1).size);
+  assert.deepEqual(counts, [60, 60]);
+});
+
+test("the places that count most stand, and a lesser neighbor stays a light on the ground until the camera comes closer", () => {
+  const a = { x: 0, y: 0, z: 1 }, beside = { x: Math.sin(0.05), y: 0, z: Math.cos(0.05) }, away = { x: 1, y: 0, z: 0 }, share = [0.5, 0.9, 0.1, 0];
+  assert.deepEqual([...standing(share, [a, beside, away, { x: 0, y: 1, z: 0 }], 1)], [1, 2]);
+  assert.deepEqual([...standing(share, [a, beside, away, { x: 0, y: 1, z: 0 }], 0.25)], [1, 0, 2]);
+});

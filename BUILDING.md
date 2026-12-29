@@ -494,6 +494,8 @@ Older lessons that still hold:
 - **Simplify what stands in for many.** Tokyo first took 359 MB of graphics memory against 220 MB for London. Its joined blocks had about eight corners each and rooftop machinery that small houses don't have, and raised roads kept every corner loose. Outlines may now stray 4 m from the houses, `joinedFrom` in `scene.json` tells the viewer to leave those roofs bare, and raised roads and flat roofs share their corners too. That took it to 274 MB, and it opens and runs as fast as London.
 - **A very long landmark is simplified until it fits.** `npm run landmark` removes more small detail from the light shape of a palace such as the Louvre, and keeps the detail up close.
 
+- **Test a list or a globe with every city on Earth.** The leaderboard's globe first gave each place its own column. That looked fine with 300 places, but 7,300 would be a ball of straw at 5 to 13 pictures a second. Now each place is one point of light, all drawn in one go, and only the 60 or so that count most stand up as columns, never close together (`site/src/lib/pins.ts`). More of them rise as you come closer. It draws 60 pictures a second with 7,300 places.
+
 ### Compare what appears first
 
 For a change to walls, roofs or streets, keep the map data, daylight and camera the same on both branches. Record from the moment the viewer starts. Check the far edge of the picture for missing blocks, try to drag while the details arrive, then walk to a corner. Look both ways along the curb and check the join at the crossing.

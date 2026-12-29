@@ -104,14 +104,14 @@
     "floors": 436,
     "guessed": 24930,
     "sections": 133,
-    "bridges": 49,
+    "bridges": 48,
     "trees": 60075,
     "mappedTrees": 75,
-    "joined": 49434,
-    "blocks": 34905,
-    "canopy": 917203
+    "joined": 49435,
+    "blocks": 34924,
+    "canopy": 917221
   },
-  "relief": 33,
+  "relief": 34,
   "built": "2026-12-28",
   "added": "2026-12-28",
   "view": {
@@ -122,6 +122,13 @@
     "facing": 300,
     "distance": 110,
     "rise": 0.45
+  },
+  "walk": {
+    "at": [
+      9.37367,
+      76.563455
+    ],
+    "facing": 268
   },
   "landmarks": [
     {
@@ -270,12 +277,5 @@
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/tiruvalla.mjs",
       "used": "Shape of Sreevallabha Temple"
     }
-  ],
-  "walk": {
-    "at": [
-      9.37367,
-      76.563455
-    ],
-    "facing": 268
-  }
+  ]
 }

@@ -1,4 +1,4 @@
-import { GEDTM, townGround } from "../gedtm.mjs";
+import { bareGround, GEDTM } from "../gedtm.mjs";
 import { inside, insideOf, METERS, middle, project } from "../geo.mjs";
 import { overpass } from "../net.mjs";
 import { overturePieces } from "../overture.mjs";
@@ -9,18 +9,21 @@ import { landFrom } from "../shapes.mjs";
 const SLOPE = 0.25, NEAR = 200, FADE = 100;
 const smooth = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 
-/** Bare ground that meets the sea along OpenStreetMap's shoreline. The world's heights come every 30 m, so without this a beach ends in a step. */
-async function shoreGround(box, say, ways) {
-  const ground = await townGround(box, say, ways), [s, w, n, e] = box, { to } = project([(s + n) / 2, (w + e) / 2]);
+/** Bare ground that meets the sea along OpenStreetMap's shoreline. The world's heights come every 30 m, so without this a beach ends in a step. The heights are used as they are: `townGround` takes false hills under towers away, but here it would cut up to 21 m off real hillsides. */
+async function shoreGround(box, say) {
+  say("Reading bare ground from GEDTM30...");
+  const ground = await bareGround(box), [s, w, n, e] = box, { to } = project([(s + n) / 2, (w + e) / 2]);
   const bounds = [s - 0.003, w - 0.003, n + 0.003, e + 0.003].map((v) => v.toFixed(5));
   const coast = await overpass(`[out:json][timeout:30];way["natural"="coastline"](${bounds.join(",")});out geom;`);
   const lines = coast.map((way) => (way.geometry ?? []).filter(Boolean).map(to)), land = (landFrom(lines, Math.round((n - s) * METERS) + 400) ?? []).map((ring) => insideOf(ring));
   const pieces = lines.flatMap((line) => line.slice(1).map((b, i) => [line[i], [b[0] - line[i][0], b[1] - line[i][1]]]));
   return (lat, lon) => {
     const p = to({ lat, lon });
-    if (land.length && !land.some((on) => on(p))) return null;
+    // The sea is level. Without a height here, the world's heights would put up to 2 m of ground under the water's edge.
+    if (land.length && !land.some((on) => on(p))) return 0;
     const height = ground(lat, lon);
     if (height === null) return null;
+    if (height < 0) return 0;
     // Positions are in half meters.
     let nearest = NEAR * 2;
     for (const [[x, y], [dx, dy]] of pieces) {
@@ -50,6 +53,8 @@ export default {
   houses: (pieces, taken) => unmapped(pieces.filter((q) => !inside(middle(q.ring), FORT)), taken),
   // Coconut palms stand in most gardens and along the beaches. Their share of the typical trees is a guess.
   palms: () => 0.5,
+  // The world's heights have pits of up to 2.6 m in the sea and the rivers. They would lift all the land above the water, so nothing is lower than the sea.
+  settle: (up) => up.map((v) => Math.max(v, 0)),
   hilly: true,
   calm: true,
   joins: true,

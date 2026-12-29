@@ -92,7 +92,7 @@
   "qualifies": "Rouen has about 114,083 people.",
   "osm": "relation/75628",
   "wikidata": "Q30974",
-  "style": "paris",
+  "style": "rouen",
   "maintainers": [
     "omartineau"
   ],
@@ -109,7 +109,7 @@
     "floors": 41,
     "guessed": 1304,
     "sections": 17153,
-    "bridges": 330,
+    "bridges": 331,
     "trees": 55603,
     "mappedTrees": 9912,
     "canopy": 45691
@@ -219,7 +219,7 @@
       "name": "IGN, LiDAR HD",
       "license": "Licence Ouverte 2.0",
       "url": "https://www.data.gouv.fr/datasets/mnt-lidar-hd",
-      "used": "Ground heights"
+      "used": "Ground heights and profiles of the upper and lower Seine quays"
     },
     {
       "name": "IGN, BD TOPO",
@@ -243,7 +243,7 @@
       "name": "IGN, LiDAR HD",
       "license": "Licence Ouverte 2.0",
       "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
-      "used": "Roof profiles of churches, civic buildings, the donjon, the Aître Saint-Maclou, old town houses, warehouses and Docks 76, heights of Bonsecours and the Archives tower, and profiles of the seven Seine crossings"
+      "used": "Roof profiles of churches, civic buildings, the donjon, the Aître Saint-Maclou, old town houses, warehouses and Docks 76, heights of Bonsecours and the Archives tower, profiles of the seven Seine crossings and street level over the Martainville rail tunnel"
     },
     {
       "name": "IGN, LiDAR HD 0561-6930",

@@ -206,10 +206,10 @@ const LANDMARKS = {
 
   // The old temple at Kaviyoor, on its low hill. The map has only the compound's edge, so the plan inside comes from Google's open building outlines, and the shapes from photos. Meters east and south of 9.3964, 76.61084.
   "kaviyoor-temple"() {
-    const s = shape(), y = 2.2, axis = 0;
-    // The hilltop, with a wall along its edge. The stairs climb it from the road in the east.
+    const s = shape(), y = 0.35, axis = 0, road = -2.3, rise = (y - road) / 20;
+    // The level yard on the hilltop, with a wall along its edge. The stairs climb to it from the road in the east, which lies about 2.6 m lower.
     const edge = (k, up) => [[-54 + k, up, 25.5 - k], [44 - k, up, 31.5 - k], [44 - k, up, -26 + k], [-60 + k, up, -30 + k]];
-    s.skin("stone #9a6a4c", [edge(-1.2, -3), edge(0, y)], { cap: false });
+    s.skin("stone #9a6a4c", [edge(-1.2, -5), edge(0, y)], { cap: false });
     s.quad(EARTH, ...edge(0, y));
     const rim = edge(0.3, y);
     rim.forEach((a, i) => {
@@ -217,11 +217,11 @@ const LANDMARKS = {
       for (const [p, q] of parts) { wall(s, CREAM, [p[0], y + 0.7, p[2]], [q[0], y + 0.7, q[2]], 0.4, 1.4); wall(s, RED, [p[0], y + 1.5, p[2]], [q[0], y + 1.5, q[2]], 0.6, 0.2); }
     });
     // Twenty steps, with a sloping cream wall on both sides.
-    for (let i = 0; i < 20; i++) s.box(i % 2 ? GRANITE : "stone #7c756b", 44 + 0.18 + i * 0.36, axis, 0.36, 11, -2.5, y - i * 0.16);
+    for (let i = 0; i < 20; i++) s.box(i % 2 ? GRANITE : "stone #7c756b", 44 + 0.18 + i * 0.36, axis, 0.36, 11, -4, y - i * rise);
     for (const f of [-1, 1]) {
-      const z = axis + f * 5.75, [n, m] = [z - 0.25, z + 0.25], a = 44, b = 51.6;
-      s.quad(CREAM, [a, -2.5, m], [b, -2.5, m], [b, -0.4, m], [a, y + 0.8, m]); s.quad(CREAM, [b, -2.5, n], [a, -2.5, n], [a, y + 0.8, n], [b, -0.4, n]);
-      s.quad(RED, [a, y + 0.8, m], [b, -0.4, m], [b, -0.4, n], [a, y + 0.8, n]); s.quad(RED, [b, -2.5, m], [b, -2.5, n], [b, -0.4, n], [b, -0.4, m]);
+      const z = axis + f * 5.75, [n, m] = [z - 0.25, z + 0.25], a = 44, b = 51.6, end = road + 0.45;
+      s.quad(CREAM, [a, -4, m], [b, -4, m], [b, end, m], [a, y + 0.8, m]); s.quad(CREAM, [b, -4, n], [a, -4, n], [a, y + 0.8, n], [b, end, n]);
+      s.quad(RED, [a, y + 0.8, m], [b, end, m], [b, end, n], [a, y + 0.8, n]); s.quad(RED, [b, -4, m], [b, -4, n], [b, end, n], [b, end, m]);
     }
     const lifted = shape();
     // The gatehouse at the top of the stairs, with a gabled porch.

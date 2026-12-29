@@ -11,8 +11,7 @@ const navy = "paint #243e56", black = "metal #333c41", silver = "metal #bac3c5",
 const grey = "metal #78858b", red = "paint #c75938", amber = "lamp #ffdf97", yellow = "paint #efbb42";
 const planks = "paint #ab9171", green = "paint #52746b", glass = "glass #46738a", sides = [-1, 1];
 
-function landing(right) {
-  const g = shape();
+function fittings(g, plain = false) {
   const post = (m, x, z, r, a, b) => g.skin(m, [round(r, a, 10, x, z), round(r, b, 10, x, z)]);
   function railing(x1, z1, x2, z2, y1, y2 = y1, color = silver) {
     const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 1.8);
@@ -22,7 +21,7 @@ function landing(right) {
     }
     for (const h of [0.47, 1]) g.bar(color, [x1, y1 + h, z1], [x2, y2 + h, z2], 0.068);
   }
-  function pontoon(x, z, length, width, end, high) {
+  function pontoon(x, z, length, width, end, high, right) {
     const r = length / 2, k = Math.sign(end - z), front = z - k * width / 2, back = z + k * width / 2;
     g.box(black, x, z, length, width, -0.5, 0.83);
     g.box(right ? green : silver, x, z, length + 0.2, width + 0.12, 0.83, 1.14);
@@ -54,6 +53,10 @@ function landing(right) {
     const plan = [[-1, 0.47], [-0.95, 0.87], [-0.8, 1], [0.67, 1], [0.83, 0.89], [0.94, 0.58], [1, 0.12]];
     const ring = (y, a, b) => sides.flatMap((k) =>
       (k < 0 ? plan : plan.toReversed()).map(([u, v]) => [x + u * length * a / 2, y, z - k * v * width * b / 2]));
+    if (plain) {
+      g.skin(color, [ring(-0.74, 0.87, 0.83), ring(top, 1, 1)]);
+      return;
+    }
     g.skin(color, [ring(-0.74, 0.87, 0.83), ring(top - 0.24, 1, 1)]);
     g.skin(black, [ring(top - 0.24, 1.006, 1.03), ring(top - 0.1, 1.006, 1.03)]);
     g.skin(white, [ring(top - 0.1, 1, 1), ring(top, 1, 1)]);
@@ -62,6 +65,10 @@ function landing(right) {
       post(black, x + t * length, z + k * width / 2, 0.17, 0.19, top + 0.1);
   }
   function cabin(x, z, length, width, base, trim) {
+    if (plain) {
+      g.box(white, x, z, length, width, base, base + 2.28);
+      return;
+    }
     g.box(white, x, z, length, width, base, base + 0.66);
     g.box(glass, x, z, length, width, base + 0.66, base + 2.01);
     const n = Math.ceil(length / 1.64);
@@ -79,8 +86,13 @@ function landing(right) {
     post(amber, x, z, 0.125, h + 1.83, h + 2.01);
     for (const k of sides) post(k < 0 ? red : green, x, z + k * 0.84, 0.1, h + 1.12, h + 1.29);
   }
+  return { post, railing, pontoon, hull, cabin, mast };
+}
+
+function landing(right) {
+  const g = shape(), { post, railing, pontoon, hull, cabin, mast } = fittings(g);
   if (right) {
-    pontoon(0, -4.4, 66, 8.6, -23.6, 2.1);
+    pontoon(0, -4.4, 66, 8.6, -23.6, 2.1, right);
     // Two decks, an open seating area and a raised wheelhouse.
     hull(-1, 5.3, 35, 8.2, 1.45, navy);
     cabin(-2.4, 5.3, 24.9, 6.78, 1.45, navy);
@@ -96,7 +108,7 @@ function landing(right) {
       g.bar(black, [side * 14 - 1, 1.54, 3], [side * 19, 1.46, -0.65], 0.08);
     }
   } else {
-    pontoon(4, 15, 24.6, 4, 29, 3.14);
+    pontoon(4, 15, 24.6, 4, 29, 3.14, right);
     // The local shuttle at its landing.
     hull(6, 10.1, 12.8, 4.8, 1.08, green);
     cabin(5.8, 10.1, 8.8, 4.04, 1.08, green);
@@ -122,6 +134,100 @@ function landing(right) {
   return g.turn(right ? -23 : -20.4);
 }
 
+// Each berth has its own bearing. Keep its origin on the water even when
+// the sampled ground already slopes up the bank beneath the shoreward hull.
+function moorings(east, north, draw, plain) {
+  const group = shape();
+  draw((x, n, angle, build) => {
+    const g = shape();
+    build(g, fittings(g, plain), plain);
+    for (const [material, points] of g.turn(angle).sets) {
+      if (!group.sets.has(material)) group.sets.set(material, []);
+      const out = group.sets.get(material);
+      for (let i = 0; i < points.length; i += 3)
+        out.push(x - east + points[i], points[i + 1], north - n + points[i + 2]);
+    }
+  });
+  return group;
+}
+
+// From Pont Corneille to Pont Mathilde. The gangways stop at the inshore
+// vessel. Longitudinal offsets in each row follow the IGN aerial photograph.
+function paris(at) {
+  // East, north, angle from east, gangway position and reach, then offsets
+  // from bank outwards. Each ramp meets the sloping bank at about 3.4 m.
+  const rows = [
+    [244.5, -442, -17, -11, 15, [3, -3]],
+    [289, -457, -17, -6, 16, [1, -1]],
+    [342.5, -473, -17, 12, 21, [-5, 5]],
+    [392, -489, -17, 9, 21, [-3, 3]],
+    [460.5, -524, -33, 14, 17, [0, 0, 0]],
+    [515, -560.5, -34, 8, 15, [-1, 0, 2, 0]],
+    [565.5, -602, -43, 14, 16, [0, 4]],
+    [607, -651.5, -54, -10, 18, [-1, 2]],
+    [641, -701, -56, 4, 21, [1, -1]],
+  ];
+  rows.forEach(([east, north, angle, ramp, reach, offsets], row) => {
+    at(east, north, angle, (g, { hull, cabin, railing, mast }, plain) => {
+      const bank = -offsets.length * 2.92, end = bank - reach;
+      g.bar(grey, [ramp, 1.53, bank + 0.7], [ramp, 1.96, end], 1.25, 0.2);
+      if (!plain) for (const k of sides) railing(ramp + k * 0.57, bank + 0.7, ramp + k * 0.57, end, 1.63, 2.06);
+      offsets.forEach((x, i) => {
+        const z = bank + (i + 0.5) * 5.84, style = (row * 2 + i) % 5;
+        const trim = [navy, green, red, grey, black][style], roof = [silver, white, planks, silver, white][style];
+        hull(x, z, 38, 5.1, 1.59, trim);
+        cabin(x - 13, z, 6.4, 4.12, 1.59, trim);
+        const length = [23, 19, 21, 24, 20][style], top = i % 2 ? 2.43 : 2.89;
+        g.box(white, x + 3, z, length, 4.17, 1.59, top);
+        g.box(roof, x + 3, z, length + 0.15, 4.32, top, top + 0.16);
+        if (plain) return;
+        mast(x - 14.5, z, 3.87);
+        for (const k of sides) {
+          railing(x - 16, z + k * 2.41, x - 9.5, z + k * 2.41, 1.59);
+          for (let j = -3; j <= 3; j++)
+            g.box(glass, x + 3 + j * 2.4, z + k * 2.09, 1.68, 0.06, 1.93, top - 0.13);
+        }
+        for (let j = -2; j <= 2; j++) g.box(trim, x + 3 + j * 3.3, z, 0.13, 4.24, top + 0.16, top + 0.22);
+        if (!i) for (const k of sides) g.bar(black, [x + 15 * k, 1.66, z - 2], [20 * k, 1.93, end], 0.07);
+      });
+    });
+  });
+}
+
+// The longer vessels alongside the right bank on either side of Pont Jeanne d'Arc.
+function charcot(at) {
+  for (const [east, north, angle, length, width, color] of [
+    [-725, -91, -23, 73, 8.8, black],
+    [-680, -110, -23, 23, 7.3, navy],
+    [-550, -157, -21, 79, 8.35, red],
+  ]) {
+    at(east, north, angle, (g, { hull, cabin }, plain) => {
+      hull(0, 0, length, width, 1.82, color);
+      if (length < 30) return cabin(-1, 0, 15, 5.7, 1.82, navy);
+      g.box(color, 0, 0, length - 10, width - 0.9, 1.82, 2.37);
+      g.box(silver, 0, 0, length - 11, width - 1.25, 2.37, 2.52);
+      if (!plain) for (let x = -30; x <= 30; x += 3) g.box(grey, x, 0, 0.12, width - 1.2, 2.52, 2.6);
+    });
+  }
+  for (const [east, north, length, width, color] of [[-546, -169.5, 79, 9.3, navy], [-349, -238, 124, 11.5, green]]) {
+    at(east, north, -21, (g, { hull, cabin, railing, mast }, plain) => {
+      hull(0, 0, length, width, 2.1, color);
+      for (const base of [2.1, 4.38]) cabin(-2, 0, length - 18, width - 1.3, base, color);
+      const bridge = length / 2 - 15;
+      cabin(bridge, 0, 5.6, 5.8, 6.66, color);
+      if (plain) return;
+      mast(bridge - 1, 0, 8.94);
+      for (const k of sides) {
+        railing(-bridge - 4, k * (width / 2 - 0.7), bridge + 3, k * (width / 2 - 0.7), 6.66);
+        for (let x = -bridge + 1; x < bridge - 6; x += 3.6) {
+          g.box(planks, x, k * 2.55, 1.95, 1.2, 6.66, 7.06);
+          g.box(color, x, k * 3.1, 1.95, 0.13, 7.06, 7.45);
+        }
+      }
+    });
+  }
+}
+
 mkdirSync(".cache", { recursive: true });
 const map = project([49.4402, 1.095]);
 for (const [id, name, building, east, north, right] of [
@@ -134,5 +240,18 @@ for (const [id, name, building, east, north, right] of [
     id, name, building, by: "omartineau", at: [lat, lon], open: true,
     source: "https://geoservices.ign.fr/bdortho", credit: "IGN, BD ORTHO", license: "CC-BY-4.0",
     notes: "Drawn in site/scripts/art/rouen-quays.mjs from the OpenStreetMap pier and IGN orthophoto. The vessels are generic examples at their moorings. Colours, equipment, waterline and gangway heights are estimates. See SOURCES.md.",
+  }, console.log);
+}
+
+for (const [id, name, building, east, north, draw] of [
+  ["peniches-paris", "Péniches du quai de Paris", "n1583222222", 400, -565, paris],
+  ["escale-charcot", "Promenade du Commandant Charcot", "n2399445016", -452, -203, charcot],
+]) {
+  const file = ".cache/" + id + ".glb", plain = ".cache/" + id + "-plain.glb", { lat, lon } = map.from([east * 2, north * 2]);
+  for (const path of [file, plain]) writeFileSync(path, portable(glb(moorings(east, north, draw, path === plain)), name, "and BD ORTHO"));
+  await addLandmark("places/fr/rouen", file, {
+    id, name, building, by: "omartineau", at: [lat, lon], open: true, plain,
+    source: "https://geoservices.ign.fr/bdortho", credit: "IGN, BD ORTHO", license: "CC-BY-4.0",
+    notes: "The moorings follow IGN BD ORTHO and OpenStreetMap. The boats are stationary examples at the positions in the aerial survey. Waterlines, cabins, equipment and colours are estimated. See SOURCES.md and site/scripts/art/rouen-quays.mjs.",
   }, console.log);
 }

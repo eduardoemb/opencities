@@ -1,4 +1,4 @@
-import { GEDTM, townGround } from "../gedtm.mjs";
+import { GEDTM, bareGround } from "../gedtm.mjs";
 import { overturePieces } from "../overture.mjs";
 import { unmapped } from "../rio.mjs";
 
@@ -10,7 +10,8 @@ const inYard = ({ ring }) => { const [x, y] = [0, 1].map((j) => ring.reduce((t, 
 
 export default {
   box: [9.32, 76.51, 9.45, 76.64],
-  ground: townGround,
+  // Not `townGround`: the town has few tall buildings, and that would cut up to 13 m off its steep laterite hillsides.
+  ground: async (box) => { const ground = await bareGround(box); return (lat, lon) => { const z = ground(lat, lon); return z === null ? null : Math.max(0, z); }; },
   groundSource: { ...GEDTM, used: "Bare ground" },
   hilly: true,
   calm: true,

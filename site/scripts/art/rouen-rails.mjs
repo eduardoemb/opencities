@@ -68,6 +68,17 @@ function deck(id, offset, lift) {
   });
 }
 const east = deck("viaduc-eauplet", -1.94, 0.06), west = deck("viaduc-eauplet", 1.94, 0.06);
+// The Martainville freight tunnel (OSM way 200506141) is shorter than
+// the train builder's 100 m cutoff. Its track must stay on the lower quay
+// under Avenue Aristide Briand. IGN ground levels at both portals and
+// along the open cutting, plus the same 30 cm as at the station.
+const freight = [[258, 4.5], [334, 4.1], [440, 3.9], [499, 4.3], [546, 4.4], [596, 4.6], [660, 5.1], [705, 5.5]];
+function underQuay([x, n, h]) {
+  const i = freight.findIndex(([e]) => e >= x);
+  if (i <= 0) return [x, n, h];
+  const [a, u] = freight[i - 1], [b, v] = freight[i];
+  return [x, n, u + (v - u) * (x - a) / (b - a)];
+}
 function span(x, n) {
   const across = n + 1642 - (x - 900) * 248 / 255;
   if (Math.abs(across) > 7 || x < 850 || x > 1230) return;
@@ -94,6 +105,7 @@ for (const route of rails.routes) route.line = pack(unpack(route.line).map(fit))
 // automatic ballast at each abutment, even for long, two-point segments.
 rails.tracks = rails.tracks.flatMap(([kind, ...path]) => {
   const points = unpack(path).map(fit);
+  if (points.some(([x, n]) => Math.hypot(x - 440, n + 470) < 1)) return [[kind, ...pack(points.map(underQuay))]];
   const line = points.map(([x, n]) => span(x, n)).find(Boolean);
   if (!line) return [[kind, ...pack(points)]];
   if (points[0][0] > points.at(-1)[0]) points.reverse();

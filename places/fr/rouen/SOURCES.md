@@ -88,8 +88,30 @@ The quays, checked on 2026-12-27. The outlines and the roof profiles come from t
 
 ## Moorings and rail traffic
 
+The boats along the right bank were checked on 2026-12-28. The models are original work by omartineau, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild them with `node site/scripts/art/rouen-quays.mjs`.
+
+- The [mooring area opposite Île Lacroix](https://api.openstreetmap.org/api/0.6/node/1583222222.json) and the [landing on the promenade](https://api.openstreetmap.org/api/0.6/node/2399445016.json) come from OpenStreetMap. The [city's port plan, page 2](https://rouen.fr/sites/default/files/legacy/rgv_ann2_port_autonome_fluvial.pdf#page=2) gives the spelling of Commandant Charcot.
+- The [IGN BD ORTHO survey](https://geoservices.ign.fr/bdortho) in the map's `near.webp` and `mid.webp` shows nine groups of barges opposite the island, the gangways to the quay and five vessels on either side of Pont Jeanne d’Arc. The models follow the positions and approximate dimensions in the survey. They are stationary examples. Freeboard, cabins, fittings and colours are estimated.
+
 Sources checked on 2026-12-27. The two landing models are original work by omartineau, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild them with `node site/scripts/art/rouen-quays.mjs`.
 
 - The [Jean Ango landing](https://www.openstreetmap.org/way/61459868) and [Ponton 107 RG](https://www.openstreetmap.org/way/1373009901) follow the OpenStreetMap piers and [IGN BD ORTHO](https://geoservices.ign.fr/bdortho). [Rouen Tourisme](https://www.visiterouen.com/patrimoines/industrie/port-industriel-seine-moderne/on-a-teste-pour-vous-la-visite-du-port-de-rouen/) describes boarding at Ango. The [Métropole](https://www.metropole-rouen-normandie.fr/transport-en-commun/navette-fluviale) identifies the shuttle stop by hangar 107. A covered barge appears along the quay east of the landing in the aerial survey. All three vessels are generic, stationary illustrations. Colours, railings, heights and equipment are estimated.
 - Rebuild the lines after the bridges with `node --experimental-strip-types site/scripts/art/rouen-rails.mjs`. Railway tracks, routes, stops and platforms come from © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). The four Rive-Droite platforms serving tracks [3 and 5](https://www.openstreetmap.org/way/903883054), [6 and 8](https://www.openstreetmap.org/relation/14773011), [2 and 4](https://www.openstreetmap.org/relation/14773012) and [1 and 3](https://www.openstreetmap.org/relation/14773013) sit in a cutting. The three openings in the ground follow the visible railway in the orthophoto. The floor approximates the [IGN ground scan](https://www.data.gouv.fr/datasets/mnt-lidar-hd) at 26–27.5 m above sea level.
 - The Métro follows the common stretch of the [southbound](https://www.openstreetmap.org/relation/165610) and [northbound](https://www.openstreetmap.org/relation/2629639) routes, from the tunnel at Théâtre des Arts past Saint-Sever. Across the Seine it follows the western tracks in the Jeanne d’Arc model. The seven sections together approximate [Alstom’s 44 m length](https://www.alstom.com/fr/press-releases-news/2011/3/de-nouvelles-rames-de-tramway-a-Rouen). Car shapes, slopes, running times, calls and service intervals are illustrative. No live or passenger timetable is used.
+
+## Upper and lower quays
+
+Checked on 2026-12-28. The six wall models are original work by omartineau, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- The [IGN LiDAR HD ground model](https://www.data.gouv.fr/datasets/mnt-lidar-hd) gives the heights and the position of the step between the roads. The script reads one-metre pixels from Géoplateforme in Lambert 93. The [surface model](https://www.data.gouv.fr/datasets/mns-lidar-hd) shows the street over the [Martainville rail tunnel](https://www.openstreetmap.org/way/200506141). The street grade across the tunnel and the track grade inside it are interpolated from the two approaches.
+- The road lines and names follow © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). On the right bank the walls follow [Quai du Havre](https://www.openstreetmap.org/way/67427681), [Quai de la Bourse](https://www.openstreetmap.org/way/1479504096), [Quai Pierre Corneille](https://www.openstreetmap.org/way/1479504088) and [Quai de Paris](https://www.openstreetmap.org/way/1479504089), above the [Voie sur Berge Rive Droite](https://www.openstreetmap.org/way/1323496724). On the left bank they follow [Quai Cavelier de la Salle](https://www.openstreetmap.org/way/1378855131) and [Quai Jean Moulin](https://www.openstreetmap.org/way/25111698). The wall faces are fitted between the mapped roads. Ends, coping widths, railings and colours are estimates.
+- On the D 6015 the ground scan crosses the open cuttings at the height of the surrounding streets in a few places. The profiles interpolate between visible road surfaces in the IGN grid along the [western](https://www.openstreetmap.org/way/41439322) and [eastern](https://www.openstreetmap.org/way/167081590) sections at Quai du Havre and the paired approaches west of Pont Corneille ([41439320](https://www.openstreetmap.org/way/41439320), [319623099](https://www.openstreetmap.org/way/319623099)) and east of it ([117130349](https://www.openstreetmap.org/way/117130349), [319623104](https://www.openstreetmap.org/way/319623104)). The widths are approximate. At Quai du Havre the five-metre half-width includes the transition to the upper streets. Within that strip the slope is centred between the nearest upper and lower road axes.
+
+After rebuilding the city and its bridges, start with the roads and their matching street facts. Run these from the repository root in order.
+
+```sh
+node --experimental-strip-types site/scripts/art/rouen-ground.mjs
+npm run roads -- places/fr/rouen
+node --experimental-strip-types site/scripts/art/rouen-rails.mjs
+node --experimental-strip-types site/scripts/art/rouen-walls.mjs
+```

@@ -13,7 +13,7 @@ import { COLOGNE_PHOTO } from "./cologne.mjs";
 import { DUBLIN, DUBLIN_PHOTO, dublinPhoto } from "./dublin.mjs";
 import { METERS } from "./geo.mjs";
 import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
-import { KYOTO, KYOTO_PHOTO, kyotoPhoto } from "./kyoto.mjs";
+import { KYOTO, KYOTO_PHOTO, kyotoPhoto, photoOn } from "./kyoto.mjs";
 import { HACHIJO, HACHIJO_PHOTO, hachijoPhoto } from "./hachijo.mjs";
 import { SAINT_MARTIN, SAINT_MARTIN_PHOTO, saintMartinPhoto } from "./saintmartin.mjs";
 import { getBytes } from "./net.mjs";
@@ -135,6 +135,26 @@ export async function beyondFor(center, hills, { reach = Math.max(20_000, hills.
   return { half, across, ring, steps: stepsOf(noSpikes(await tiled(center, half, across, 11), across), hills.low) };
 }
 
+/** Paints the large lakes of the country beyond the edge in the map's own water color. From space a deep lake is nearly black, so the water would change color along a straight line where the map ends. A lake is where the coarse ground is level over `least` square meters or more, and its shore follows the dark blue pixels nearby. `rgb` is a square photo, `size` pixels wide, of the same ground as `beyond`. */
+export function blueLakes(rgb, size, { half, across, steps }, { color = [61, 98, 120], least = 4e6, dark = 75 } = {}) {
+  let sum = 0; const up = steps.map((s) => (sum += s)), cell = (2 * half) / (across - 1), level = new Uint8Array(across * across), lake = new Uint8Array(across * across);
+  const around = [-1, 0, 1].flatMap((j) => [-1, 0, 1].map((i) => j * across + i)), inner = (k) => k % across > 0 && k % across < across - 1 && k >= across && k < across * (across - 1);
+  for (let k = 0; k < up.length; k++) level[k] = inner(k) && around.every((d) => Math.abs(up[k + d] - up[k]) <= 3) ? 1 : 0;
+  for (let first = 0; first < level.length; first++) {
+    if (level[first] !== 1) continue;
+    const patch = [first]; level[first] = 2;
+    for (let q = 0; q < patch.length; q++) for (const d of around) if (level[patch[q] + d] === 1) { level[patch[q] + d] = 2; patch.push(patch[q] + d); }
+    if (patch.length * cell * cell < least) continue;
+    // 2 is open water, and 1 is near the shore, where the photo decides.
+    for (const k of patch) { lake[k] = 2; for (const d of around) for (const e of around) if (!lake[k + d + e] && Math.abs(up[k + d + e] - up[k]) < 600) lake[k + d + e] = 1; }
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const kind = lake[Math.round(((y + 0.5) / size) * (across - 1)) * across + Math.round(((x + 0.5) / size) * (across - 1))], q = (y * size + x) * 3;
+    if (kind === 2 || (kind === 1 && rgb[q + 2] > rgb[q + 1] * 0.85 && (rgb[q] + rgb[q + 1] + rgb[q + 2]) / 3 < dark)) for (let c = 0; c < 3; c++) rgb[q + c] = color[c];
+  }
+  return rgb;
+}
+
 /** Evens out the color between flights, and takes the blue out of deep shade. A mountain photo is stitched from days with different light. `across` is how much of the far photo's width this one covers, and the last pair how far its middle is from the far photo's, east and south, in the same measure. */
 export function toneOf(small, n) {
   const at = (k, c) => small[k * 3 + c] + 1, mean = [0, 2].map((c) => { let s = 0; for (let k = 0; k < n * n; k++) s += at(k, c) / at(k, 1); return s / (n * n); });
@@ -197,6 +217,11 @@ export const PHOTOS = {
   kyoto: { country: "jp", area: KYOTO, fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
   // Osaka lies in the same satellite picture, and its aerial photos have the same kind of seams. They run just past the map's south and east edges.
   osaka: { country: "jp", area: [34.58, 135.36, 34.78, 135.6], fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
+  // Kobe is in that picture too.
+  kobe: { country: "jp", area: [34.6, 135.1, 34.78, 135.3], fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
+  // Hiroshima and Sapporo, made the same way. Neither day had a cloud over its city, and the woods were in full leaf.
+  hiroshima: { country: "jp", area: [34.3, 132.34, 34.49, 132.57], fine: true, read: photoOn("S2A_MSIL2A_20240510T015651_R060_T53SKU_20240510T051405"), source: KYOTO_PHOTO },
+  sapporo: { country: "jp", area: [42.98, 141.24, 43.145, 141.47], fine: true, read: photoOn("S2A_MSIL2A_20240908T012701_R074_T54TWN_20240908T043648"), source: KYOTO_PHOTO },
   // Only around Hachijō.
   hachijo: { country: "jp", area: HACHIJO, fine: true, read: hachijoPhoto, source: HACHIJO_PHOTO },
   saintMartin: { country: "mf", area: SAINT_MARTIN, fine: true, read: saintMartinPhoto, source: SAINT_MARTIN_PHOTO },
@@ -205,6 +230,12 @@ export const PHOTOS = {
     area: [14.2, 101.2, 14.56, 101.6],
     at: satellite(["S2B_MSIL2A_20241201T034029_R061_T47PQS_20241201T063331", "S2B_MSIL2A_20241201T034029_R061_T47PQR_20241201T063331"], { range: "1000,3600", gamma: 1.4 }),
     source: { name: "Contains modified Copernicus Sentinel data 2024", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Only around Vagamon, for its meadows, tea gardens and forest. December 14, 2023 was clear, soon after the rains.
+  vagamon: {
+    country: "in", area: [9.6, 76.84, 9.75, 76.985],
+    at: satellite(["S2B_MSIL2A_20231214T051219_R019_T43PGL_20231214T094126"], { range: "1000,3600", gamma: 1.4 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2023", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
@@ -391,7 +422,7 @@ export async function fillGaps(photo, { onLand = () => false, wooded = () => fal
 }
 
 /** Aerial photos of the ground, where a country shares them openly. `at` can move the middle of the `near` and `mid` photos to another spot, as [lat, lon]. `closer` holds the sizes of a sharper `near` photo, for computers and phones. */
-export async function photosFor([lat0, lon0], reach, folder, { country = "us", year, beyond = null, onLand, wooded, at = {}, roads = [], paths = [], closer = null } = {}) {
+export async function photosFor([lat0, lon0], reach, folder, { country = "us", year, beyond = null, onLand, wooded, at = {}, roads = [], paths = [], closer = null, lakes = false } = {}) {
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), widths = [reach * 0.2, reach * 0.46, reach * 1.05].map(Math.round);
   // Meters east and north of the map's center.
   const middles = ["near", "mid", "far"].map((name) => (at[name] ? [(at[name][1] - lon0) * kx, (at[name][0] - lat0) * METERS] : [0, 0]));
@@ -430,7 +461,9 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
   if (beyond && !endsAtBorder(PHOTOS[country])) {
     // As bright as the far photo, so the map's edge doesn't show.
     const w = beyond.half, box = [lon0 - w / kx, lat0 - w / METERS, lon0 + w / kx, lat0 + w / METERS];
-    const taken = await photoOf(country, box, 2048, { year }, { timeout: 90_000 }), plain = snowy ? await sharp(taken).removeAlpha().png().toBuffer() : await sharp(taken).linear([brighter * 1.03, brighter, brighter * 0.95], [4, 3, 0]).png().toBuffer(), wide = snowy ? plain : await (await toned(plain, 1, toneOf((await raw(plain, EVEN)).data, EVEN))).png().toBuffer();
+    const taken = await photoOf(country, box, 2048, { year }, { timeout: 90_000 }), plain = snowy ? await sharp(taken).removeAlpha().png().toBuffer() : await sharp(taken).linear([brighter * 1.03, brighter, brighter * 0.95], [4, 3, 0]).png().toBuffer(), even = snowy ? plain : await (await toned(plain, 1, toneOf((await raw(plain, EVEN)).data, EVEN))).png().toBuffer();
+    let wide = even;
+    if (lakes) { const { data, info } = await raw(even); wide = await sharp(blueLakes(data, info.width, beyond), { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer(); }
     writeFileSync(`${folder}/beyond.webp`, await sharp(wide).webp({ quality: 60 }).toBuffer());
     writeFileSync(`${folder}/beyond-small.webp`, await sharp(wide).resize(1024).webp({ quality: 60 }).toBuffer());
   }

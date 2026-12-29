@@ -571,6 +571,8 @@ export async function addTrains(folder, say, { extract, read } = {}) {
   // Where the railway bridges are among the raised roads, `npm run roads` has measured them already. Heights that aren't in doubt are a survey of the roads, which says nothing about railways.
   const seen = scene.hills && !raisesRails([lat, lon]) ? await cityBridges([lat, lon], [lat - up, lon - over, lat + up, lon + over], project([lat, lon]), scene.hills.low, say) : null, measured = seen?.doubt ? seen : null;
   const models = existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, "models", f), "utf8"))) : [];
+  // A contributed bridge that hangs from cables or an arch has no posts under its tracks either.
+  if (existsSync(join(folder, "bridges"))) for (const f of readdirSync(join(folder, "bridges")).filter((f) => f.endsWith(".json"))) { const { ends } = JSON.parse(readFileSync(join(folder, "bridges", f), "utf8")); models.push({ road: { along: ends } }); }
   const rails = layRails(elements, place, scene, (m) => say(`${folder}: ${m}`), { measured, models });
   if (!rails) return say(`${folder} has no railway above the ground.`);
   writeFileSync(file, `${JSON.stringify({ made: "npm run trains", ...rails })}\n`);

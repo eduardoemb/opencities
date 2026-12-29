@@ -9,7 +9,8 @@ import { track } from "@/lib/analytics";
 import { fullName, type Listed, where } from "@/lib/brand";
 import { Divider, WIDTH } from "./divider";
 import { Footer, Header } from "./header";
-import { ContributePanel, PickedPanel, UsePanel } from "./panels";
+import { ContributePanel, type ContributeTab, PickedPanel, UsePanel } from "./panels";
+import type { OpenCity, Part } from "@/lib/cities";
 import { Explorers } from "./explorers";
 import { BuiltBy, MakersPanel } from "./makers";
 import type { Here, Target } from "./finds";
@@ -43,6 +44,16 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const [picked, setPicked] = useState<Picked | null>(null), [crew, setCrew] = useState<string | null>(null), exploring = page === "explore", world = page === "contribute", away = exploring || world, panel = page === "contribute" ? "add" : page === "use" ? "use" : picked ? "picked" : crew === id ? "makers" : "home";
   // What someone searched for stays out of the address. A crafted link could otherwise put words into the prompt people copy.
   const [subject, setSubject] = useState("");
+  // The large cities still open are a tab of Contribute, with rings on its globe. Their list loads when somebody opens it.
+  const [tab, setTab] = useState<ContributeTab>("prompt"), [still, setStill] = useState<{ open: OpenCity[]; parts: Part[] } | null>(null), [part, setPart] = useState<number | null>(null), [wish, setWish] = useState<number | null>(null);
+  useEffect(() => { if (page === "contribute" && new URLSearchParams(location.search).get("tab") === "open") setTab("open"); }, [page]);
+  useEffect(() => {
+    if (tab !== "open" || still) return;
+    let here = true;
+    void Promise.all([import("@/lib/cities"), import("@/lib/cities.json")]).then(([{ stillOpen }, { default: cities }]) => { if (here) setStill(stillOpen(cities as Parameters<typeof stillOpen>[0], all)); }).catch(() => {});
+    return () => { here = false; };
+  }, [tab, still, all]);
+  const turnTab = (to: ContributeTab) => { const q = new URLSearchParams(location.search); if (to === "open") q.set("tab", to); else q.delete("tab"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "")); setTab(to); setWish(null); setPart(null); };
   const [load, setLoad] = useState<{ id: string; state: "loading" | "ready" | "failed" | "no3d"; tileError: boolean }>({ id, state: "loading", tileError: false });
   const [attempt, setAttempt] = useState(0);
   const retry = () => { setLoad({ id, state: "loading", tileError: false }); setAttempt((n) => n + 1); };
@@ -372,7 +383,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     const at = readAddress(location.pathname);
     if (at?.rest === "/") history.replaceState(null, "", addressIn(at.language ?? "en", pathOf(id)));
   }, [id]);
-  const add = useCallback((name: string) => { setSubject(name); show("contribute"); }, [show]);
+  const add = useCallback((name: string) => { setSubject(name); setTab("prompt"); show("contribute"); }, [show]);
   const close = useCallback(() => onGo(id), [id, onGo]);
   const here = useMemo<Here>(() => ({ buildings: () => city.current?.facts ?? {}, sights: () => city.current?.sights ?? {}, streets: () => city.current?.namedStreets() ?? null, spot: () => city.current?.pass()?.at ?? city.current?.gaze().goal.at ?? null }), []);
   /** Goes to what someone searched for: on the map the view moves there, and whoever roams goes there themselves. */
@@ -448,7 +459,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                 </div>
               </>
             )}
-            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} />}
+            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} tab={tab} onTab={turnTab} still={still && { ...still, part, onPart: setPart, chosen: wish, onChoose: setWish }} />}
             {panel === "use" && <UsePanel place={place} />}
             {panel === "makers" && <MakersPanel key={id} place={place} onAdd={() => add("")} />}
             {panel === "picked" && picked && <PickedPanel picked={picked} place={place} onMakers={walk === "walk" ? undefined : thank}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
@@ -458,7 +469,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
         </div>
         {!full && !photo && <Divider width={width} open={open} onWidth={setWidth} onOpen={setOpen} />}
         <div className={`relative bg-[#0a0a0a] max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-(--map) lg:flex-1 ${rising ? "max-lg:[transition:bottom_0s_.25s]" : ""} ${away ? "invisible" : ""}`}>
-          {world && <World places={places} current={place} onPick={go} />}
+          {world && <World places={places} current={place} onPick={go} open={tab === "open" && still ? still.open : null} wish={wish} onWish={(i) => { setWish(i); reveal(); }} facing={part === null || !still ? null : still.parts[part]} />}
           {/* Hidden while a globe shows, so only one 3D view runs at a time. */}
           <div ref={box} onPointerDown={(e) => { if (e.pointerType === "touch") setHint(!e.isPrimary ? "done" : hint === "new" ? "shown" : hint); }} className={away ? "hidden" : "absolute inset-0 isolate"} />
           {arrived && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}

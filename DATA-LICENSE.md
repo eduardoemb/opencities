@@ -225,6 +225,8 @@ SOFTWARE.
 
 The globe on the site uses NASA's Blue Marble picture, which is public domain.
 
+The large cities that are still open, in `site/src/lib/cities.json`, are the populated places of a million people or more from [Natural Earth](https://www.naturalearthdata.com/), also public domain. The page leaves out the countries.
+
 ## The sky
 
 The following adaptations are under the MIT License:

@@ -133,7 +133,7 @@ Every city and park uses the same viewer, so these rules apply to all of them:
 
 ## Contributors
 
-[Everyone who has built OpenCities, and what they added](https://opencities.dev/contributors). The [leaderboard](https://opencities.dev/contributors/leaderboard) ranks them by places added. The page updates itself when a pull request is merged, and each pull request gets its own certificate to share.
+[Everyone who has built OpenCities, and what they added](https://opencities.dev/contributors). The newest change comes first, beside a globe that shows the map grow. [Still open](https://opencities.dev/contribute?tab=open) shows the large cities that nobody has built yet. The page updates itself when a pull request is merged, and each pull request gets its own certificate to share.
 
 ## Licenses
 

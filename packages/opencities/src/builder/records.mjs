@@ -15,7 +15,9 @@ export const spreadsTrees = (center) => Boolean(cityAt(center)?.trees?.spread);
 export async function cityTrees(center, box, shapesOnly = false, say) {
   const trees = cityAt(center)?.trees;
   if (!trees || (shapesOnly && trees.positionsOnly)) return null;
-  return { list: await trees.read(box, say), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), neat: Boolean(trees.neat), treeless: trees.treeless ?? [], measured: Boolean(trees.measured) };
+  const list = await trees.read(box, say);
+  // `also` credits whoever else some of these trees come from.
+  return { list, source: trees.source, also: trees.also?.(list) ?? [], shapeSource: trees.shapeSource, whole: Boolean(trees.whole), neat: Boolean(trees.neat), treeless: trees.treeless ?? [], measured: Boolean(trees.measured) };
 }
 
 /** A survey that names trees already on the map, without planting new ones. */
@@ -26,6 +28,9 @@ export const hasMountains = (center) => Boolean(cityAt(center)?.mountains);
 
 /** Whether this city's summits are raised to the heights on the map, as a park's are. */
 export const raisesPeaks = (center) => Boolean(cityAt(center)?.peaks);
+
+/** Whether this city's waterfalls are drawn, as a park's are. */
+export const drawsFalls = (center) => Boolean(cityAt(center)?.falls);
 
 /** How far apart this city's ground heights are, in meters, where a cliff needs them closer than usual. */
 export const groundStep = (center) => cityAt(center)?.step ?? null;
@@ -64,6 +69,9 @@ export function surfacePassages(center, ways) {
     delete way.tags.layer;
   }
 }
+
+/** Streets that the map calls service roads and that this city draws all the same, by name, such as a university's main avenue. */
+export const serviceStreetsIn = (center) => cityAt(center)?.serviceStreets ?? null;
 
 /** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
 export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
@@ -136,6 +144,9 @@ export const keepsHills = (center) => Boolean(cityAt(center)?.hilly);
 
 /** Whether nothing here lies below the sea, so the ground comes down to the water along the coast. */
 export const countsFromSea = (center) => Boolean(cityAt(center)?.fromSea);
+
+/** Whether a large lake runs past the map's edge, so its photo beyond it is painted in the map's water color. */
+export const blueLakesIn = (center) => Boolean(cityAt(center)?.blueLakes);
 
 /** A lake whose identified shore continues beyond the city's map. */
 export const lakeShoreIn = (center) => cityAt(center)?.lakeShore;

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { CITIES, surfacePassages, typicalRoofIn } from "../src/builder/records.mjs";
+import { CITIES, serviceStreetsIn, surfacePassages, typicalRoofIn } from "../src/builder/records.mjs";
+import { namedStreets } from "../src/builder/ways.mjs";
 import { project } from "../src/builder/geo.mjs";
 
 const at = (path) => new URL(path, import.meta.url), files = readdirSync(at("../src/builder/cities/")).filter((f) => f.endsWith(".mjs"));
@@ -35,4 +36,11 @@ test("Nakwon streets run at grade without opening unrelated tunnels", () => {
   surfacePassages([37.5745, 126.987], streets);
   assert.deepEqual(streets[0].tags, { highway: "primary" });
   assert.equal(streets[1].tags.tunnel, "yes");
+});
+
+test("a city can draw a service road by its name", () => {
+  const names = serviceStreetsIn([-39.8142, -73.2459]), geometry = [{ lat: 0, lon: 0 }, { lat: 0, lon: 0.001 }];
+  const ways = ["Avenida Rector Eduardo Morales Miranda", "Another"].map((name) => ({ tags: { highway: "service", name }, geometry }));
+  assert.deepEqual(namedStreets(ways, names).map((w) => w.tags), [{ highway: "unclassified", name: "Avenida Rector Eduardo Morales Miranda" }]);
+  assert.equal(serviceStreetsIn([48.8566, 2.3522]), null);
 });
