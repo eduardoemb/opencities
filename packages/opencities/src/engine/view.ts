@@ -762,7 +762,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (!sights.length || !opened || looking || gone()) return;
     looking = true;
     const epoch = closeEpoch;
-    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake); wake(); } }, () => {});
+    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake, next?.teach); wake(); } }, () => {});
   };
   const dropCloseUp = (rows: Rows) => {
     const before = sights.length;
@@ -778,7 +778,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     looking = false;
     closeUp();
   };
-  let revealed = false;
+  let revealed = false, bare = false;
   let deadline: number | undefined;
   const reveal = () => {
     if (revealed || gone()) return;
@@ -870,7 +870,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     // The highlight fades to an outline, so the building's own colors show.
     glow.material.opacity = still ? 0 : 0.42 * Math.max(0, Math.min(1, 2.2 - (now - chosenAt) / 900));
     edge.material.opacity = still ? 0.6 : Math.max(0.3, Math.min(1, 3 - (now - chosenAt) / 1200));
-    close?.step(renderer, camera);
+    close?.step(renderer, camera, person?.at, still ? 0 : dt);
     // Both eyes share one picture, which the cut between two maps can't follow yet, so a headset shows this map alone.
     if (headset) { for (const t of tags) t.node.style.visibility = "hidden"; city.clip(camera.position, city.far.value); city.before(renderer); return renderer.render(city.scene, headset.eyes); }
     city.before(renderer);
@@ -890,7 +890,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       void city.surfaces.load(base, wake);
     }
     // A picture of the city, without names over it.
-    if (person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
+    if (bare || person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
     else placeTags();
     if ((!still || person) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
   };
@@ -1566,9 +1566,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         if (rendererClosing) disposeRenderer();
       }
     },
+    /** Hides the names and pins over the city, for photo mode on the map. */
+    bare(on: boolean) { bare = on; wake(); },
     /** The next picture of the city as a JPEG, with the credit on it, or null when there is none to take. */
     snapshot(): Promise<Blob | null> {
-      if (!person || worn || resting || !visible || gone()) return Promise.resolve(null);
+      if (worn || resting || !visible || gone()) return Promise.resolve(null);
       return new Promise((done) => { shot?.(null); shot = done; wake(); });
     },
     /** Puts a person in the city, on the street nearest to a spot, to the place's own starting spot, or to the middle of the view if someone has moved it. Facing is a compass direction in degrees. With a stop of the tour, they start in the air a short flight from it. With `where`, they arrive exactly at the spot, at that height above the sea and looking that way, as someone who was invited there. Without a height they stand on the ground, and without a direction they look north. */

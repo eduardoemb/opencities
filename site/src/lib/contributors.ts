@@ -99,6 +99,17 @@ export async function changes(): Promise<Change[]> {
   ];
 }
 
+/** What finds a change besides what its row says: the title of its pull request, and the names of what it built in the place it shows. By the address of its certificate. */
+export async function namesOfChanges(): Promise<Record<string, string>> {
+  const [all, pulls, works] = await Promise.all([changes(), merged(), published("works.json") as Promise<Works>]), byPath = new Map(pulls.map((p) => [`${p.user.login}/${p.number}`, p]));
+  return Object.fromEntries(all.flatMap(({ user, path, place }) => {
+    if (!place) return [];
+    const pull = byPath.get(path), own = (f: string) => f.startsWith(`${place}/`) && works[f] !== undefined;
+    const files = pull ? filesOf(pull.files).map((f) => f.filename.slice(7, -5)).filter(own) : Object.keys(works).filter((f) => own(f) && works[f].by?.toLowerCase() === user.toLowerCase());
+    return [[path, [...new Set([...(pull ? [plain(pull.title)] : []), ...files.map((f) => works[f].name)])].join("\n")]];
+  }));
+}
+
 /** Who built one place, or null when there is no such place. */
 export async function makers(id: string): Promise<Makers | null> {
   const [credits, works, places] = await Promise.all([published("credits.json") as Promise<Credit[]>, published("works.json") as Promise<Works>, allPlaces()]);
@@ -130,4 +141,14 @@ async function certificateIn(list: Pull[], path: string): Promise<Certificate | 
     return { user: person.user, path: `${person.user}/${pull.number}`, name: main?.name ?? "OpenCities", ...words, link: main ? pathOf(main.id) : "/", place: main, picture: main?.picture ? main.id : null };
   }
   return place.length ? all?.find((w) => w.link === `/${place.join("/")}`) : all?.[0];
+}
+
+/** When each building of a place, or of all places, was last improved, as the version that is live knows it. */
+export async function improved(id?: string): Promise<Map<string, number>> {
+  const [pulls, works] = await Promise.all([merged(), published("works.json") as Promise<Works>]), last = new Map<string, number>();
+  for (const p of pulls) for (const f of filesOf(p.files)) {
+    const key = f.filename.slice(7, -5), work = !id || key.startsWith(`${id}/`) ? works[key] : undefined;
+    if (work) last.set(work.id, Math.max(last.get(work.id) ?? 0, Date.parse(p.merged_at)));
+  }
+  return last;
 }
