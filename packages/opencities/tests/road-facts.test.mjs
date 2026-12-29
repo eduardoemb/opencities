@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { project } from "../src/builder/geo.mjs";
 import { refreshRoads } from "../src/builder/refresh.mjs";
 import { addRoadFacts, factsIn, roadFactsFrom } from "../src/builder/road-facts.mjs";
-import { checkRoadFacts } from "../src/check.mjs";
+import { checkMappedSidewalks, checkRoadFacts } from "../src/check.mjs";
 import { fingerprint, roadFactsOf } from "../src/engine/road-facts.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 
@@ -258,6 +258,16 @@ test("roads that were read again are kept when their facts can't be saved", () =
   assert.equal(read("scene.json").roads.length, 1);
   assert.match(said.at(-1), /npm run road-facts/);
 }));
+
+test("mapped sidewalks take an optional list of distinct quay names", () => {
+  assert.deepEqual(checkMappedSidewalks({}), []);
+  assert.deepEqual(checkMappedSidewalks({ quays: ["Quai de l’Île", "River Road"] }), []);
+  for (const options of [null, false, 1, "yes", []]) assert.match(checkMappedSidewalks(options).join(), /object/);
+  for (const quays of [null, true, "Quay", {}, [], [""], ["  "], [" Quay"], ["Quay "], ["Quay", 1], ["Quay", "Quay"], ["x".repeat(301)]]) {
+    assert.match(checkMappedSidewalks({ quays }).join(), /mappedSidewalks.quays/, JSON.stringify(quays));
+  }
+  assert.match(checkMappedSidewalks({ quays: ["Quay"], width: 7 }).join(), /width/);
+});
 
 test("the check names what is wrong with a file", () => {
   const { file, scene } = told([way({ name: "Strand", oneway: "yes", lanes: "2", maxspeed: "20 mph", sidewalk: "both" }, [0, 0], [400, 0])], [[13, 0, 0, 400, 0]]), said = (change, on = scene) => checkRoadFacts({ ...file, ...change }, on).join();

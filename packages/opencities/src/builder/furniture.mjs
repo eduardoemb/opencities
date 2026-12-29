@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { METERS } from "./geo.mjs";
 import { overpass, RECENT } from "./net.mjs";
+import { binsIn } from "./records.mjs";
 
 export const KINDS = ["hydrant", "bin", "bench", "planter"];
 const compass = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ");
@@ -83,6 +84,13 @@ export function furnitureFrom(elements, { center: [lat, lon], reach }) {
   return { counts, file: { source: "OpenStreetMap contributors", license: "ODbL", read: new Date().toISOString().slice(0, 10), fill, typed, pillars, paint, spots } };
 }
 
+/** Puts a city's own list of bins, as [number, lat, lon], in place of the map's. Such a list is complete, so the viewer adds no more. */
+export function ownBins(file, { source: { name, license, url }, rows }, { center: [lat, lon], reach }) {
+  const wide = METERS * Math.cos(lat * Math.PI / 180), seen = new Set();
+  const bin = rows.map(([n, a, b]) => [`c${n}`, +a.toFixed(6), +b.toFixed(6)]).filter(([id, a, b]) => /^c[1-9]\d*$/.test(id) && Math.max(Math.abs(a - lat) * METERS, Math.abs(b - lon) * wide) <= reach && !seen.has(id) && seen.add(id)).sort(([a], [b]) => +a.slice(1) - +b.slice(1));
+  return { ...file, fill: file.fill.filter((k) => k !== "bin"), bins: { name, license, url }, spots: { ...file.spots, bin } };
+}
+
 export function furnitureText({ spots, ...header }) {
   const row = ([id, a, b, ...rest]) => `["${id}",${a.toFixed(6)},${b.toFixed(6)}${rest.map((n) => `,${n}`).join("")}]`;
   const groups = KINDS.map((k) => `"${k}":[\n${spots[k].map(row).join(",\n")}\n]`);
@@ -96,7 +104,9 @@ export async function addFurniture(folder, say, building = false) {
   const box = [lat - up, lon - side, lat + up, lon + side].map((n) => n.toFixed(7)).join(",");
   const tags = ['"emergency"="fire_hydrant"', '"amenity"~"^(waste_basket|bench)$"', '"man_made"="planter"', '"barrier"="planter"'];
   const query = `[out:json][timeout:180];(${tags.map((t) => `nwr[${t}](${box});`).join("")});out body geom;`;
-  const { counts, file } = furnitureFrom(await overpass(query, { maxAge: RECENT, rounds: building ? 1 : 3 }), place);
+  const own = binsIn(place.center), read = furnitureFrom(await overpass(query, { maxAge: RECENT, rounds: building ? 1 : 3 }), place), { counts } = read;
+  const file = own ? ownBins(read.file, { source: own.source, rows: await own.read([lat - up, lon - side, lat + up, lon + side]) }, place) : read.file;
+  if (own) counts.bin = file.spots.bin.length;
   writeFileSync(join(folder, "furniture.json"), furnitureText(file));
   for (const k of KINDS) {
     const n = file.spots[k].length;

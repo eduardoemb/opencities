@@ -37,14 +37,14 @@ export function roofsOf(lists: ArrayLike<number>[]) {
 
 /** A piece of the city: how far it reaches, and its triangle corners, made when someone gets there. */
 export type Piece = { x0: number; z0: number; x1: number; z1: number; corners: () => ArrayLike<number> };
-/** How many pieces are remembered around a person. */
+/** How many pieces are remembered around a person, besides those at the spot itself. */
 const KEPT = 12;
 
 /** How high a building's roof is at a spot, or its recorded height where nothing is drawn. Only looks at the pieces around that spot, so a whole city is never held at once. */
 export function roofsNear(pieces: Piece[]) {
   const made = new Map<Piece, ReturnType<typeof roofsOf>>();
   return (s: Solid, x: number, z: number) => {
-    let up = -Infinity;
+    let up = -Infinity, here = 0;
     for (const p of pieces) {
       if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
       const roof = made.get(p) ?? roofsOf([p.corners()]);
@@ -52,8 +52,10 @@ export function roofsNear(pieces: Piece[]) {
       made.delete(p);
       made.set(p, roof);
       up = Math.max(up, roof(s, x, z));
+      here++;
     }
-    while (made.size > KEPT) made.delete(made.keys().next().value!);
+    // A busy square can have more than this many on one spot. Forgetting some of those would make them all again at every step.
+    while (made.size > KEPT + here) made.delete(made.keys().next().value!);
     return up === -Infinity && !s.rough ? s.high : up;
   };
 }

@@ -31,6 +31,10 @@ test("a basin has a flat floor at its own height", async () => {
   const now = await finerGround(hills, center, [[51, 0, 40]], read(() => 25), { basins: [{ up: 18.5, corners: [spot(-9, -9), spot(9, -9), spot(9, 9), spot(-9, 9)] }] });
   assert.equal(at(now, 1, 1), 8.5); assert.equal(at(now, 13, 1), 15);
 });
+test("a street passes under a bridge on the floor of a basin", async () => {
+  const now = await finerGround(hills, center, [[51, 0, 40]], read(() => 25), { roads: (x, y) => (Math.abs(y) < 5 ? 20 : undefined), basins: [{ up: 24, corners: [spot(-9, -20), spot(9, -20), spot(9, 20), spot(-9, 20)] }] });
+  assert.equal(at(now, 1, 1), 14); assert.equal(at(now, 13, 1), 20);
+});
 test("flat ground stays as it is", async () => assert.equal(await finerGround(hills, center, [[51, 0, 40]], read(() => 25)), hills));
 
 test("the yard in front of a basement is filled up to the street, and a slope isn't", () => {

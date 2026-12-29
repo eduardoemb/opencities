@@ -2,7 +2,7 @@
 
 - **One map can hold a town and a fort 12 km away.** The center lies between them, with a reach of 10 km. The coast has fifteen times the trees that one map can draw, so `groves` keeps them full around the sights.
 - **An outline can be the cliff instead of the wall.** OpenStreetMap's outline of Bekal Fort follows the edge of the headland on the sea side, up to 40 m outside the wall. The mapped path along the wall and the angles in two panoramas gave the wall's true line.
-- **People walk up a leaning wall.** On the site any slope can be climbed, also a fort's wall that leans by a few degrees. Keep the lowest 1.3 m of a wall upright, on both sides.
+- **People walk up a leaning wall.** On the site any slope can be climbed, also a fort's wall that leans by a few degrees. Keep the lowest 1.3 m of a wall upright, on both sides. People walk on the light shape of a model, though, and that loses such a foot. So give `addLandmark` a second file as `plain`, with walls that stand upright all the way, and test the walls on the corners and faces in `scene.json`.
 - **A gate's height counts from the ground at the model's own spot,** not from the ground in the gate. On a slope, add the difference. Bekal Fort's gate is 10 m lower than its middle.
 - **Measure a round building by its edges.** Madhur Temple isn't on any map. The angle between the left and right edge of each roof, and people of known height beside it, gave its width and height. The gap between the houses around it gave its spot.
 - **`mapped` in `greenery` takes one outline.** Two areas fit in it when a line runs from one to the other and back.

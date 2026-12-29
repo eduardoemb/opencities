@@ -164,6 +164,12 @@
       "used": "Shapes of landmarks such as Lau Pa Sat, Saint Andrew's Cathedral and the Armenian Church"
     },
     {
+      "name": "Photographers on Wikimedia Commons",
+      "license": "Open licenses, listed for each photo",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/places/sg/singapore/SOURCES.md",
+      "used": "Photos that ten landmarks, such as Lau Pa Sat and Raffles Hotel, are drawn after"
+    },
+    {
       "name": "Bob T",
       "license": "CC BY-SA 4.0",
       "url": "https://commons.wikimedia.org/wiki/File:Aerial_perspective_of_Anderson_Bridge_over_the_Singapore_River.jpg",
@@ -210,6 +216,36 @@
       "license": "CC BY 2.0",
       "url": "https://commons.wikimedia.org/wiki/File:Anderson_Bridge_built_in_1910_%288582522343%29.jpg",
       "used": "Photo on Wikimedia Commons that details of Anderson Bridge are drawn after"
+    },
+    {
+      "name": "Terence Ong",
+      "license": "CC BY 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:City_Hall,_Singapore.JPG",
+      "used": "Photo on Wikimedia Commons that Old City Hall is drawn after"
+    },
+    {
+      "name": "Terence Ong",
+      "license": "CC BY 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:City_Hall,_Singapore_2.JPG",
+      "used": "Photo on Wikimedia Commons that Old City Hall is drawn after"
+    },
+    {
+      "name": "Terence Ong",
+      "license": "CC BY 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:City_Hall,_Singapore_3.JPG",
+      "used": "Photo on Wikimedia Commons that Old City Hall is drawn after"
+    },
+    {
+      "name": "Terence Ong",
+      "license": "CC BY 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:City_Hall,_Singapore_6.JPG",
+      "used": "Photo on Wikimedia Commons that Old City Hall is drawn after"
+    },
+    {
+      "name": "Terence Ong",
+      "license": "CC BY 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:City_Hall,_Singapore_7.JPG",
+      "used": "Photo on Wikimedia Commons that Old City Hall is drawn after"
     }
   ]
 }

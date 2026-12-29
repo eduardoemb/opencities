@@ -113,7 +113,7 @@ test("a median gets one twin lamp for both roadways, only where the style asks",
 });
 
 test("only the strip between two roadways is marked as a median, and other places keep the shared program", () => {
-  const draw = (style) => { const scene = new THREE.Scene(); streetsOf(scene, divided, [], ground, { defines: {}, uniforms: {} }, false, [], style).follow(0, -10, []); return scene.children[0]; };
+  const draw = (style) => { const scene = new THREE.Scene(); streetsOf(scene, divided, [], ground, { defines: {}, uniforms: {} }, false, [], undefined, style).follow(0, -10, []); return scene.children[0]; };
   const plain = draw(undefined), own = draw({ curb: "#d9a62e", median: "#64834a" });
   assert.equal(plain.material.defines.LOCAL_STREET, undefined);
   assert.equal(own.material.defines.LOCAL_STREET, 1);

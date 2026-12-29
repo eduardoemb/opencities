@@ -70,7 +70,7 @@ export function rowOf(t, ring, top, base = 0, bare = solemn(t)) {
   // 0 picks a facade by height, 1 glass, 2 ribbon windows, 3 no windows.
   // A narrow section is a chimney or a pillar, but a narrow building with three floors has windows.
   const m = (t["building:material"] ?? "").toLowerCase(), home = !t["building:part"] && number(t["building:levels"]) >= 3, slim = (size < 45 && !home) || top - base < 2.6 || /monument|memorial|obelisk/i.test(`${t.name} ${t.historic} ${t.man_made}`);
-  // Metal with many floors is the cladding of a tower with windows. Without them it is a spire or a roof.
-  const look = slim || bare || (/metal|bronze|copper/.test(m) && !(number(t["building:levels"]) >= 10 && top - base > 30)) ? 3 : /concrete.*glass|glass.*concrete/.test(m) ? 2 : /glass/.test(m) ? 1 : 0;
+  // Metal with floors is the cladding of a tower or an office with windows. Without them it is a spire or a roof, and a tank or a silo never has any.
+  const look = slim || bare || (/metal|bronze|copper/.test(m) && (/storage_tank|silo/.test(`${t.man_made} ${t.building}`) || !(number(t["building:levels"]) >= 4 && top - base > 8))) ? 3 : /concrete.*glass|glass.*concrete/.test(m) ? 2 : /glass/.test(m) ? 1 : 0;
   return [Math.round(top * 2), Math.round(base * 2), roof, Math.round(rise * 2), turn, look, color(t["building:colour"]) || material(m) || (bare ? STONE : ""), roofColor(t["roof:colour"]) || material(t["roof:material"])];
 }

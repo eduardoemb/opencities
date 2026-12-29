@@ -58,13 +58,15 @@ function arcBlock(s, m, top, [e, n], inner, outer, from, to, y0, y1) {
 
 /** Leaning walls stand upright up to here, in meters above the ground. People on the site walk up a slope, however steep, but not over a step this high. */
 const UPRIGHT = 1.3;
+/** How much of its lean a wall keeps. The site makes a lighter shape from each model, for far away and for people to bump into. That loses the upright foot of a leaning wall, and people walked up to its top. So the walls of the light shape, which `plain` draws, stand upright all the way. */
+let leaning = 1;
 const LATERITE = "ashlar #675243", DARK = "ashlar #524339", COPING = "stone #75604f", PAVED = "stone #96705a", SHADE = "stone #201b19", IRON = "metal #5a5d60", GATE = "paint #5e2430", IRON_BLUE = "metal #4f7fae";
 
 /** A round bastion: walls that lean in, a thin ledge, and a parapet cut by gun openings. */
 function bastion(s, g, [e, n], r, tall, { sides = 20, guns = 6, turn = 0, lean = 0.13, wall = LATERITE, parapet = 1.7, guard = 0.95 } = {}) {
   const spots = Array.from({ length: 12 }, (_, i) => g(e + r * cos((i / 6) * PI), n + r * sin((i / 6) * PI))), own = g(e, n), low = min(...spots) - 1.5, top = own + tall, floor = top - parapet;
   const ring = (radius, y) => Array.from({ length: sides }, (_, i) => { const a = turn + (i / sides) * 2 * PI; return at([e + radius * cos(a), n + radius * sin(a)], y); });
-  const knee = max(...spots) + UPRIGHT, wide = r + max(0, floor - knee) * lean;
+  const knee = max(...spots) + UPRIGHT, wide = r + max(0, floor - knee) * lean * leaning;
   s.skin(wall, [ring(wide, low), ring(wide, knee), ring(r, floor - 0.25)], { cap: false });
   s.skin(COPING, [ring(r, floor - 0.25), ring(r + 0.14, floor - 0.15), ring(r + 0.14, floor)], { cap: false });
   s.skin(PAVED, [ring(r + 0.14, floor)]);
@@ -78,7 +80,7 @@ function curtain(s, g, line, tall, { step = 5, thick = 3.2, guard = 0.9, walkway
   const path = walk(line, step, closed), off = ({ p, right }, d) => [p[0] + right[0] * d, p[1] + right[1] * d], feet = path.map((q) => g(...off(q, 1.5)));
   const crest = even(feet, 4).map((v, i) => max(v, feet[i] - 1) + tall), points = (d, up) => path.map((q, i) => at(off(q, d), up(i)));
   const inside = path.map((q) => g(...off(q, -thick - 0.5)));
-  const lean = 0.35, foot = points(lean, (i) => feet[i] - 2.5), knee = points(lean, (i) => feet[i] + UPRIGHT), head = points(0, (i) => crest[i]), rim = points(-guard, (i) => crest[i]);
+  const lean = 0.35 * leaning, foot = points(lean, (i) => feet[i] - 2.5), knee = points(lean, (i) => feet[i] + UPRIGHT), head = points(0, (i) => crest[i]), rim = points(-guard, (i) => crest[i]);
   strip(s, LATERITE, foot, knee);
   strip(s, LATERITE, knee, head);
   strip(s, COPING, head, rim);
@@ -133,7 +135,7 @@ function gateWall(s, m, a, b, wide, low, top, where, gap, rise) {
 
 /** A solid block of masonry with leaning walls, on an outline that runs counterclockwise seen from above. `hub` is a corner that sees all the others. */
 function mass(s, g, outline, top, hub, lean = 0.13) {
-  const n = outline.length, spots = outline.map((p) => g(...p)), knee = max(...spots) + UPRIGHT, d = (top - knee) * lean;
+  const n = outline.length, spots = outline.map((p) => g(...p)), knee = max(...spots) + UPRIGHT, d = (top - knee) * lean * leaning;
   // Each corner moves in by `d` from both of its sides.
   const inner = outline.map((p, i) => {
     const side = (a, b) => { const long = hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; };
@@ -199,8 +201,9 @@ function bekal(spot) {
 
   // The observation tower: eight-sided, leaning in, with a ledge at two fifths of its height and a ramp up its side.
   const T = [27.8, 38.7], foot = g(...T), sides = 8, ring = (r, y) => Array.from({ length: sides }, (_, i) => { const a = ((i + 0.5) / sides) * 2 * PI + 0.35; return at([T[0] + r * cos(a), T[1] + r * sin(a)], y); });
-  s.skin(LATERITE, [ring(10.9, foot - 1.5), ring(10.9, foot + UPRIGHT), ring(10.1, foot + 4.9)], { cap: false }); s.skin(COPING, [ring(10.1, foot + 4.9), ring(9.85, foot + 5)], { cap: false });
-  s.skin(LATERITE, [ring(9.85, foot + 5), ring(8.35, foot + 10.5)], { cap: false }); s.skin(COPING, [ring(8.35, foot + 10.5), ring(8.9, foot + 10.65), ring(8.9, foot + 10.8)], { cap: false }); s.skin(PAVED, [ring(8.9, foot + 10.8)]);
+  const wide = (r) => mix(8.9, r, leaning);
+  s.skin(LATERITE, [ring(wide(10.9), foot - 1.5), ring(wide(10.9), foot + UPRIGHT), ring(wide(10.1), foot + 4.9)], { cap: false }); s.skin(COPING, [ring(wide(10.1), foot + 4.9), ring(wide(9.85), foot + 5)], { cap: false });
+  s.skin(LATERITE, [ring(wide(9.85), foot + 5), ring(wide(8.35), foot + 10.5)], { cap: false }); s.skin(COPING, [ring(wide(8.35), foot + 10.5), ring(8.9, foot + 10.65), ring(8.9, foot + 10.8)], { cap: false }); s.skin(PAVED, [ring(8.9, foot + 10.8)]);
   // Its parapet is open where the ramp arrives.
   const arrive = atan2(33.1 - T[1], 22.7 - T[0]);
   for (let i = 0; i < 8; i++) { const a = arrive + 0.17 + (i / 8) * (2 * PI - 0.34), b = arrive + 0.17 + ((i + 1) / 8) * (2 * PI - 0.34); arcBlock(s, LATERITE, COPING, T, 7.2, 8.15, a + (i ? 0.035 : 0), b - (i < 7 ? 0.035 : 0), foot + 10.8, foot + 12.4); }
@@ -340,7 +343,7 @@ function malik(spot) {
 // `ends` of a gate are meters east and north of the model's own spot, and its `height` counts from the ground in the gate.
 const LANDMARKS = {
   "bekal-fort": {
-    spot: [12.3925, 75.0333], draw: bekal, name: "Bekal Fort", building: "r22860172", hollow: true, terrainFit: true,
+    spot: [12.3925, 75.0333], draw: bekal, plain: true, name: "Bekal Fort", building: "r22860172", hollow: true, terrainFit: true,
     // The fort's own towers and gate house, which the map draws as separate buildings.
     // The arch in the front of the gate court.
     gates: [{ width: 3.6, height: 4.6, ends: [[-34.3, 196.6], [-35.5, 188.8]] }],
@@ -352,7 +355,7 @@ const LANDMARKS = {
     notes: "A simple shape on purpose. The outline is OpenStreetMap's. The orange front with its porch and four windows is compared with three openly licensed photos, without its signs and ornaments. The height is estimated from the door, and the sides and the back are plain because no photo shows them.",
   },
   "chandragiri-fort": {
-    spot: [12.4699, 75.0033], draw: chandragiri, name: "Chandragiri Fort", building: "w799197980", hollow: true, terrainFit: true,
+    spot: [12.4699, 75.0033], draw: chandragiri, plain: true, name: "Chandragiri Fort", building: "w799197980", hollow: true, terrainFit: true,
     notes: "The author's own model. The walls follow OpenStreetMap's outline of the ruin, and the gate is where its path goes in. The open gate, the paved walk and the low rounded parapets are compared with 16 openly licensed photos. The walls' height is estimated from the photos. The photos show a round bastion, but not where it stands, so the places of the eight bastions are estimates.",
   },
   "madhur-temple": {
@@ -365,14 +368,16 @@ const LANDMARKS = {
   },
 };
 
-for (const [id, { spot, draw, gates, ...o }] of Object.entries(LANDMARKS)) {
+for (const [id, { spot, draw, gates, plain, ...o }] of Object.entries(LANDMARKS)) {
   if (only.length && !only.includes(id)) continue;
   mkdirSync(out, { recursive: true });
   const file = join(out, `${id}.glb`);
   writeFileSync(file, glb(draw(spot)));
+  const light = plain && join(out, `${id}-plain.glb`);
+  if (light) { leaning = 0; writeFileSync(light, glb(draw(spot))); leaning = 1; }
   if (process.env.DRAW_ONLY) continue;
   const p = project(center), [x, y] = p.to({ lat: spot[0], lon: spot[1] }), place = ([e, n]) => { const { lat, lon } = p.from([x + e * 2, y + n * 2]); return [lat, lon].map((v) => round(v * 1e6) / 1e6); };
   // The site counts a gate's height from the ground at the model's own spot, and takes no less than 2 m.
   const g = groundAt(spot), high = ({ height, ends: [a, b] }) => max(2, round((max(g(...a), g(...b)) + height) * 10) / 10);
-  await addLandmark(folder, file, { id, ...(gates && { gates: gates.map((v) => ({ ...v, height: high(v), ends: v.ends.map(place) })) }), at: spot, by: "rajivjc", source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/kasaragod.mjs", license: "MIT", ...o }, console.log);
+  await addLandmark(folder, file, { id, ...(light && { plain: light }), ...(gates && { gates: gates.map((v) => ({ ...v, height: high(v), ends: v.ends.map(place) })) }), at: spot, by: "rajivjc", source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/kasaragod.mjs", license: "MIT", ...o }, console.log);
 }

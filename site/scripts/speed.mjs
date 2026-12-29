@@ -3,14 +3,17 @@
 //   SLOW=1 node site/scripts/speed.mjs fr/paris         and on a phone connection, 9 megabits a second
 //   DESKTOP=1 node site/scripts/speed.mjs fr/paris      as this computer
 //   FIRST=1 node site/scripts/speed.mjs fr/paris        as someone's first visit, when the graphics chip knows none of the shaders yet
+//   TOUR=1 node site/scripts/speed.mjs fr/paris        with a pin on each landmark, as the site itself has them
 //   SIZES=out.json node site/scripts/speed.mjs fr/paris  writes only the numbers to a file, on a computer without a graphics card. sizes.mjs uses it
 // One page at a time, so the numbers are fair. Compare two versions on the same computer, never two computers.
 import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { arch, cpus, release, type } from "node:os";
 import { chromium } from "playwright-core";
 
 /** What a place may take, as a phone sees it. Times depend on the computer, so these allow for one a little slower than ours. */
 const MOST = { "opens ms": 2000, "longest freeze ms": 200, "shapes MB": 250, "page MB": 150, "data to open MB": 2.5 };
 const site = process.env.SITE ?? "http://localhost:3517", desktop = Boolean(process.env.DESKTOP), rows = [];
+let chip = "unknown";
 /** The page loads the engine that `prepare-data` built. After switching versions it is still the old one, and "before" and "after" would measure the same code. */
 const source = new URL("../../packages/opencities/src/", import.meta.url), built = new URL("../public/opencities.js", import.meta.url);
 if (/\/\/(localhost|127\.0\.0\.1)\b/.test(site) && existsSync(built)) {
@@ -29,6 +32,8 @@ function newShaders(n) {
     return old.call(this, shader, next);
   };
 }
+// Playwright closes its browser on its way out, also after `npm run review` or `npm run ready` stopped this because it froze.
+process.on("SIGTERM", () => process.exit(1));
 const browser = await chromium.launch({ channel: process.env.CHANNEL, args: [...(process.env.SIZES ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"] : ["--use-angle=metal", "--enable-gpu"]), "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
 for (const place of process.argv.slice(2)) {
   const context = await browser.newContext(desktop ? { viewport: { width: 1200, height: 750 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -51,15 +56,16 @@ for (const place of process.argv.slice(2)) {
   await page.goto(`${site}/places/index.json`);
   if (process.env.SLOW) await wire.send("Network.emulateNetworkConditions", { offline: false, latency: 85, downloadThroughput: 9e6 / 8, uploadThroughput: 1.5e6 / 8 });
   if (!desktop) await wire.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  await page.evaluate(async (place) => {
+  await page.evaluate(async ([place, tour]) => {
     document.body.innerHTML = '<div id="city" style="position:fixed;inset:0"></div>';
     const { mountCity } = await import("/opencities.js"), m = window.measured;
     m.from = performance.now();
-    await new Promise((done, fail) => mountCity("#city", { place, base: "/places", onReady: (c) => { m.city = c; done(); }, onError: fail }));
+    await new Promise((done, fail) => mountCity("#city", { place, base: "/places", onReady: (c) => { m.city = c; done(); if (tour) c.tour(c.place.landmarks ?? []); }, onError: fail }));
     m.ready = performance.now() - m.from;
-  }, place);
+  }, [place, Boolean(process.env.TOUR)]);
   const opening = bytes;
   const r = await page.evaluate(async () => {
+    const chipOf = (gl) => gl?.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "unknown";
     const m = window.measured, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await m.city.complete?.();
     const whole = performance.now() - m.from;
@@ -71,14 +77,18 @@ for (const place of process.argv.slice(2)) {
     m.triangles = m.draws = 0;
     let frames = 0;
     for (let i = 0; i < 8; i++) { m.city.turn(); const t = performance.now(); while (performance.now() - t < 600) { await new Promise(requestAnimationFrame); frames++; } }
-    return { ready: m.ready, whole, longest, heap, buffers: m.buffers, triangles: m.triangles / frames, draws: m.draws / frames };
+    return { ready: m.ready, whole, longest, heap, buffers: m.buffers, triangles: m.triangles / frames, draws: m.draws / frames, chip: chipOf(document.querySelector("#city canvas")?.getContext("webgl2")) };
   });
+  chip = r.chip;
   const mb = (n) => Math.round(n / 1e6);
   rows.push({ place, "opens ms": Math.round(r.ready), "all in ms": Math.round(r.whole), "longest freeze ms": Math.round(r.longest), "shapes MB": mb(r.buffers), "page MB": mb(r.heap), "data to open MB": +(opening / 1e6).toFixed(2), "M triangles": +(r.triangles / 1e6).toFixed(2), draws: Math.round(r.draws) });
   await context.close();
 }
+const about = `${cpus()[0]?.model.trim()}, ${type()} ${release()} ${arch()}, ${process.env.CHANNEL ?? "chromium"} ${browser.version()}, graphics: ${chip}`;
 await browser.close();
 console.table(rows);
+// A time means nothing without the computer it was measured on. site/src/data/timings.json keeps this in `machines`.
+console.log(`Measured on ${about}`);
 if (process.env.SIZES) { writeFileSync(process.env.SIZES, JSON.stringify(rows)); process.exit(); }
 if (!desktop && !process.env.SLOW) for (const r of rows) {
   const over = Object.entries(MOST).filter(([k, most]) => r[k] > most);

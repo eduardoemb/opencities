@@ -134,6 +134,18 @@
     "facing": 116,
     "rise": -0.25
   },
+  "mappedSidewalks": {
+    "quays": [
+      "Quai du Havre",
+      "Quai de la Bourse",
+      "Quai Pierre Corneille",
+      "Quai de Paris",
+      "Quai Cavelier de la Salle",
+      "Quai Jean Moulin",
+      "Voie sur Berge Rive Droite",
+      "Tunnel de Boieldieu"
+    ]
+  },
   "landmarks": [
     {
       "id": "w63420359",

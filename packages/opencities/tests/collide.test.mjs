@@ -144,6 +144,14 @@ test("roofs are only worked out around a person, and give the same height", () =
   assert.equal(roof(solid, 45, 10), 60);
 });
 
+test("a spot under more pieces than are remembered makes each of them only once", () => {
+  let made = 0;
+  const piece = (up) => ({ x0: 0, z0: 0, x1: 40, z1: 40, corners: () => { made++; return [0, up, 0, 40, up, 0, 40, up, 40, 0, up, 0, 40, up, 40, 0, up, 40]; } });
+  const roof = roofsNear(Array.from({ length: 30 }, (_, i) => piece(20 + i))), solid = { id: "w1", ring: [], low: 0, high: 60, box: null };
+  for (let i = 0; i < 5; i++) assert.equal(roof(solid, 10 + i, 10), 49);
+  assert.equal(made, 30);
+});
+
 test("a joint on a slope follows the road instead of holding the car up until the end of its radius", () => {
   const road = [20, -80, 0, 16, 0, 0, 20, 80, 0, 24];
   const world = worldOf([], () => 0, [road]);

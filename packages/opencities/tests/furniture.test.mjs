@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
-import { paintOf, furnitureFrom, furnitureText, KINDS, mayFill } from "../src/builder/furniture.mjs";
+import { paintOf, furnitureFrom, furnitureText, KINDS, mayFill, ownBins } from "../src/builder/furniture.mjs";
 import { checkFurniture } from "../src/check.mjs";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { AROUND, facing, furniturePlan, inWalkway, nearCrossing, placeItem } from "../src/engine/explore/furniture.ts";
@@ -377,4 +377,14 @@ test("furniture hears about postboxes and street signs, and keeps clear of them"
   assert.deepEqual(things.standing.map((p) => p.x), [0, 10, 20]);
   for (const x of [0, 10, 20]) assert.ok(!things.clear(x, 0.5, 0, true));
   assert.ok(things.clear(20, 0.5) && things.clear(30, 0, 0, true));
+});
+
+test("a city's own list of bins takes the place of the map's, and nothing is added to it", () => {
+  const source = { name: "The city", license: "CC0", url: "https://example.org/bins" }, map = read(many(30, { amenity: "waste_basket" }));
+  assert.deepEqual(map.fill, ["bin"]);
+  const file = ownBins(map, { source, rows: [[7, 1, 1], [7, 0.001, 0], [3, 0, 0.001], [3, 0, 0.002], [9, 1, 1], ["x", 0, 0]] }, place);
+  assert.deepEqual([file.fill, file.spots.bin], [[], [["c3", 0, 0.001], ["c7", 0.001, 0]]]);
+  assert.deepEqual(checkFurniture(JSON.parse(furnitureText(file)), place), []);
+  assert.equal(checkFurniture({ ...file, bins: undefined }, place).length, 2);
+  assert.equal(checkFurniture({ ...file, bins: { ...source, url: "" } }, place).length, 1);
 });
