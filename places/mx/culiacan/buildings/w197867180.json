@@ -6,7 +6,7 @@
   "https://www.openstreetmap.org/way/197867180",
   "https://www.sinaloa360.com/parroquia-del-sagrado-corazon-de-jesus-en-culiacan/"
  ],
- "notes": "All heights are estimated from a photo of the front and its width, about 33 m to the cross. That the front stands on the southwest side, and the plain nave behind it, are estimated. Photos: Miguel Angel Victoria / Sinaloa 360, CC BY 4.0.",
+ "notes": "All heights are estimated from a photo of the front and its width, about 33 m to the cross. That the front stands on the southwest side, and the plain nave behind it, are estimated. Its exposed brick is from https://www.tusbuenasnoticias.com/noticias/culiacan/2022/01/04/11765-santuario-del-sagrado-corazon-de-jesus. Photos: Miguel Angel Victoria / Sinaloa 360, CC BY 4.0.",
  "sections": [
   {
    "outline": [
@@ -29,7 +29,7 @@
    ],
    "top": 13.5,
    "windows": "separate",
-   "wall": "#efe9dc",
+   "wall": "#a8674f",
    "roofColor": "#bdb6a9"
   },
   {

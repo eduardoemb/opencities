@@ -352,7 +352,7 @@ function blackBridge() {
 /** The bare pole by the rivers. No flag, because the map shows no country's flag. */
 function pole() {
   const s = shape(), light = shape(), [x, y] = xy([24.8121367, -107.4060083]), g = ground(x, y);
-  for (const [t, n] of [[s, 16], [light, 8]]) { t.skin("concrete #c9c4ba", [round(4, g - 0.4, n, x, -y), round(4, g + 0.6, n, x, -y)]); t.skin("paint #e8e8e4", [[0.75, 0], [0.55, 25], [0.32, 49.2]].map(([r, h]) => round(r, g + h, n, x, -y))); t.skin("metal #c9b26a", [[0.5, 49.2], [0.5, 50]].map(([r, h]) => round(r, g + h, n, x, -y)), { base: true }); }
+  for (const [t, n] of [[s, 16], [light, 8]]) { t.skin("concrete #c9c4ba", [round(4, g - 0.4, n, x, -y), round(4, g + 0.6, n, x, -y)]); t.skin("paint #e8e8e4", [[0.9, 0], [0.62, 38], [0.34, 74.2]].map(([r, h]) => round(r, g + h, n, x, -y))); t.skin("metal #c9b26a", [[0.5, 74.2], [0.5, 75]].map(([r, h]) => round(r, g + h, n, x, -y)), { base: true }); t.bar("metal #c9cdd1", [x, g + 75, -y], [x, g + 77, -y], 0.12); }
   return { s, light, at: [x, y] };
 }
 
@@ -568,6 +568,74 @@ const grounds = ({ courts, tracks, pools }) => () => {
   const all = [...courts.map((c) => c[1]), ...tracks, ...pools].flat().map(xy); return { s: draw(), light: draw(), at: [0, 1].map((k) => (min(...all.map((p) => p[k])) + max(...all.map((p) => p[k]))) / 2) };
 };
 
+// ---------------------------------------------------------------- Aguaruto
+/** Outlines and heights, as [latitude, longitude]: plots and streets from OpenStreetMap, roofs and tombs from Overture Maps, and the highway's medians from INEGI. */
+const TOWN = JSON.parse(readFileSync(new URL("./culiacan-aguaruto.json", import.meta.url), "utf8"));
+const midOf = (r) => [0, 1].map((k) => r.reduce((t, p) => t + p[k], 0) / r.length), grown = (r, m) => { const c = midOf(r); return r.map((p) => { const l = len(c, p); return lerp(c, p, (l + m) / l); }); };
+/** Walls straight up from a ring, with a thin slab for a roof. */
+function hut(t, ring, high, wall, roof, eave = 0.12) {
+  const r = ccw(ring), g = Math.min(...r.map((p) => ground(...p))), top = Math.max(...r.map((p) => ground(...p))) + high, at = (q, h) => q.map(([x, y]) => [x, h, -y]);
+  t.skin(wall, [at(r, g - 0.3), at(r, top)]); t.skin(roof, [at(grown(r, eave), top), at(grown(r, eave), top + 0.14)], { base: true });
+}
+/** The town's square: walks to the middle, beds with a curb, the kiosk and the high roof over its court. */
+function townSquare() {
+  const draw = (fine) => {
+    const s = shape(), edge = ccw(TOWN.plaza.map(xy)), c = midOf(ccw(TOWN.kiosk.map(xy))), roof = ccw(TOWN.roof.map(xy)), shade = midOf(roof), g = ground(...c), z = -c[1], n = edge.length, PATH = "stone #c4b49c", IRON = "metal #3b4a45", oct = (r, h) => round(r, g + h, 8, c[0], z);
+    pave(s, edge, PATH, 0.05);
+    // A bed in each quarter. The one under the high roof is its court.
+    edge.forEach((p, i) => { const q = edge[(i + 1) % n], m = lerp(p, q, 0.5), before = lerp(edge[(i + n - 1) % n], p, 0.5); for (const tri of [[p, m, c]]) { const r = inset(ccw([lerp(tri[0], c, 0.04), tri[1], lerp(c, tri[1], 0.24), lerp(c, tri[0], 0.2)]), 1.7); if (r.length > 2 && Math.abs(area(r)) > 20 && len(midOf(r), shade) > 19) bed(s, r); } const r = inset(ccw([lerp(p, c, 0.04), lerp(c, p, 0.2), lerp(c, before, 0.24), before]), 1.7); if (r.length > 2 && Math.abs(area(r)) > 20 && len(midOf(r), shade) > 19) bed(s, r); });
+    pave(s, Array.from({ length: 20 }, (_, i) => [c[0] + 7.5 * cos((i * PI) / 10), c[1] + 7.5 * sin((i * PI) / 10)]), "stone #b3a288", 0.08);
+    // The kiosk: a base with steps, eight posts, a railing and a low roof.
+    s.skin("stone #d9cdb6", [oct(3.7, -0.3), oct(3.6, 0.9)], { base: true }); for (let k = 0; k < 4; k++) s.box("stone #cbbfa8", c[0] + 3.5 + (4 - k) * 0.17, z, (4 - k) * 0.34, 1.7, g - 0.1, g + 0.22 * (k + 1));
+    const post = oct(3.3, 0); post.forEach(([a, , b], i) => { s.bar("paint #e9e6dc", [a, g + 0.9, b], [a, g + 3.7, b], 0.18); const [d, , e] = post[(i + 1) % 8]; if (i && i !== 7) { for (const h of [1.1, 1.75]) s.bar(IRON, [a, g + h, b], [d, g + h, e], 0.06); if (fine) for (let k = 1; k < 9; k++) s.bar(IRON, [a + ((d - a) * k) / 9, g + 1.1, b + ((e - b) * k) / 9], [a + ((d - a) * k) / 9, g + 1.75, b + ((e - b) * k) / 9], 0.035); } });
+    s.skin("paint #e9e6dc", [oct(3.95, 3.65), oct(3.95, 3.9)], { base: true, cap: false }); s.skin("metal #9c5342", [oct(4.05, 3.9), oct(0.5, 5.2), oct(0.1, 5.9)]);
+    if (fine) for (let k = 0; k < 8; k++) { const t = (k * PI) / 4 + PI / 8; bench(s, [c[0] + 6.6 * cos(t), c[1] + 6.6 * sin(t)], [-sin(t), cos(t)]); }
+    // The court's roof stands about 7 m high on posts, in a shallow arch.
+    const [A, B] = len(roof[0], roof[1]) > len(roof[1], roof[2]) ? [[roof[0], roof[1]], [roof[3], roof[2]]] : [[roof[1], roof[2]], [roof[0], roof[3]]], gr = ground(...shade), up = (p, h) => [p[0], gr + h, -p[1]];
+    pave(s, inset(roof, 1), "concrete #a8a59c", 0.09);
+    for (let k = 0; k <= 5; k++) { const a = lerp(A[0], A[1], k / 5), b = lerp(B[0], B[1], k / 5); for (const p of [a, b]) s.bar("metal #8c9196", up(p, -0.3), up(p, 6), 0.28); for (let i = 0; i < 6; i++) { const h = (t) => 6 + 1.6 * sin(PI * t); s.bar("metal #8c9196", up(lerp(a, b, i / 6), h(i / 6)), up(lerp(a, b, (i + 1) / 6), h((i + 1) / 6)), 0.16); } }
+    for (let i = 0; i < 8; i++) { const h = (t) => 6.15 + 1.6 * sin(PI * t), [t0, t1] = [i / 8, (i + 1) / 8], q = [up(lerp(A[0], B[0], t0), h(t0)), up(lerp(A[1], B[1], t0), h(t0)), up(lerp(A[1], B[1], t1), h(t1)), up(lerp(A[0], B[0], t1), h(t1))]; away(s, "metal #d5d9da", up(shade, -30), ...q); away(s, "metal #b4b9bb", up(shade, 60), ...q.map(([x, y, w]) => [x, y - 0.05, w])); }
+    return s;
+  };
+  return { s: draw(true), light: draw(false), at: midOf(TOWN.plaza.map(xy)) };
+}
+/** Panteón Aguaruto: each tomb and small chapel where the open outlines have it. */
+function cemetery() {
+  const WALLS = ["#efece4", "#e6e0d2", "#dfe6e6", "#ead9cf", "#d9d5cb", "#c9dbe0"], draw = () => {
+    const s = shape(); pave(s, ccw(TOWN.cemetery.map(xy)), "stone #b8ab92", 0.04);
+    TOWN.tombs.forEach(([high, line], i) => { const r = line.map(xy), size = Math.abs(area(r)), wall = WALLS[(i * 7) % WALLS.length]; if (r.length < 3) return; hut(s, r, high, `${i % 3 ? "paint" : "stone"} ${wall}`, i % 4 ? "stone #cfcabd" : "stone #a9705a"); if (high > 1.9 && size > 9) { const c = midOf(r), g = ground(...c) + high; s.bar("paint #f1efe8", [c[0], g, -c[1]], [c[0], g + 0.95, -c[1]], 0.09); s.bar("paint #f1efe8", [c[0] - 0.28, g + 0.65, -c[1]], [c[0] + 0.28, g + 0.65, -c[1]], 0.09); } });
+    return s;
+  };
+  return { s: draw(), light: draw(), at: midOf(TOWN.cemetery.map(xy)) };
+}
+/** The Centro de Atención Múltiple: its buildings and its court. */
+function schoolYard() {
+  const draw = (fine) => {
+    const s = shape(); pave(s, ccw(TOWN.school.map(xy)), "stone #b9ad97", 0.04);
+    for (const [high, line] of TOWN.halls) {
+      const r = ccw(line.map(xy)); if (high < 1.5) { if (Math.abs(area(r)) > 300) { pave(s, r, "concrete #9fa09a", 0.07); } continue; }
+      const tall = max(3, min(high, 5)); hut(s, r, tall, "paint #e7dcc4", "concrete #cfcabf", 0.35);
+      if (fine) r.forEach((p, i) => { const q = r[(i + 1) % r.length], l = len(p, q), d = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], o = [d[1] * 0.06, -d[0] * 0.06], g = ground(...lerp(p, q, 0.5)); for (let k = 0; k < floor(l / 2.8); k++) { const u = (k + 0.5) * (l / floor(l / 2.8)), at = (e, h) => [p[0] + d[0] * (u + e) + o[0], g + h, -(p[1] + d[1] * (u + e) + o[1])]; s.quad("glass #51606a", at(-0.8, 1), at(0.8, 1), at(0.8, 2.2), at(-0.8, 2.2)); } });
+    }
+    return s;
+  };
+  return { s: draw(true), light: draw(false), at: midOf(TOWN.school.map(xy)) };
+}
+/** A planted median: grass inside a curb. */
+function median(s, ring) { const r = ccw(ring); pave(s, r, "plain #648a48", 0.2); r.forEach((p, i) => { const q = r[(i + 1) % r.length], n = max(1, Math.round(len(p, q) / 12)); for (let k = 0; k < n; k++) { const a = lerp(p, q, k / n), b = lerp(p, q, (k + 1) / n); if (len(a, b) > 0.05) s.bar("concrete #d8d4c9", [a[0], ground(...a) + 0.1, -a[1]], [b[0], ground(...b) + 0.1, -b[1]], 0.18, 0.34); } }); }
+/** The strip between the two roadways of Avenida Adolfo López Mateos, open where streets cross. */
+function avenue() {
+  const draw = () => {
+    const s = shape(), one = route(TOWN.lanes[0]), two = route([...TOWN.lanes[1]].reverse()), gaps = TOWN.crossings.map(xy), mid = (t) => lerp(one.spot(one.l * t), two.spot(two.l * t), 0.5), N = Math.round(one.l / 4); let run = [];
+    const lay = () => { for (let i = 0; i + 1 < run.length; i++) pave(s, ccw(strip(run[i], run[i + 1], 1.5)), "plain #648a48", 0.2); if (run.length > 1) for (const v of [-0.8, 0.8]) for (let i = 0; i + 1 < run.length; i++) { const [a, b] = strip(run[i], run[i + 1], Math.abs(v) * 2), [, , e, f] = strip(run[i], run[i + 1], Math.abs(v) * 2), [p, q] = v > 0 ? [a, f] : [b, e]; s.bar("concrete #d8d4c9", [p[0], ground(...p) + 0.1, -p[1]], [q[0], ground(...q) + 0.1, -q[1]], 0.18, 0.34); } run = []; };
+    for (let i = 2; i <= N - 2; i++) { const p = mid(i / N); if (len(one.spot((one.l * i) / N), p) < 2.2 || gaps.some((q) => len(p, q) < 9)) lay(); else run.push(p); } lay(); return s;
+  };
+  return { s: draw(), light: draw(), at: xy(TOWN.lanes[0][2]) };
+}
+/** The highway's medians. One model may reach 500 m, so the west and the east half are two. */
+const highway = (side) => () => { const x0 = xy([24.7733, -107.5094])[0], mine = TOWN.medians.filter((m) => midOf(m.ring.map(xy))[0] > x0 === (side === "east")), draw = () => { const s = shape(); for (const { ring } of mine) { const r = ring.map(xy).filter((p, i, a) => len(p, a[(i + 1) % a.length]) > 0.3); if (r.length > 2) median(s, r); } return s; }; return { s: draw(), light: draw(), at: midOf([min, max].map((f) => [0, 1].map((k) => f(...mine.flatMap((m) => m.ring).map((q) => xy(q)[k]))))) }; };
+function townDiamond() { const draw = () => { const s = shape(); court(s, TOWN.diamond, "baseball"); return s; }; return { s: draw(), light: draw(), at: midOf(TOWN.diamond.map(xy)) }; }
+
 const S360 = (page) => `https://www.sinaloa360.com/${page}/ (Fotografía: Miguel Angel Victoria / Sinaloa 360, CC BY 4.0)`, FROM = "Outlines and paths are from OpenStreetMap.";
 const ALL = {
   "plazuela-obregon": { make: square, open: true, building: "w1480969314", name: "Quiosco de la Plazuela Obregón", notes: `${FROM} The bandstand's shape and colors are estimated from ${photo("Kiosko de la Obregon.jpg")}, and the side with its steps is a guess. The paving, planted beds and benches of the square and the paving of Paseo del Ángel are simplified, with estimated widths and colors.` },
@@ -578,7 +646,7 @@ const ALL = {
   "estadio-dorados": { make: dorados, open: true, building: "w665630739", name: "Estadio Dorados", notes: `${FROM} The stands, the roof and the colors are drawn from photos at ${S360("estadio-banorte-los-dorados-sinaloa")}. All heights are estimated, with Google Open Buildings 2.5D Temporal (2023) as a guide. Advertising is left out.` },
   "estadio-tomateros": { make: tomateros, open: true, building: "w615782484", name: "Estadio de los Tomateros de Culiacán", notes: `${FROM} The stands, the roof in waves, the screen over the entrance and the scoreboard are drawn from photos at ${S360("estadio-de-los-tomateros-de-culiacan")} and simplified. All heights are estimated, with Google Open Buildings 2.5D Temporal (2023) as a guide. The field is placed by the shape of the outline.` },
   "puente-negro": { make: blackBridge, open: true, building: "w139144821", name: "Puente Negro", notes: `${FROM} The arched trusses, girders and piers are drawn from photos at ${S360("puente-negro-en-culiacan-sinaloa")}. The length of each truss (56 m), its height (11 m) and where the third one stands are estimated.` },
-  "asta-monumental": { make: pole, open: true, building: "n1460579476", name: "Asta Monumental", notes: `Its place is from OpenStreetMap. The height of 50 m is the one that the program of these flagpoles sets, from https://en.wikipedia.org/wiki/Banderas_monumentales, which names Culiacán. Its thickness and base are estimated from photos at ${S360("asta-bandera-monumental")}. The flag is left out.` },
+  "asta-monumental": { make: pole, open: true, building: "n1460579476", name: "Asta Monumental", notes: `Its place is from OpenStreetMap. The mast's 75 m, and 77 m with its lightning rod, are from the page below. Wikipedia gives 50 m for the whole program of such flagpoles, not for this one. Its thickness and base are estimated from photos at ${S360("asta-bandera-monumental")}. The flag is left out.` },
   "parque-constitucion": { make: constitution, open: true, building: "w469328712", name: "Parque Constitución", notes: `${FROM} The courts, fields and pools lie where the map has them. Their colors and lines are typical ones, and the roof over the pools is estimated from the satellites' 10 m.` },
   "parque-87-juegos": { make: fair, open: true, building: "w469330047", name: "Parque Culiacán 87", notes: `The Ferris wheel, the deck on scaffolding and the tables are drawn from ${photo("Parque 87.jpg")} (CC BY-SA 4.0), whose coordinates give the place. Heights and the exact spots are estimated.` },
   "parque-87-tobogan": { make: slide, open: true, building: "w1446639803", name: "Tobogán del Parque 87", notes: `${FROM} The slide's height of about 7.5 m and its colors are estimated.` },
@@ -589,6 +657,13 @@ const ALL = {
   "explanada-asta": { make: meeting, open: true, building: "w1480977647", name: "Explanada del Asta Bandera", notes: `${FROM} The lawns, the pool and the paving are drawn from an aerial photo at ${S360("parque-las-riberas-de-culiacan")}. Lettering and the flag are left out.` },
   "jardin-botanico-estanque": { make: lilies, open: true, building: "w179930786", name: "Jardín Botánico Culiacán", notes: `${FROM} The lily pond is drawn from photos at ${S360("jardin-botanico-culiacan")}. The garden's artworks are left out.` },
   ...Object.fromEntries(Object.entries(GROUNDS).map(([id, g]) => [id, { make: grounds(g), open: true, building: g.building, name: g.name, notes: `${FROM} Colors and lines are typical ones.` }])),
+  "aguaruto-plazuela": { make: townSquare, open: true, building: "w273009379", name: "Plazuela de Aguaruto", notes: `${FROM} That the small roof near the middle is the kiosk is an inference. Its place and size, about 7 m across, and the high roof over the court are from Roofs and heights are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). No openly licensed photo was found, so the kiosk's shape and colors, the walks and the beds are typical ones.` },
+  "aguaruto-panteon": { make: cemetery, open: true, building: "w294293568", name: "Panteón Aguaruto", notes: `${FROM} Each tomb stands where Overture Maps has an outline, as high as Google Open Buildings 2.5D Temporal (2023) reads, within 1.3 to 3.2 m. Their colors and crosses are typical ones. The name is from INEGI's business directory (DENUE, 2026).` },
+  "aguaruto-cam-10": { make: schoolYard, open: true, building: "w294293590", name: "Centro de Atención Múltiple 10", notes: `${FROM} Roofs and heights are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). Colors and windows are typical ones. The name is from INEGI's business directory (DENUE, 2026).` },
+  "aguaruto-beisbol": { make: townDiamond, open: true, building: "w294293581", name: "Campo de béisbol de Aguaruto", notes: `${FROM} Which corner is home is read from the shape of the field.` },
+  "aguaruto-lopez-mateos": { make: avenue, open: true, building: "w765951831", name: "Avenida Adolfo López Mateos", notes: `${FROM} The map has two roadways 6 to 9 m apart. The grass between them is estimated.` },
+  "aguaruto-carretera": { make: highway("west"), open: true, building: "w776254366", name: "Carretera Culiacán - Altata", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
+  "aguaruto-carretera-oriente": { make: highway("east"), open: true, building: "w129171259", name: "Carretera Culiacán - Altata", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
   "iglesia-del-carmen": { make: carmen, building: "w131846676", name: "Iglesia del Carmen", notes: `${FROM} The pointed arch, its colors and the screen behind it are drawn from photos at ${S360("parroquia-de-nuestra-senora-del-carmen")}. The height of about 20 m is estimated from its width, and the length of the vault is a guess. The picture over the door is left out.` },
 };
 for (const d of ["models", "near"]) mkdirSync(folder + d, { recursive: true });

@@ -48,8 +48,11 @@ const trees = {
   read: async () => [...PALMS.flatMap((l) => [-2.6, 2.6].flatMap((off) => along(l, 9, off, { tall: 14, shape: shapeOf("Roystonea") }))), ...[-15, 15].flatMap((off) => along(POND, 6, off, { tall: 13, shape: shapeOf("Roystonea") })), ...ROWS.flatMap((l) => along(l, 8, 0, { tall: 7 }))],
 };
 
-// Plots, as [longitude, latitude] corners, where a landmark's own 3D model stands and the satellites' outlines would show through it: the slide of Parque 87, Iglesia del Carmen and the terrace of La Lomita.
+// Plots, as [longitude, latitude] corners, where a landmark's own 3D model stands and the satellites' outlines would show through it: the slide of Parque 87, Iglesia del Carmen, the terrace of La Lomita, and the square, the cemetery and a school of Aguaruto.
 const DRAWN = [
+  [[-107.509058, 24.778748], [-107.508701, 24.778107], [-107.507966, 24.778437], [-107.508311, 24.779075]],
+  [[-107.506849, 24.782435], [-107.505267, 24.782696], [-107.50467, 24.782124], [-107.506704, 24.781829], [-107.50678, 24.782075]],
+  [[-107.514557, 24.776961], [-107.513629, 24.777038], [-107.513577, 24.776174], [-107.514472, 24.776075]],
   [[-107.387242, 24.771583], [-107.38657, 24.771583], [-107.38657, 24.772141], [-107.387242, 24.772141]],
   [[-107.3923056, 24.8039666], [-107.3919344, 24.8039903], [-107.3918644, 24.8040774], [-107.3919033, 24.8044219], [-107.3923526, 24.8043817]],
   [[-107.3935032, 24.7899167], [-107.3938509, 24.7898779], [-107.3938873, 24.7897231], [-107.3939107, 24.789313], [-107.3935868, 24.7893475], [-107.393609, 24.789702], [-107.3933831, 24.7897284], [-107.3933653, 24.7894228], [-107.3932978, 24.7894303], [-107.3932992, 24.7894529], [-107.3933174, 24.7897393], [-107.3931196, 24.7897554], [-107.3931243, 24.7898107], [-107.3931251, 24.7898237], [-107.3933918, 24.7897999], [-107.3933947, 24.7899269]],
@@ -143,7 +146,10 @@ export default {
   // Palms stand among the shade trees in most street photos. Nobody counted them: the share is a rough guess.
   palms: () => 0.18,
   // October 19, 2025 had no clouds, soon after the summer rains, when gardens and river banks are at their greenest.
-  greenery: { day: "S2B_MSIL2A_20251019T174249_R098_T13RBH_20251019T213128", cover: "ESA_WorldCover_10m_2021_v200_N24W108",
+  greenery: {
+    // On a map this wide the trees thin out, so the river park, the botanical garden, Parque Constitución, Parque 87, La Lomita and Aguaruto keep all of theirs. Each is a spot and meters around it.
+    groves: [[24.8125, -107.4035, 900], [24.825, -107.3862, 600], [24.8145, -107.387, 600], [24.772, -107.3885, 500], [24.7898, -107.3935, 350], [24.7785, -107.508, 700]],
+    day: "S2B_MSIL2A_20251019T174249_R098_T13RBH_20251019T213128", cover: "ESA_WorldCover_10m_2021_v200_N24W108",
     source: { name: "Contains modified Copernicus Sentinel data 2025; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Where the ground is green, how close trees stand, and where there is farmland" } },
   source: { name: "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings, with heights from Google Open Buildings 2.5D Temporal (2023)", license: "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)", url: "https://docs.overturemaps.org/attribution/", used: "Houses that OpenStreetMap doesn't have, and heights that nobody recorded" },
 };

@@ -59,7 +59,7 @@ const DARK = "#4a4038";
 // The Santuario: a wide front of pink stone with one tall bell tower and two small ones. The front faces southwest, where the map's outline is round.
 {
   const d = draw([24.808215, -107.400559], 45.2), PINK = "#c4877b", GRAY = "#c9ccca", CREAM = "#efe9dc", GOLD = "#d2a63c", BLUE = "#31486b", AX = -0.8, F = -13.5;
-  d.box(-8, -9, 29, 9.6, 0, 13.5, CREAM, { windows: "separate", roofColor: "#bdb6a9" }); d.box(F, AX - 8, -7, AX + 8, 0, 17.6, GRAY, { roofColor: PINK });
+  d.box(-8, -9, 29, 9.6, 0, 13.5, "#a8674f", { windows: "separate", roofColor: "#bdb6a9" }); d.box(F, AX - 8, -7, AX + 8, 0, 17.6, GRAY, { roofColor: PINK });
   for (const [a, b] of [[7.6, 8.2], [17, 17.9]]) d.box(F - 0.4, AX - 8.4, -6.7, AX + 8.4, a, b, PINK);
   for (const v of [-7.6, -4.9, -2.7, 2.7, 4.9, 7.6]) d.on("u", F, AX + v, 0.42, 0, 17, PINK, 0.35);
   // The porch with three arches, and the balcony on it.
@@ -73,7 +73,7 @@ const DARK = "#4a4038";
   d.box(c - 2.8, AX - 2.8, c + 2.8, AX + 2.8, 25, 25.7, PINK); d.ring(c, AX, 2, 25.7, 29, PINK, { n: 8 }); for (let k = 0; k < 8; k++) { const a = (k / 8) * 2 * PI; d.ring(c + 1.85 * cos(a), AX + 1.85 * sin(a), 0.4, 26.2, 28.4, DARK, { n: 6 }); }
   d.ring(c, AX, 2.3, 29, 29.5, GRAY, { n: 8 }); d.dome(c, AX, 2.05, 29.5, 31.6, GOLD); d.ring(c, AX, 0.35, 31.5, 32.2, BLUE, { n: 6 }); d.box(c - 0.07, AX - 0.07, c + 0.07, AX + 0.07, 32.2, 33.2, DARK);
   for (const e of [-1, 1]) { const v = AX + e * 6.4, u = F + 1.7; d.ring(u, v, 1.55, 17.9, 21.4, PINK, { n: 8 }); for (let k = 0; k < 4; k++) d.ring(u + 1.35 * cos((k * PI) / 2), v + 1.35 * sin((k * PI) / 2), 0.38, 19, 20.8, DARK, { n: 6 }); d.ring(u, v, 1.75, 21.4, 21.8, GRAY, { n: 8 }); d.ring(u, v, 1.6, 21.8, 22, BLUE); d.dome(u, v, 1.5, 22, 23.5, GOLD); d.ring(u, v, 0.22, 23.4, 24.3, BLUE, { n: 6 }); }
-  save("w197867180", "Santuario del Sagrado Corazón de Jesús", d, [page("parroquia-del-sagrado-corazon-de-jesus-en-culiacan")], `All heights are estimated from a photo of the front and its width, about 33 m to the cross. That the front stands on the southwest side, and the plain nave behind it, are estimated. ${BY}`);
+  save("w197867180", "Santuario del Sagrado Corazón de Jesús", d, [page("parroquia-del-sagrado-corazon-de-jesus-en-culiacan")], `All heights are estimated from a photo of the front and its width, about 33 m to the cross. That the front stands on the southwest side, and the plain nave behind it, are estimated. Its exposed brick is from https://www.tusbuenasnoticias.com/noticias/culiacan/2022/01/04/11765-santuario-del-sagrado-corazon-de-jesus. ${BY}`);
 }
 
 // The art museum: two floors in yellow with white frames and iron balconies.
