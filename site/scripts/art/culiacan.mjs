@@ -2,7 +2,7 @@
 // Outlines and paths are from OpenStreetMap (ODbL). Heights and details are estimated from openly licensed photos: by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0) and on Wikimedia Commons. Each model names its own.
 // Stained glass, lettering, advertising and flags are left out. Keep them so.
 // Run after npm run new, with: node site/scripts/art/culiacan.mjs [model id ...]
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { lightShape, packNear } from "../../../packages/opencities/src/builder/detail.mjs";
@@ -185,70 +185,6 @@ function away(t, m, from, ...q) {
 }
 
 // ---------------------------------------------------------------- La Lomita
-/** The church on its hill: a white folded concrete roof that comes down to the ground between tall triangles of glass. */
-function lomita() {
-  const s = shape(), light = shape(), N = xy([24.7897152, -107.393496]), S = xy([24.7891607, -107.3934625]), f = frame(N, S), g = ground(...lerp(N, S, 0.5)), W = 11.7, WHITE = "paint #eeebe3", UNDER = "paint #cbc7bd", GLASS = "glass #3f4a63", MULLION = "metal #2e2f35", WALL = "stone #e0d2b0";
-  // Meters from the entrance at the north end, the height of the ridge, and the height where the side ends: 0 is a foot on the ground, 10.8 the tip of a window.
-  const line = [[0.6, 19.6, 0], [3.4, 18.2, 0], [13, 14.6, 10.8], [21.6, 17.8, 0], [25, 18.8, 0], [28.4, 17.8, 0], [36.8, 15, 10.8], [45.4, 20.4, 0], [48.4, 22, 0], [52, 18.6, 1.5], [61, 8.4, 6.5]];
-  for (const [t, n, fine] of [[s, 8, true], [light, 3, false]]) for (const side of [-1, 1]) {
-    const at = (i, a, b, drop) => { const [A, B] = [line[i], line[i + 1]], u = A[0] + (B[0] - A[0]) * a, ridge = A[1] + (B[1] - A[1]) * a, foot = A[2] + (B[2] - A[2]) * a; return f.p(u, side * W * b, g + ridge + (foot - ridge) * b - drop - (b === 1 && foot < 0.5 ? 0.6 : 0)); };
-    for (let i = 0; i + 1 < line.length; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
-      const top = [at(i, j / n, k / n, 0), at(i, (j + 1) / n, k / n, 0), at(i, (j + 1) / n, (k + 1) / n, 0), at(i, j / n, (k + 1) / n, 0)], back = [...top].reverse();
-      // Only the outside, and the underside where the south end hangs free. A second sheet would darken the first.
-      t.quad(WHITE, ...(side > 0 ? top : back)); if (fine && i > 7) t.quad(UNDER, ...(side > 0 ? back : top).map(([x, y, z]) => [x, y - 0.3, z]));
-    }
-    // Glass between the feet, over a low wall.
-    for (const [a, tip, b] of [[1, 2, 3], [5, 6, 7]]) {
-      const v = side * (W - 0.7), [p, q, r] = [f.p(line[a][0], v, g - 0.4), f.p(line[b][0], v, g - 0.4), f.p(line[tip][0], v, g + 10.5)];
-      away(t, GLASS, f.p(line[tip][0], 0, g), p, q, r, r);
-      f.box(t, WALL, line[a][0] + 1.6, v - 0.2, line[b][0] - 1.6, v + 0.2, g - 0.4, g + 2.3);
-      if (fine) for (let k = 1; k < 10; k++) { const base = lerp(p, q, k / 10), h = 1 - Math.abs(k / 10 - 0.5) * 2; s.bar(MULLION, base, [base[0], g - 0.4 + 10.9 * h * 0.97, base[2]], 0.09); }
-      if (fine) for (let k = 1; k < 6; k++) { const h = k / 6; s.bar(MULLION, lerp(p, r, h), lerp(q, r, h), 0.09); }
-    }
-    // The thick edge of the roof over the entrance.
-    t.bar(WHITE, f.p(0.5, side * W, g - 0.4), f.p(0.5, 0, g + 19.3), 0.9, 0.9);
-  }
-  // The entrance: doors, a plain wall, and one tall triangle of glass up to the ridge.
-  for (const t of [s, light]) {
-    const half = (h) => (W - 1) * (1 - h / 18.4), front = (m, v0, v1, w0, w1, h0, h1, u) => { const q = [f.p(u, v0, g + h0), f.p(u, v1, g + h0), f.p(u, w1, g + h1), f.p(u, w0, g + h1)]; away(t, m, f.p(20, 0, g + 5), ...q); };
-    // In small pieces, because shade is kept only at corners.
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) { const [h0, h1] = [j * 1.6 - 0.4, (j + 1) * 1.6 - 0.4], v = (k, h) => (k / 6 - 1) * (half(h) - 0.5); front(WALL, v(i, h0), v(i + 1, h0), v(i, h1), v(i + 1, h1), h0, h1, 1.6); } front(GLASS, -half(6), half(6), -0.05, 0.05, 6, 18.2, 1.7);
-    front("wood #4a3426", -4.4, 4.4, -4.4, 4.4, 0, 2.6, 1.5);
-    if (t !== s) continue;
-    for (let k = -5; k <= 5; k++) { const v = k * 1.15, top = 18.2 * (1 - Math.abs(v) / (W - 1)); if (top > 6.4) s.bar(MULLION, f.p(1.6, v, g + 6), f.p(1.6, v, g + top), 0.1); }
-    for (let h = 6; h < 17; h += 1.3) s.bar(MULLION, f.p(1.6, -half(h), g + h), f.p(1.6, half(h), g + h), 0.1);
-    f.box(s, "stone #c9b98f", -3.4, -5.5, 1.2, 5.5, g - 0.4, g + 0.3); f.box(s, "stone #c9b98f", -2.4, -5, 1.2, 5, g + 0.3, g + 0.5);
-  }
-  return { s, light, at: lerp(N, S, 0.5) };
-}
-/** The terrace around it with the great concrete cross, clipped trees in planters and the long stairs down to the street. */
-function terrace() {
-  const s = shape(), light = shape(), EDGE = [[24.7899167, -107.3935032], [24.7898779, -107.3938509], [24.7897231, -107.3938873], [24.789313, -107.3939107]].map(xy), SLAB = "stone #b5aca3", STEP = "stone #cdc5b8", LINE = "stone #8f877c", CROSS = xy([24.78977, -107.39371]), CON = "concrete #b9b6ae";
-  pave(s, [[24.7899167, -107.3935032], [24.7898779, -107.3938509], [24.7897231, -107.3938873], [24.789313, -107.3939107], [24.7893475, -107.3935868], [24.789702, -107.393609], [24.7897284, -107.3933831], [24.7897999, -107.3933918], [24.7899269, -107.3933947]].map(xy), SLAB, 0.05);
-  for (let i = 0; i + 1 < EDGE.length; i++) { const [a, b] = [EDGE[i], EDGE[i + 1]], n = Math.round(len(a, b) / 2.2), up = (p, h) => [p[0], ground(...p) + h, -p[1]]; for (let k = 0; k < n; k++) { const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n); if (i === 0 && k < 3) continue; s.bar("metal #2e3033", up(p, 0), up(p, 1.05), 0.07); for (const h of [0.55, 1.05]) s.bar("metal #2e3033", up(p, h), up(q, h), 0.05); } }
-  // More than a hundred steps, laid on the slope as it is drawn.
-  const way = [[24.790715, -107.3935625], [24.7902167, -107.3935206], [24.7899167, -107.3935032]].map(xy);
-  for (let i = 0; i + 1 < way.length; i++) {
-    const [a, b] = [way[i], way[i + 1]], l = len(a, b), n = Math.round(l / 0.75), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], side = [-d[1], d[0]];
-    pave(s, strip(a, b, 5.6), STEP, 0.06); for (let k = 0; k < n; k++) { const c = lerp(a, b, (k + 0.5) / n); pave(s, strip([c[0] - side[0] * 2.5, c[1] - side[1] * 2.5], [c[0] + side[0] * 2.5, c[1] + side[1] * 2.5], 0.16), LINE, 0.08); }
-    for (const e of [-2.8, 2.8]) for (let k = 0; k < 14; k++) { const p = lerp(a, b, k / 14), q = lerp(a, b, (k + 1) / 14), up = ([x, y]) => [x + side[0] * e, ground(x + side[0] * e, y + side[1] * e) + 0.35, -(y + side[1] * e)]; s.bar("concrete #c9c2b4", up(p), up(q), 0.35, 0.8); }
-  }
-  // The cross stands on two legs that lean together under its arms.
-  const [x, y] = CROSS, g = ground(x, y), z = -y, at = (u, w, h) => [x + u, g + h, z + w];
-  for (const t of [s, light]) {
-    t.box(CON, x, z, 7.4, 4.2, g - 0.4, g + 0.45);
-    const post = (rows) => t.skin(CON, rows.map(([u, h, a, b]) => [at(u - a, b, h), at(u + a, b, h), at(u + a, -b, h), at(u - a, -b, h)]), { base: true });
-    for (const e of [-1, 1]) post([[e * 1.75, 0.4, 0.95, 0.8], [e * 0.5, 25.8, 0.5, 0.6]]);
-    post([[0, 25, 1.05, 0.65], [0, 27, 0.95, 0.65], [0, 33, 0.3, 0.3]]);
-    for (const e of [-1, 1]) { const r = (u, lo, hi, b) => [at(e * u, b, lo), at(e * u, -b, lo), at(e * u, -b, hi), at(e * u, b, hi)], A = r(0.2, 25, 27, 0.9), B = r(7.2, 26.1, 26.6, 0.4); t.skin(CON, e > 0 ? [A, B] : [[...A].reverse(), [...B].reverse()]); }
-  }
-  // Round clipped trees in square planters, as the photos show them on the west side.
-  for (const [a, o] of [[24.78972, -107.39379], [24.78982, -107.39378], [24.78981, -107.39360], [24.78958, -107.39382], [24.78958, -107.39371], [24.78948, -107.39383], [24.78948, -107.39371], [24.78939, -107.39382], [24.78940, -107.39371]]) {
-    const [p, q] = xy([a, o]), h = ground(p, q); s.box("stone #ded7c8", p, -q, 1.7, 1.7, h - 0.1, h + 0.3); s.skin("paint #e9e6df", [round(0.13, h + 0.3, 6, p, -q), round(0.11, h + 2.1, 6, p, -q)]); s.skin("plain #46703a", [[0.5, 1.9], [1.5, 2.3], [1.7, 2.9], [1.4, 3.5], [0.5, 3.8]].map(([r, k]) => round(r, h + k, 10, p, -q)), { base: true });
-  }
-  return { s, light, at: CROSS };
-}
-
 // ---------------------------------------------------------------- the stadiums
 /** A building's own directions from a spot: u is turned `deg` from the east, counterclockwise, and v is to its left. */
 function turned(spot, deg) {
@@ -302,102 +238,6 @@ function floods(t, at, along, look, wide, rows, fine) {
   const side = (k, h, o = 0) => [at[0] + along[0] * k + look[0] * o, at[1] + h, at[2] + along[1] * k + look[1] * o];
   for (let r = 0; r < rows; r++) { const h = r * 0.8; t.bar("metal #8c9092", side(-wide / 2, h), side(wide / 2, h), 0.1); const n = Math.round(wide / 0.85); for (let k = 0; k < n; k++) { const x = -wide / 2 + ((k + 0.5) * wide) / n; if (fine) { t.bar("metal #6d7173", side(x, h + 0.02, 0.05), side(x, h - 0.12, 0.42), 0.6); t.bar("lamp #fff4d6", side(x, h - 0.12, 0.42), side(x, h - 0.14, 0.47), 0.54); } } if (!fine) t.bar("lamp #fff4d6", side(-wide / 2, h, 0.3), side(wide / 2, h, 0.3), 0.6); }
   for (const x of [-wide / 2, 0, wide / 2]) t.bar("metal #8c9092", side(x, -1.2), side(x, rows * 0.8), 0.12);
-}
-const DORADOS = { fence: [[-106.1, 37.8], [-105.6, 47.4], [-103.3, 56], [-99.4, 63.1], [-93.7, 70.5], [-85.2, 77], [-73.9, 80.9], [-60.2, 82.6], [-12.5, 83.2], [34.1, 99.4], [60.7, 77.7], [68.1, 76.9], [76, 74.4], [84.7, 70.4], [91.8, 64.3], [98.1, 57.1], [101.8, 48.8], [105.6, 35.6]], lots: [[[-172.5, 59.8], [-115, 57.8], [-117.3, -67.3], [-180.7, -58.7]], [[-78.4, 150], [-56.6, 200.8], [14.8, 156.9], [8.8, 141.3], [-93.5, 114.4]], [[158.7, -4.9], [133.1, 60.8], [108.6, 51.5], [110.3, 2.7], [109.9, -25]]] };
-function dorados() {
-  // u runs north along the field, v to the west, where the roof is. The river is on the east side.
-  const s = shape(), light = shape(), f = turned([24.830474, -107.404261], 96.3), YEL = "paint #e0ad2e", BLUE = "paint #2f4a86", CON = "concrete #c3bcb0", WHITE = "paint #ece9e2", STEEL = "metal #a9adae", L = 57.5, H = 37.5, P = (u, v, h) => f.p([u, v], h);
-  const turnBy = ([u, v]) => { const [a, , b] = f.p([u, v], 0), [c, , d] = f.p([0, 0], 0); return [a - c, b - d]; };
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    // The two ends: a low bank, a taller one with two openings, and a steep blue deck on a concrete frame.
-    for (const e of [1, -1]) {
-      const M = (a, d, h) => P(e * (L + d), e * a, h), even = (w, n) => Array.from({ length: n - 1 }, (_, k) => -w + (2 * w * (k + 1)) / n);
-      bank(t, M, fine, { a0: -37, a1: 37, d0: 6, d1: 14, h0: 1.3, h1: 4.3, rows: 10, seat: YEL, aisles: even(37, 8) });
-      bank(t, M, fine, { a0: -36.5, a1: 36.5, d0: 15.6, d1: 28, h0: 6, h1: 11.8, rows: 16, seat: YEL, aisles: even(36.5, 6), wall: YEL, foot: 4, open: true, gaps: [-18.2, 18.2].map((a) => ({ a, w: 3.4, d0: 15.6, d1: 20.25, wall: YEL })) });
-      bank(t, M, fine, { a0: -35.5, a1: 35.5, d0: 29.6, d1: 43, h0: 13.2, h1: 20.6, rows: 17, seat: BLUE, aisles: even(35.5, 5), step: "paint #d3a52f", foot: 12, open: true, gaps: [-14.2, 14.2].map((a) => ({ a, w: 2.6, d0: 29.6, d1: 32.75, wall: BLUE })) });
-      const slabby = (m, d0, d1, h, w, k = 0.35) => { t.skin(m, [h - k, h].map((y) => { const r = [[-w, d0], [w, d0], [w, d1], [-w, d1]].map(([a, d]) => M(a, d, y)); return r; }), { base: true }); };
-      slabby(CON, 14, 15.7, 4.35, 37); slabby(CON, 28, 29.7, 11.85, 36.5); t.bar(YEL, M(-36.5, 15.6, 5.3), M(36.5, 15.6, 5.3), 0.25, 2); t.bar(BLUE, M(-35.5, 29.6, 12.9), M(35.5, 29.6, 12.9), 0.25, 2.1); t.bar(BLUE, M(-35.5, 43.1, 21.2), M(35.5, 43.1, 21.2), 0.25, 1.5);
-      if (!fine) { for (let k = 0; k <= 4; k++) { const a = -34 + k * 17; t.bar(CON, M(a, 41, -0.4), M(a, 41, 19.4), 1); t.bar(CON, M(a, 27, -0.4), M(a, 27, 11), 1); } continue; }
-      // The frame under the decks, open on every side, with its slanted beams and two flights of stairs.
-      for (let k = 0; k <= 8; k++) {
-        const a = -34 + k * 8.5; for (const [d, h] of [[17, 6], [27, 10.8], [41, 19]]) s.bar(CON, M(a, d, -0.4), M(a, d, h), 0.85);
-        s.bar(CON, M(a, 15.8, 5.2), M(a, 28, 10.9), 0.5, 1); s.bar(CON, M(a, 29.6, 12.3), M(a, 43, 19.7), 0.5, 1); s.bar(CON, M(a, 17, 5), M(a, 41, 5), 0.5, 0.7); s.bar(CON, M(a, 27, 11.2), M(a, 41, 11.2), 0.5, 0.7);
-      }
-      for (const [d, h] of [[27, 5], [41, 5], [41, 11.2]]) s.bar(CON, M(-34.4, d, h), M(34.4, d, h), 0.45, 0.7); slabby("concrete #aea79b", 27, 41, 5.5, 34.4, 0.25); railing(s, WHITE, M(-34.4, 41.2, 5.5), M(34.4, 41.2, 5.5));
-      for (const q of [-1, 1]) { const x = q * 25.5; for (const [d0, h0, d1, h1, w] of [[44.6, -0.3, 44.6, 5.5, 0], [44.6, 5.5, 44.6, 11.4, 1]]) { const from = x + (w ? -q : q) * 6, to = x + (w ? q : -q) * 4; for (let i = 0; i < 16; i++) s.bar("concrete #b3ada2", M(lerp([from], [to], (i + 0.5) / 16)[0], d0 - 1.4 + w * 2.6 - 1, h0 + ((h1 - h0) * (i + 0.5)) / 16), M(lerp([from], [to], (i + 0.5) / 16)[0], d1 + w * 2.6 - 1.2, h0 + ((h1 - h0) * (i + 0.5)) / 16), 0.62, 0.3); railing(s, STEEL, M(from, d0 + w * 2.6 - 1.1, h0), M(to, d1 + w * 2.6 - 1.1, h1), 1, 2.5); } }
-      // Plain kiosks under the stand, and the walls of the changing rooms.
-      for (const a of [-29.7, -12.7, 12.7, 29.7]) s.skin("paint #d9d2c0", [-0.4, 3.4].map((h) => [[a - 3.6, 28.5], [a + 3.6, 28.5], [a + 3.6, 33], [a - 3.6, 33]].map(([x, d]) => M(x, d, h))));
-      for (const a of [-29.7, -12.7, 12.7, 29.7]) s.skin("dull #4c4a46", [1.1, 2.6].map((h) => [[a - 2.6, 33], [a + 2.6, 33], [a + 2.6, 33.06], [a - 2.6, 33.06]].map(([x, d]) => M(x, d, h))), { base: true });
-      for (const [d, h, w, m] of [[5.9, 1.3, 37, WHITE], [15.7, 6.2, 36.5, YEL], [29.7, 13.9, 35.5, WHITE], [43.1, 21.9, 35.5, WHITE]]) railing(s, m, M(-w, d, h), M(w, d, h), 0.9, 2.4);
-      // Stairs up the yellow wall, one on each side of an aisle.
-      for (const a of even(36.5, 6)) for (const q of [-1, 1]) for (let i = 0; i < 5; i++) s.bar(CON, M(a + q * (3 - i * 0.55), 14.9, 4.45 + i * 0.34), M(a + q * (3 - i * 0.55), 15.6, 4.45 + i * 0.34), 0.55, 0.3);
-    }
-    // The scoreboard over the south deck.
-    { const y = 23.2; t.bar("metal #2a2d33", P(-L - 43.2, -4.6, y), P(-L - 43.2, 4.6, y), 0.5, 3); if (fine) { for (const h of [y - 1.6, y + 1.6]) s.bar(WHITE, P(-L - 43.1, -4.8, h), P(-L - 43.1, 4.8, h), 0.6, 0.2); for (const v of [-5.2, 5.2]) s.bar("metal #3a3e45", P(-L - 43.2, v, y - 1.7), P(-L - 43.2, v, y + 1.7), 0.9); s.bar("lamp #ffcf6b", P(-L - 42.93, -3, y + 0.3), P(-L - 42.93, -1, y + 0.3), 0.05, 1.1); s.bar("lamp #ffcf6b", P(-L - 42.93, 1, y + 0.3), P(-L - 42.93, 3, y + 0.3), 0.05, 1.1); } }
-    // The west side: two banks with three openings, a row of boxes and a deep roof on tall ribs.
-    const W = (a, d, h) => P(-a, H + d, h), nine = Array.from({ length: 8 }, (_, k) => -L + 2 + ((k + 1) * (2 * L - 4)) / 9);
-    bank(t, W, fine, { a0: -L + 2, a1: L - 2, d0: 5, d1: 14.6, h0: 1.3, h1: 4.9, rows: 12, seat: YEL, aisles: nine });
-    bank(t, W, fine, { a0: -L + 2, a1: L - 2, d0: 16.2, d1: 30.6, h0: 6.5, h1: 13.6, rows: 18, seat: YEL, aisles: nine, wall: BLUE, gaps: [-37, 0, 37].map((a) => ({ a, w: 3.8, d0: 16.2, d1: 21, wall: "paint #e4dcc2" })) });
-    slab(t, f, CON, [[L - 2, H + 14.6], [L - 2, H + 16.3], [-L + 2, H + 16.3], [-L + 2, H + 14.6]], 4.5, 4.95); t.bar(BLUE, W(-L + 2, 16.2, 5.8), W(L - 2, 16.2, 5.8), 0.25, 2);
-    slab(t, f, WHITE, [[L - 2, H + 30.6], [L - 2, H + 37], [-L + 2, H + 37], [-L + 2, H + 30.6]], -0.4, 13.6); slab(t, f, WHITE, [[L - 2, H + 33.4], [L - 2, H + 37], [-L + 2, H + 37], [-L + 2, H + 33.4]], 13.6, 17.4);
-    if (fine) {
-      for (let k = 0; k <= 18; k++) { const a = -L + 2 + (k * (2 * L - 4)) / 18; s.bar(WHITE, W(a, 30.8, 14.4), W(a, 33.4, 14.4), 0.16, 1.5); s.bar(WHITE, W(a, 30.8, 13.6), W(a, 30.8, 17.5), 0.2); if (k < 18) { const b = a + (2 * L - 4) / 18; s.bar("glass #37474f", W(a + 0.3, 33.36, 15.3), W(b - 0.3, 33.36, 15.3), 0.1, 2.9); s.bar(YEL, W(a + 0.7, 32, 14.1), W(b - 0.7, 32, 14.1), 0.5, 0.45); } }
-      s.bar(WHITE, W(-L + 2, 30.7, 14.1), W(L - 2, 30.7, 14.1), 0.2, 1.1); s.bar(WHITE, W(-L + 2, 32, 17.5), W(L - 2, 32, 17.5), 3.4, 0.3);
-      for (const [d, h, m] of [[4.9, 1.3, WHITE], [16.3, 6.8, "paint #ddb64a"]]) railing(s, m, W(-L + 2, d, h), W(L - 2, d, h), 0.9, 2.4);
-      for (const a of nine) for (const q of [-1, 1]) for (let i = 0; i < 5; i++) s.bar(BLUE, W(a + q * (3 - i * 0.55), 15.4, 5.05 + i * 0.33), W(a + q * (3 - i * 0.55), 16.1, 5.05 + i * 0.33), 0.55, 0.3);
-    }
-    // The roof is a wedge, thin over the seats and thick at the back, white below and rust red on top, under white ribs.
-    { const a = L - 0.5, F = [11, 20.2, 19.7], Q = [24, 21, 18.7], B = [38, 20.4, 17.4], sec = [F, Q, B], mid = P(0, H + 25, 19.4), RED = "metal #a8665a"; for (let i = 0; i < 2; i++) { const [p, q] = [sec[i], sec[i + 1]]; away(t, RED, mid, W(-a, p[0], p[1]), W(a, p[0], p[1]), W(a, q[0], q[1]), W(-a, q[0], q[1])); away(t, "paint #ddd7ca", mid, W(-a, p[0], p[2]), W(a, p[0], p[2]), W(a, q[0], q[2]), W(-a, q[0], q[2])); for (const e of [-a, a]) away(t, WHITE, mid, W(e, p[0], p[1]), W(e, q[0], q[1]), W(e, q[0], q[2]), W(e, p[0], p[2])); } for (const [d, h0, h1] of [[11, 19.7, 20.2], [38, 17.4, 20.4]]) away(t, WHITE, mid, W(-a, d, h0), W(a, d, h0), W(a, d, h1), W(-a, d, h1));
-      const top = (d) => d < 24 ? 20.2 + ((d - 11) * 0.8) / 13 : 21 - ((d - 24) * 0.6) / 14;
-      if (fine) for (let d = 12.2; d < 38; d += 1.7) s.bar(d % 3.4 < 1.7 ? "metal #b97a6c" : "metal #8f5348", W(-a, d, top(d) + 0.12), W(a, d, top(d) + 0.12), 0.3, 0.24);
-      for (let k = 0; k <= 12; k += fine ? 1 : 3) { const x = -a + 0.4 + (k * (2 * a - 0.8)) / 12; t.bar(WHITE, W(x, 38.4, -0.4), W(x, 38.4, 24.2), 1, 1.3); if (fine) { s.bar(WHITE, W(x, 12, 20.7), W(x, 24, 21.5), 0.42, 0.7); s.bar(WHITE, W(x, 24, 21.5), W(x, 38.4, 21.3), 0.42, 0.9); } }
-      const [x, z] = turnBy([1, 0]), [p, q] = turnBy([0, -1]); for (let k = 0; k < 5; k++) floods(t, P(-44 + k * 22, H + 11.2, 21.6), [x, z], [p, q], 11, fine ? 2 : 1, fine);
-    }
-    // Its street side: white bays between the posts, with windows above and doors below. The advertising that covers it is left out.
-    if (fine) for (let k = 0; k < 12; k++) { const a = -L + 1 + (k * (2 * L - 2)) / 12, b = a + (2 * L - 2) / 12, D = 37.05; for (const [h, m, c, i] of [[1.5, "dull #55524c", 3, 2.2], [6.6, "glass #40535d", 2, 1.1], [10.6, "glass #40535d", 2, 1.1], [15, "paint #d8d3c6", 2.8, 0.8]]) s.bar(k % 4 === 1 && h < 2 ? "metal #7c8184" : m, W(a + i, D, h), W(b - i, D, h), 0.14, c); s.bar("paint #cfc8b8", W(a, D + 0.1, 4.5), W(b, D + 0.1, 4.5), 0.4, 0.5); s.bar("paint #cfc8b8", W(a, D + 0.1, 12.6), W(b, D + 0.1, 12.6), 0.4, 0.5); }
-    // The low east side along the river: seats, two rows of boxes and a line of bare posts that never got a roof.
-    const E = (a, d, h) => P(a, -H - d, h); bank(t, E, fine, { a0: -L + 2, a1: L - 2, d0: 5, d1: 13.4, h0: 1.3, h1: 4.5, rows: 11, seat: YEL, aisles: nine });
-    slab(t, f, WHITE, [[-L + 2, -H - 13.4], [-L + 2, -H - 19.6], [L - 2, -H - 19.6], [L - 2, -H - 13.4]], -0.4, 4.6); slab(t, f, WHITE, [[-L + 2, -H - 16.4], [-L + 2, -H - 19.6], [L - 2, -H - 19.6], [L - 2, -H - 16.4]], 4.6, 7.2); slab(t, f, "concrete #cdc6b8", [[-L + 2, -H - 15.4], [-L + 2, -H - 19.9], [L - 2, -H - 19.9], [L - 2, -H - 15.4]], 8.9, 9.2);
-    if (fine) {
-      for (let k = 0; k <= 24; k++) { const a = -L + 2 + (k * (2 * L - 4)) / 24; s.bar(WHITE, E(a, 13.5, 5.1), E(a, 16.4, 5.1), 0.14, 1); s.bar(WHITE, E(a, 15.7, 7.2), E(a, 15.7, 8.9), 0.14); s.bar(WHITE, E(a, 19.5, 7.2), E(a, 19.5, 8.9), 0.14); if (k < 24) { const b = a + (2 * L - 4) / 24; for (const [d, h] of [[14.6, 5], [15.7, 5.3], [17.6, 7.6]]) s.bar(k % 3 ? YEL : "paint #3c5fa0", E(a + 0.5, d, h), E(b - 0.5, d, h), 0.5, 0.45); s.bar("dull #55524c", E(a + 0.6, 19.63, 2), E(b - 0.6, 19.63, 2), 0.1, 2.2); } }
-      s.bar(WHITE, E(-L + 2, 13.5, 5), E(L - 2, 13.5, 5), 0.18, 1); s.bar(WHITE, E(-L + 2, 16.4, 7.6), E(L - 2, 16.4, 7.6), 0.18, 1); railing(s, WHITE, E(-L + 2, 4.9, 1.3), E(L - 2, 4.9, 1.3), 0.9, 2.4);
-    }
-    for (let k = 0; k <= 14; k += fine ? 1 : 2) { const a = -L + 3 + (k * (2 * L - 6)) / 14; t.bar(CON, E(a, 19, 9), E(a, 19, 14), 0.55, 1.3); if (fine) s.bar(CON, E(a, 17.8, 13.4), E(a, 19, 13.4), 0.5, 0.8); }
-    { const [x, z] = turnBy([1, 0]), [p, q] = turnBy([0, 1]); for (const u of [-39, 0, 39]) { floods(t, P(u, -H - 16.4, 13.4), [x, z], [p, q], 7, fine ? 3 : 2, fine); if (fine) { for (const k of [-3, 3]) { s.bar(STEEL, E(u + k, 16.6, 9.1), E(u + k, 16.6, 15.4), 0.18); s.bar(STEEL, E(u + k, 18.6, 9.1), E(u + k, 16.6, 13), 0.12); } s.bar(STEEL, E(u - 3.6, 17.2, 12.1), E(u + 3.6, 17.2, 12.1), 1.2, 0.12); railing(s, STEEL, E(u - 3.6, 17.8, 12.1), E(u + 3.6, 17.8, 12.1), 1, 1.8); } } }
-    // Round low buildings fill the two west corners, the south one under a red roof.
-    for (const e of [1, -1]) { const ring = (r, h) => [[L + 2, H + 5], ...Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * (PI / 2); return [L + 2 + r * cos(a), H + 5 + r * sin(a)]; })].map(([u, v]) => P(e * u, v, h)), put = (m, r, h0, h1) => { const q = [ring(r, h0), ring(r, h1)]; t.skin(m, e > 0 ? q.map((x) => [...x].reverse()) : q, { base: true }); }; put(e > 0 ? BLUE : "paint #3b4a63", 30, -0.4, 5.2); put(e > 0 ? "concrete #cfc8ba" : "paint #b4766a", 30.5, 5.2, 5.6);
-      if (fine) { const at = (r, k, h) => { const a = (k / 24) * (PI / 2); return P(e * (L + 2 + r * cos(a)), H + 5 + r * sin(a), h); }; for (let k = 0; k <= 24; k++) s.bar(WHITE, at(30.2, k, -0.4), at(30.2, k, 5.2), 0.24); for (let k = 0; k < 24; k++) { s.bar(WHITE, at(30.2, k, 3.6), at(30.2, k + 1, 3.6), 0.18); if (k % 3 === 1) s.bar("dull #2f3337", at(30.12, k + 0.15, 1.6), at(30.12, k + 0.85, 1.6), 0.14, 2.6); railing(s, WHITE, at(30, k, 5.6), at(30, k + 1, 5.6), 0.9, 4); } for (const r of [10, 20]) for (let k = 0; k < 24; k += 2) s.bar(e > 0 ? "concrete #b9b2a4" : "paint #9d6257", at(r, k, 5.62), at(r, k + 2, 5.62), 0.25, 0.1); } }
-    // Two round towers beside the river stand, with a ring to stand on around the top and the middle.
-    for (const e of [1, -1]) {
-      const c = [e * (L + 9), -H - 9], n = fine ? 28 : 12, drum = (m, r, h0, h1, o) => t.skin(m, [h0, h1].map((h) => round(r, 0, n).map(([a, , b]) => P(c[0] + a, c[1] + b, h)).reverse()), o); drum("paint #2f5fa8", 3, -0.3, 11.6);
-      for (const h of [4.2, 7.9, 11.6]) { drum(WHITE, 4.9, h, h + 0.35, { base: true }); if (fine) for (let k = 0; k < 28; k++) { const at = (i, r, y) => { const a = (i / 28) * 2 * PI; return P(c[0] + r * cos(a), c[1] + r * sin(a), y); }; s.bar(WHITE, at(k, 4.8, h + 1.3), at(k + 1, 4.8, h + 1.3), 0.07); s.bar(WHITE, at(k, 4.8, h + 0.9), at(k + 1, 4.8, h + 0.9), 0.05); if (k % 2) s.bar(WHITE, at(k, 4.8, h + 0.3), at(k, 4.8, h + 1.3), 0.07); if (h < 5 && k % 7 === 0) s.bar(WHITE, at(k, 4.5, -0.4), at(k, 4.5, 11.6), 0.35); } }
-    }
-  }
-  // The field, with the lines of the game, mown in stripes.
-  const field = (r, m, h) => pave(s, ccw(r.map(f.flat)), m, h), box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], N = "paint #f2f2ee", ln = (a, b, w = 0.13) => field(strip(a, b, w), N, 0.085), X = 52.5, Y = 34, frame = (e, d, w) => { ln([e * X, -w], [e * (X - d), -w]); ln([e * (X - d), -w], [e * (X - d), w]); ln([e * (X - d), w], [e * X, w]); };
-  field(box(-L - 6, -H - 5, L + 6, H + 5), "plain #5f8f3c", 0.05); for (let k = 0; k < 10; k += 2) field(box(-X + k * 10.5, -Y - 1, -X + (k + 1) * 10.5, Y + 1), "plain #6a9c43", 0.065);
-  for (const [a, b] of [[[-X, -Y], [X, -Y]], [[X, -Y], [X, Y]], [[X, Y], [-X, Y]], [[-X, Y], [-X, -Y]], [[0, -Y], [0, Y]]]) ln(a, b);
-  const curve = (c, r, from, to, n) => { for (let k = 0; k < n; k++) { const at = (i) => { const a = from + ((to - from) * i) / n; return [c[0] + r * cos(a), c[1] + r * sin(a)]; }; ln(at(k), at(k + 1)); } }; curve([0, 0], 9.15, 0, 2 * PI, 36); field(round(0.25, 0, 10).map(([a, , b]) => [a, b]), N, 0.09);
-  for (const e of [1, -1]) {
-    frame(e, 16.5, 20.16); frame(e, 5.5, 9.16); field(round(0.2, 0, 10).map(([a, , b]) => [e * (X - 11) + a, b]), N, 0.09); curve([e * (X - 11), 0], 9.15, (e > 0 ? PI : 0) - 0.926, (e > 0 ? PI : 0) + 0.926, 14);
-    for (const q of [1, -1]) { curve([e * X, q * Y], 1, e > 0 ? (q > 0 ? PI : PI / 2) : q > 0 ? -PI / 2 : 0, e > 0 ? (q > 0 ? 1.5 * PI : PI) : q > 0 ? 0 : PI / 2, 5); s.bar("paint #e3c23c", P(e * X, q * Y, 0), P(e * X, q * Y, 1.5), 0.05); s.bar(BLUE, P(e * X, q * Y, 1.32), P(e * X - 0.4, q * Y, 1.32), 0.03, 0.3); }
-    // The goal and its net.
-    for (const v of [-3.66, 3.66]) { s.bar(N, P(e * X, v, 0), P(e * X, v, 2.44), 0.12); s.bar(N, P(e * X, v, 2.44), P(e * (X + 1), v, 2.4), 0.05); s.bar(N, P(e * (X + 1), v, 2.4), P(e * (X + 2), v, 0), 0.05); } s.bar(N, P(e * X, -3.66, 2.44), P(e * X, 3.66, 2.44), 0.12); s.bar(N, P(e * (X + 2), -3.66, 0.1), P(e * (X + 2), 3.66, 0.1), 0.05);
-    for (let k = 0; k <= 12; k++) { const v = -3.66 + k * 0.61; s.bar(N, P(e * (X + 1), v, 2.4), P(e * (X + 2), v, 0.1), 0.02); s.bar(N, P(e * X, v, 2.44), P(e * (X + 1), v, 2.4), 0.02); } for (let k = 1; k < 5; k++) { const g = k / 5; s.bar(N, P(e * (X + 1 + g), -3.66, 2.4 * (1 - g)), P(e * (X + 1 + g), 3.66, 2.4 * (1 - g)), 0.02); for (const v of [-3.66, 3.66]) s.bar(N, P(e * X, v, 2.44 * (1 - g)), P(e * (X + 1 + g), v, 2.4 * (1 - g)), 0.02); }
-  }
-  // Boards around the field, blank, and three shelters for the teams and the referees on the west side.
-  const board = (a, b, n) => { for (let k = 0; k < n; k++) s.bar(k % 3 === 1 ? BLUE : k % 3 ? "paint #dfb23a" : WHITE, P(...lerp(a, b, (k + 0.02) / n), 0.5), P(...lerp(a, b, (k + 0.98) / n), 0.5), 0.12, 0.95); }; for (const e of [1, -1]) board([e * (L + 4.6), -H + 1], [e * (L + 4.6), H - 1], 12); board([-L + 2, -H - 3.6], [L - 2, -H - 3.6], 18); board([-L + 2, H + 4], [-14, H + 4], 7); board([14, H + 4], [L - 2, H + 4], 7);
-  for (const [u, w] of [[-9.5, 7], [0, 4.4], [9.5, 7]]) { const q = (a, v, h) => P(u + a, H + v, h); for (const a of [-w / 2, w / 2]) { s.bar(STEEL, q(a, 3.3, 0), q(a, 3.3, 2.1), 0.08); s.bar(STEEL, q(a, 3.3, 2.1), q(a, 1.6, 2.25), 0.08); for (const z of [0, 1]) { const g = [q(a, 3.3, 0.1), q(a, 1.9, 0.1), q(a, 1.6, 2.2), q(a, 3.3, 2.1)]; s.quad("glass #9fb6bb", ...(z ? g : g.reverse())); } } s.bar("paint #e9e6dc", q(-w / 2 - 0.1, 2.45, 2.22), q(w / 2 + 0.1, 2.45, 2.22), 1.9, 0.07); s.bar(BLUE, q(-w / 2, 3.35, 1.05), q(w / 2, 3.35, 1.05), 0.06, 2); for (let a = -w / 2 + 0.5; a < w / 2 - 0.2; a += 0.6) { s.bar(YEL, q(a - 0.22, 2.75, 0.45), q(a + 0.22, 2.75, 0.45), 0.42, 0.08); s.bar(YEL, q(a - 0.22, 2.98, 0.78), q(a + 0.22, 2.98, 0.78), 0.07, 0.6); } }
-  // Outside: the white fence with its gates, and the parking lots with their lamps.
-  const on = (p, h) => { const [x, y] = f.flat(p); return [x, ground(x, y) + h, -y]; };
-  DORADOS.fence.slice(1).forEach((q, i) => { const p = DORADOS.fence[i], l = len(p, q), n = Math.round(l / 2.6); s.bar(WHITE, on(p, 0.2), on(q, 0.2), 0.2, 0.5); for (const h of [1.1, 2.1]) s.bar(WHITE, on(p, h), on(q, h), 0.07); for (let k = 0; k < n; k++) s.bar(WHITE, on(lerp(p, q, k / n), 0), on(lerp(p, q, k / n), 2.3), 0.16); for (let k = 1; k < l / 0.45; k++) s.bar(WHITE, on(lerp(p, q, (k * 0.45) / l), 0.4), on(lerp(p, q, (k * 0.45) / l), 2.1), 0.035); });
-  for (const [u, v, a] of [[-99, 63.8, 0.95], [-36, 82.9, 0], [11, 91.4, 0.33], [48, 88, -0.68]]) { const q = (i, j) => [u + i * cos(a) - j * sin(a), v + i * sin(a) + j * cos(a)]; for (const i of [-3, 0, 3]) for (const j of [-1.6, 1.6]) s.bar(WHITE, on(q(i, j), 0), on(q(i, j), 2.9), 0.2); s.bar(WHITE, on(q(-3.6, 0), 3), on(q(3.6, 0), 3), 4.2, 0.24); for (const i of [-1.5, 1.5]) { s.bar(STEEL, on(q(i, -0.5), 0), on(q(i, -0.5), 1.05), 0.3); s.bar(STEEL, on(q(i - 0.9, -0.5), 0.9), on(q(i + 0.9, -0.5), 0.9), 0.05); } }
-  for (const lot of DORADOS.lots) {
-    const r = ccw(lot), us = r.map((p) => p[0]), vs = r.map((p) => p[1]), inside = inset(r, 3), within = (p) => inside.every((a, i) => { const b = inside[(i + 1) % inside.length]; return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0; }); field(r, "concrete #86847f", 0.05);
-    for (let u = min(...us) + 6; u < max(...us); u += 17) for (let v = min(...vs); v < max(...vs); v += 2.7) if (within([u - 5, v]) && within([u + 5, v])) field(strip([u - 5, v], [u + 5, v], 0.12), "paint #e4e2da", 0.08);
-    for (let u = min(...us) + 14.5; u < max(...us); u += 34) for (let v = min(...vs) + 12; v < max(...vs); v += 32) if (within([u, v])) { s.bar("concrete #cfc9bd", on([u, v], 0), on([u, v], 0.7), 0.6); s.bar(STEEL, on([u, v], 0.5), on([u, v], 9), 0.16); for (const e of [-1, 1]) { s.bar(STEEL, on([u, v], 8.9), on([u + e * 1.3, v], 9.1), 0.09); s.bar("lamp #ffe9b8", on([u + e * 1, v], 9.05), on([u + e * 1.7, v], 9.1), 0.3, 0.1); } }
-  }
-  return { s, light, at: xy([24.830474, -107.404261]) };
 }
 function tomateros() {
   // u runs north, v west. Home plate is in the rounded northwest corner, and the scoreboard across the field in the southeast.
@@ -538,7 +378,6 @@ function court(s, outline, kind) {
 }
 /** Water in a basin with a pale rim. */
 function pool(s, outline) { const r = ccw(outline.map(xy)); r.forEach((p, i) => { const q = r[(i + 1) % r.length], up = ([x, y]) => [x, ground(x, y) + 0.12, -y]; s.bar("stone #ded9cd", up(p), up(q), 0.6, 0.3); }); pave(s, r, "paint #4aa6c4", 0.14); return r; }
-function constitution() { return { s: courts(), light: courts(), at: xy([24.8143, -107.3835]) }; }
 function courts() {
   const s = shape();
   for (const r of TENNIS) court(s, r, "tennis"); for (const r of BASKET) court(s, r, "basketball"); for (const r of SOCCER) court(s, r, "soccer"); court(s, DIAMOND, "baseball"); court(s, FRONTON, "plain");
@@ -603,119 +442,9 @@ function airport() {
 /** A box between two spots of the airport's own directions. */
 const block = (t, m, P, u0, v0, u1, v1, h0, h1) => t.skin(m, [h0, h1].map((h) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => P(u, v, h))), { base: h0 > 0.2 });
 const pipe = (t, m, P, u, v, r, h0, h1, n = 14, r1 = r) => t.skin(m, [[r, h0], [r1, h1]].map(([q, h]) => Array.from({ length: n }, (_, i) => P(u + q * cos((i / n) * 2 * PI), v + q * sin((i / n) * 2 * PI), h))), { base: h0 > 0.2 });
-/** The terminal: a long hall under an arched roof, a deep porch over the road with two round glass stairs, and a glass front toward the planes. */
-function terminal() {
-  const { g, p, flat } = airport(), s = shape(), light = shape(), P = (u, v, h) => p([u, v], h), PANEL = "metal #c4c8ca", DARK = "metal #8d9397", ROOF = "metal #b9bfc2", WHITE = "paint #eceeed", GLASS = "glass #6f9da3", TEAL = "glass #5f9aa0", FRAME = "metal #dfe3e3";
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    // The hall, low toward the street, and its roof, which rises toward the planes and bends down at both ends.
-    block(t, PANEL, P, -80.8, -7.8, 70.4, 34, -0.4, 8.6); const top = (u) => 12.6 - 2 * ((u + 5) / 76) ** 2, prof = [[-8.4, 8.9], [6, 10.2], [22, 11.8], [38, 12.6], [46, 12.5], [48.6, 11.9], [49.4, 11.2]], n = fine ? 26 : 8, U = (i) => -82 + (i * 153.6) / n, H = (u, h) => h - (12.6 - top(u)) * ((h - 8) / 4.6);
-    for (let i = 0; i < n; i++) {
-      const [q, r] = [U(i), U(i + 1)], from = P((q + r) / 2, 24, 8.4); for (let k = 0; k + 1 < prof.length; k++) { const [[v0, h0], [v1, h1]] = [prof[k], prof[k + 1]]; away(t, k > 2 ? "metal #aab1b5" : ROOF, from, P(q, v0, H(q, h0)), P(r, v0, H(r, h0)), P(r, v1, H(r, h1)), P(q, v1, H(q, h1))); }
-      // Its underside slopes back to the glass.
-      away(t, DARK, P((q + r) / 2, 40, 30), P(q, 49.4, H(q, 11.2)), P(r, 49.4, H(r, 11.2)), P(r, 41, H(r, 10.2)), P(q, 41, H(q, 10.2))); away(t, PANEL, from, P(q, -8.4, H(q, 8.9)), P(r, -8.4, H(r, 8.9)), P(r, -8.4, 7.9), P(q, -8.4, 7.9));
-    }
-    for (const u of [-82, 71.6]) { for (let k = 0; k + 1 < prof.length; k++) { const [[v0, h0], [v1, h1]] = [prof[k], prof[k + 1]]; away(t, DARK, P(-5, 20, 9), P(u, v0, H(u, h0)), P(u, v1, H(u, h1)), P(u, v1, 8), P(u, v0, 8)); } }
-    // Toward the planes: a tall band of glass over a white ledge, and doors behind slanted columns below.
-    block(t, GLASS, P, -79.6, 33.5, 69.2, 41, 5.2, 9.9); block(t, WHITE, P, -80.6, 33.5, 70.2, 43.4, 4.5, 5.2); block(t, "glass #41575c", P, -79.6, 33.5, 69.2, 38, -0.4, 4.5);
-    if (fine) {
-      for (let u = -79.6; u <= 69.3; u += 3.1) s.bar(FRAME, P(u, 41.05, 5.2), P(u, 41.05, 9.9), 0.09); for (const h of [6.7, 8.2]) s.bar(FRAME, P(-79.6, 41.05, h), P(69.2, 41.05, h), 0.08); for (let u = -78; u < 69; u += 3.1) s.bar(FRAME, P(u, 38.05, 0), P(u, 38.05, 4.5), 0.08);
-      for (let u = -76; u <= 67; u += 9.5) for (const e of [-1, 1]) s.bar(WHITE, P(u + e * 0.25, 41.6, 0), P(u + e * 1.7, 42.6, 4.6), 0.32); for (let u = -76; u <= 67; u += 9.5) s.bar(WHITE, P(u, 41.2, 5.2), P(u, 46.5, H(u, 11.4)), 0.24);
-      for (let u = -78.5; u < 70; u += 6.4) s.bar("metal #9ea5a9", P(u, 6, H(u, 10.25)), P(u, 38, H(u, 12.65)), 0.12, 0.1); for (let k = 0; k < 9; k++) { const u = -70 + k * 15.6; block(s, "metal #9da3a6", (a, b, h) => P(a, b, h + H(u, 9.7)), u, 1.5, u + 3, 4.2, 0, 1.4); }
-    }
-    // The street side: doors and windows on two floors, and a canopy on both sides of the porch.
-    if (fine) for (const [q, r] of [[-79, -30], [19.5, 69]]) { const c = Math.round((r - q) / 4.1); for (let k = 0; k < c; k++) { const u = q + ((r - q) * (k + 0.5)) / c; s.bar("glass #48616a", P(u - 1.75, -7.86, 6.1), P(u + 1.75, -7.86, 6.1), 0.1, 1.9); s.bar(k % 3 === 1 ? "glass #7fb0b4" : "glass #48616a", P(u - 1.75, -7.86, 1.5), P(u + 1.75, -7.86, 1.5), 0.1, 2.9); s.bar("metal #a3a9ac", P(u + 2.05, -7.84, -0.2), P(u + 2.05, -7.84, 8.6), 0.12); } }
-    for (const [q, r] of [[-72, -30.5], [20, 64]]) { away(t, WHITE, P((q + r) / 2, -10, 0), P(q, -7.9, 4.2), P(r, -7.9, 4.2), P(r, -13, 3.5), P(q, -13, 3.5)); away(t, "paint #d5d8d6", P((q + r) / 2, -10, 60), P(q, -7.9, 4.12), P(r, -7.9, 4.12), P(r, -13, 3.42), P(q, -13, 3.42)); if (fine) for (let k = 0; k <= 7; k++) { const u = lerp([q + 0.5], [r - 0.5], k / 7)[0]; s.bar(WHITE, P(u, -12.4, 0), P(u, -12.4, 3.5), 0.16); s.bar(WHITE, P(u, -12.4, 2.6), P(u, -9.5, 3.9), 0.09); } }
-    // The porch. Its roof slopes down inside to a wide window, between two walls that open outward.
-    const A = -29, B = 18.5, F = -33.7, from = P(-5, -20, 7); block(t, PANEL, P, A, F, B, -7.9, 11.2, 12.6); block(t, WHITE, P, A - 0.15, F - 0.2, B + 0.15, F + 0.2, 11.9, 12.3); block(t, WHITE, P, A, -26, B, -7.9, 3.7, 4.7); block(t, PANEL, P, A, -24.5, B, -7.9, 4.7, 11.2);
-    away(t, DARK, P(-5, -29, 40), P(A, F, 11.2), P(B, F, 11.2), P(B - 6, -25, 8.9), P(A + 6, -25, 8.9)); block(t, TEAL, P, A + 5.8, -25.1, B - 5.8, -24.4, 4.7, 8.9);
-    for (const [e, i, k] of [[A, A + 6, -1], [B, B - 6, 1]]) { away(t, "metal #d3d6d7", P(k * 60 - 5, -28, 7), ...[P(e, F, 3.5), P(i, -25, 3.9), P(i, -25, 8.9), P(e, F, 11.2)]); away(t, "metal #d3d6d7", P(-5, -29, 7), P(i, -25, 3.9), P(e, F, 3.5), P(e, F, 11.2), P(i, -25, 8.9)); away(t, PANEL, from, P(e, F, 3.5), P(e, -7.9, 3.5), P(e, -7.9, 11.2), P(e, F, 11.2)); away(t, DARK, P(e, -28, 60), P(e, F, 3.5), P(e, -24.5, 3.5), P(i, -25, 3.9), P(i, -25, 3.9)); }
-    for (const u of [-22, -13.5, 3, 11.5]) for (const v of [-24, -10.5]) pipe(t, WHITE, P, u, v, 0.8, -0.3, 3.8, fine ? 18 : 8);
-    if (fine) { for (let u = A + 5.8; u <= B - 5.7; u += 2.53) s.bar(FRAME, P(u, -25.15, 4.7), P(u, -25.15, 8.9), 0.08); s.bar(FRAME, P(A + 5.8, -25.15, 6.2), P(B - 5.8, -25.15, 6.2), 0.08); for (let k = 1; k < 8; k++) { const q = lerp([A], [B], k / 8)[0], r = lerp([A + 6], [B - 6], k / 8)[0]; s.bar("metal #7b8185", P(q, F + 0.1, 11.14), P(r, -25.1, 8.86), 0.07); } for (const h of [6, 8.6]) for (const u of [A, B]) s.bar("metal #a9aeb1", P(u + (u < 0 ? -0.03 : 0.03), F, h), P(u + (u < 0 ? -0.03 : 0.03), -8, h), 0.07); for (const u of [-20, -11, 0.5, 9.5]) for (const v of [-20, -14]) s.bar("lamp #fff0d0", P(u - 0.6, v, 3.68), P(u + 0.6, v, 3.68), 0.3, 0.06); }
-    // Two round glass stairs that touch, under one white cap.
-    for (const u of [-8.55, -1.95]) { pipe(t, "glass #79b4b6", P, u, -31.4, 3.55, 0.1, 10.5, fine ? 28 : 12); pipe(t, WHITE, P, u, -31.4, 3.85, 10.5, 11.5, fine ? 28 : 12); if (fine) { for (let k = 0; k < 14; k++) { const w = (k / 14) * 2 * PI, q = (h) => P(u + 3.6 * cos(w), -31.4 + 3.6 * sin(w), h); s.bar(FRAME, q(0), q(10.5), 0.11); } for (const h of [2.6, 4.7, 7.2, 9.4]) for (let k = 0; k < 28; k++) { const q = (i) => P(u + 3.6 * cos((i / 28) * 2 * PI), -31.4 + 3.6 * sin((i / 28) * 2 * PI), h); s.bar(FRAME, q(k), q(k + 1), 0.1); } } }
-    block(t, WHITE, P, -8.5, -34.6, -2, -31.4, 10.55, 11.45);
-    // Fixed walkways lead from the upper floor to the gates.
-    for (const u of GATES) walkBox(t, P, [u + 14, 41, 4.9], [u + 14, 64, 4.7], fine);
-    if (!fine) continue;
-    // The island in front, with a yellow curb, posts and the lanes beside it.
-    const lay = (r, m, h) => pave(s, ccw(r.map(flat)), m, h); lay([[-33, -38.2], [22.5, -38.2], [22.5, -17.6], [-33, -17.6]], "stone #c9c4b8", 0.12); lay([[-80, -13.2], [70, -13.2], [70, -7.8], [-80, -7.8]], "stone #c9c4b8", 0.12);
-    for (const [q, r] of [[[-33, -38.2], [22.5, -38.2]], [[22.5, -38.2], [22.5, -17.6]], [[22.5, -17.6], [-33, -17.6]], [[-33, -17.6], [-33, -38.2]], [[-80, -13.2], [70, -13.2]]]) s.bar("paint #e2b22e", P(...q, 0.06), P(...r, 0.06), 0.25, 0.22);
-    for (let u = -31.5; u <= 21.5; u += 2.65) { s.bar("metal #3b3f42", P(u, -37.4, 0.1), P(u, -37.4, 0.95), 0.16); s.bar("paint #f1f1ec", P(u, -37.4, 0.78), P(u, -37.4, 0.9), 0.18); }
-    for (let k = 0; k < 9; k++) lay([[-27.6 + k * 1.1, -17.4], [-27 + k * 1.1, -17.4], [-27 + k * 1.1, -13.4], [-27.6 + k * 1.1, -13.4]], "paint #eeece4", 0.1);
-    // Lawns with low palms between the hall and the apron.
-    for (const [q, r] of [[-78, -53], [-49, -12], [-8, 18], [24, 55], [61, 69]]) { lay([[q, 45.5], [r, 45.5], [r, 56], [q, 56]], "plain #568a41", 0.08); s.bar("paint #dcb63c", P(q, 56, 0.1), P(r, 56, 0.1), 0.2, 0.2); for (let u = q + 3; u < r - 1; u += 7.4) palmTuft(s, P, u, 48.2); }
-  }
-  return { s, light, at: xy(HALL) };
-}
 /** A low palm like the ones beside the terminal: a thick stem and a crown of stiff leaves. */
 function palmTuft(s, P, u, v) { s.bar("dull #6b5640", P(u, v, 0), P(u, v, 0.9), 0.45); for (let k = 0; k < 16; k++) { const w = (k / 16) * 2 * PI + u, r = k % 2 ? 1.25 : 0.9, h = k % 2 ? 1.15 : 1.75; s.bar("plain #3f6e35", P(u, v, 0.9), P(u + r * 0.6 * cos(w), v + r * 0.6 * sin(w), h + 0.1), 0.2, 0.05); s.bar("plain #477a3b", P(u + r * 0.6 * cos(w), v + r * 0.6 * sin(w), h + 0.1), P(u + r * cos(w), v + r * sin(w), h - 0.35), 0.14, 0.04); } }
-/** Stands that a walkway reaches, by how far along the terminal they are. The photos show three. */
-const GATES = [-64.8, 7.2, 44.3];
-/** A closed walkway with glass sides and white braces, between two spots with the height of its floor. */
-function walkBox(t, P, a, b, fine, wide = 2.5, high = 2.7) {
-  const l = len(a, b), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], at = (k, o, h) => { const q = lerp(a, b, k); return P(q[0] - d[1] * o, q[1] + d[0] * o, q[2] + h); }, w = wide / 2, mid = at(0.5, 0, high / 2);
-  for (const [m, h0, h1] of [["metal #c9cdce", 0, 0.45], ["glass #5fa3a6", 0.45, high - 0.35], ["metal #c9cdce", high - 0.35, high]]) for (const e of [-w, w]) away(t, m, mid, at(0, e, h0), at(1, e, h0), at(1, e, h1), at(0, e, h1));
-  for (const [h, m] of [[0, "metal #8f9598"], [high, "metal #d7dada"]]) away(t, m, mid, at(0, -w, h), at(1, -w, h), at(1, w, h), at(0, w, h)); for (const k of [0, 1]) away(t, "metal #b4b9bb", mid, at(k, -w, 0), at(k, w, 0), at(k, w, high), at(k, -w, high));
-  if (!fine) return; const n = max(2, Math.round(l / 2.1)); for (const e of [-w - 0.04, w + 0.04]) for (let k = 0; k <= n; k++) { t.bar("metal #dfe3e3", at(k / n, e, 0.4), at(k / n, e, high - 0.3), 0.1); if (k < n) t.bar("metal #dfe3e3", at((k + (k % 2)) / n, e, 0.45), at((k + 1 - (k % 2)) / n, e, high - 0.35), 0.09); }
-}
-/** A plain narrow-body airliner with two engines, about 37 m long and without any airline's colors. Its nose is at (0, 0) and it looks toward -v. */
-function airliner(t, P, tail, fine) {
-  const BODY = "paint #eef0f1", GREY = "paint #c3c9cd", n = fine ? 18 : 8, tube = (m, rings) => t.skin(m, rings.map(([v, h, r, u = 0]) => Array.from({ length: n }, (_, i) => { const w = (i / n) * 2 * PI; return P(u + r * sin(w), v, h + r * cos(w)); })), { base: true });
-  tube(BODY, [[0.1, 3.1, 0.15], [0.5, 3.15, 0.75], [1.3, 3.3, 1.25], [2.6, 3.5, 1.65], [4.4, 3.65, 1.93], [6, 3.7, 1.98], [25, 3.7, 1.98], [29, 3.95, 1.65], [33, 4.35, 1], [36.6, 4.7, 0.35], [37.2, 4.75, 0.12]]);
-  const wing = (pts, m = GREY) => { for (const e of [-1, 1]) { const up = pts.map(([u, v, h, k]) => [P(e * u, v, h + k / 2), P(e * u, v, h - k / 2)]), mid = P(e * pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length, pts.reduce((a, q) => a + q[2], 0) / pts.length); away(t, m, mid, ...up.map((q) => q[0])); away(t, m, mid, ...up.map((q) => q[1])); up.forEach((q, i) => { const r = up[(i + 1) % up.length]; away(t, m, mid, q[0], r[0], r[1], q[1]); }); } };
-  wing([[1.4, 12.2, 2.9, 0.7], [16.8, 21.4, 4.1, 0.2], [16.8, 23.1, 4.1, 0.15], [1.4, 19.6, 2.9, 0.4]]); wing([[0.5, 32, 5, 0.25], [6.2, 35.4, 5.4, 0.12], [6.2, 36.8, 5.4, 0.1], [0.5, 35.6, 5, 0.2]]); wing([[16.7, 21.5, 4.1, 0.1], [17.1, 22.6, 5.9, 0.1], [17.1, 23.2, 5.9, 0.1], [16.7, 23, 4.1, 0.1]], tail);
-  { const q = [[29.4, 5.5], [34.4, 11.7], [36.6, 11.7], [35.9, 5.3]]; for (const e of [-0.14, 0.14]) away(t, tail, P(0, 33, 7), ...q.map(([v, h]) => P(e, v, h))); q.forEach(([v, h], i) => { const [w, k] = q[(i + 1) % 4]; away(t, tail, P(0, 34, 8.5), P(-0.14, v, h), P(0.14, v, h), P(0.14, w, k), P(-0.14, w, k)); }); }
-  for (const e of [-1, 1]) { tube("paint #dde1e3", [[10.9, 1.75, 0.95, e * 5.75], [11.4, 1.75, 1.13, e * 5.75], [13.6, 1.8, 1.1, e * 5.75], [15.2, 1.9, 0.72, e * 5.75]]); t.bar(GREY, P(e * 5.75, 13, 2.75), P(e * 5.75, 15.6, 3.15), 0.35, 0.6); }
-  if (!fine) return;
-  for (const e of [-1, 1]) {
-    for (let k = 0; k < 30; k++) { const v = 6.6 + k * 0.76; if (Math.abs(k - 13) < 1) continue; const q = (d, h) => P(e * (1.99 - (h - 3.7) ** 2 / 4.2), v + d, h); away(t, "glass #2b3338", P(0, v, 3.9), q(0, 4.05), q(0.32, 4.05), q(0.32, 4.45), q(0, 4.45)); }
-    for (const [v, h] of [[4.4, 1.9], [27, 1.9]]) for (const d of [0, 0.84]) t.bar("paint #9da4a8", P(e * 1.96, v + d, 3), P(e * 1.8, v + d, 3 + h), 0.05);
-    away(t, "glass #252c31", P(0, 3, 3.6), P(0, 1.62, 4.36), P(e * 0.95, 1.95, 4.22), P(e * 0.85, 2.75, 4.86), P(0, 2.5, 4.98)); away(t, "glass #252c31", P(0, 3, 3.6), P(e * 1.02, 2.02, 4.18), P(e * 1.46, 2.9, 4.12), P(e * 1.2, 3.3, 4.75), P(e * 0.92, 2.8, 4.84));
-    tube("dull #22262a", [[10.86, 1.75, 0.86, e * 5.75], [10.92, 1.75, 0.88, e * 5.75]]); t.bar(GREY, P(e * 3.8, 17.6, 0.6), P(e * 3.6, 17.6, 2.6), 0.24); for (const d of [-0.32, 0.32]) t.bar("dull #26292c", P(e * 3.8 + d - 0.18, 17.6, 0.58), P(e * 3.8 + d + 0.18, 17.6, 0.58), 1.1, 1.1);
-  }
-  t.bar(GREY, P(0, 5, 0.5), P(0, 5, 2), 0.18); for (const d of [-0.22, 0.22]) t.bar("dull #26292c", P(d - 0.12, 5, 0.4), P(d + 0.12, 5, 0.4), 0.76, 0.76);
-}
 const NUMERALS = { 0: [0, 1, 2, 3, 4, 5], 2: [0, 1, 6, 4, 3] }, STROKES = [[[-1, 2], [1, 2]], [[1, 2], [1, 0]], [[1, 0], [1, -2]], [[1, -2], [-1, -2]], [[-1, -2], [-1, 0]], [[-1, 0], [-1, 2]], [[-1, 0], [1, 0]]];
-/** The apron with its stands, planes, walkways, carts and floodlights, and the control tower beside the terminal. */
-function apron() {
-  const { on, p, uv, flat } = airport(), s = shape(), light = shape(), W = "paint #eceae2", Y = "paint #dfb63a", RED = "paint #b2483d", lay = (t, r, m, h) => pave(t, ccw(r.map(flat)), m, h), line = (a, b, w, m, h = 0.1) => lay(s, strip(a, b, w), m, h);
-  const ring = AIR.apron.slice(0, -1).map(uv), stands = AIR.stands.map((q) => q.map(uv));
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    lay(t, ring, "concrete #737478", 0.05);
-    // One plane at every other stand, so their wings stay apart. Three are at a walkway.
-    [[44.3, "paint #44617f"], [7.2, "paint #7d8a94"], [-64.8, "paint #3f6f6a"], [164.5, "paint #8a5a4a"], [108.6, "paint #44617f"], [-128.8, "paint #7d8a94"]].forEach(([u0, tail]) => { const q = stands.find((r) => Math.abs(r[0][0] - u0) < 0.6), [u, v] = q.at(-1), c = [u, v + 18], up = on(...c, 0)[1] + 0.08; airliner(t, (a, b, h) => { const e = on(u + a, v + b, 0); return [e[0], up + h, e[2]]; }, tail, fine); });
-    for (const g of GATES) {
-      const [u, v] = stands.find((r) => Math.abs(r[0][0] - g) < 0.6).at(-1), up = on(u, v + 18, 0)[1], Q = (a, b, h) => { const e = on(a, b, 0); return [e[0], up + h, e[2]]; }, R = [u + 14, 66], D = [u + 3.6, v + 5], k = 0.52, M = [R[0] + (D[0] - R[0]) * k, R[1] + (D[1] - R[1]) * k];
-      pipe(t, "metal #c9cdce", Q, ...R, 2.4, 4.4, 7.7, fine ? 18 : 8); pipe(t, "metal #d7dada", Q, ...R, 0.7, -0.3, 4.4, 10); walkBox(t, Q, [...R, 4.6], [...M, 4], fine, 2.9, 2.95); walkBox(t, Q, [...M, 4.1], [...D, 3.35], fine, 2.4, 2.55);
-      const l = len(M, D), d = [(D[0] - M[0]) / l, (D[1] - M[1]) / l]; block(t, "metal #c2c7c9", Q, D[0] - 1.9, D[1] - 1.8, D[0] + 1.7, D[1] + 1.8, 3.2, 6.1);
-      if (fine) { const F = [D[0] - d[0] * 4.5, D[1] - d[1] * 4.5]; for (const o of [-1.7, 1.7]) { const e = [F[0] - d[1] * o, F[1] + d[0] * o]; s.bar("metal #d7dada", Q(...e, 0.6), Q(...e, 7), 0.34); s.bar("dull #26292c", Q(e[0] - 0.5, e[1], 0.55), Q(e[0] + 0.5, e[1], 0.55), 1.1, 1.1); } s.bar("metal #b9bfc1", Q(F[0] + d[1] * 1.9, F[1] - d[0] * 1.9, 7), Q(F[0] - d[1] * 1.9, F[1] + d[0] * 1.9, 7), 0.4, 0.5); s.bar("metal #8f9598", Q(F[0] + d[1] * 1.9, F[1] - d[0] * 1.9, 0.6), Q(F[0] - d[1] * 1.9, F[1] + d[0] * 1.9, 0.6), 0.4, 0.4);
-        for (let i = 0; i < 12; i++) s.bar("metal #aeb4b6", Q(D[0] + 2.2 + i * 0.42, D[1] - 1.2, 3.2 - i * 0.27), Q(D[0] + 2.2 + i * 0.42, D[1] - 0.2, 3.2 - i * 0.27), 0.4, 0.08); for (const o of [-1.25, -0.15]) s.bar("metal #aeb4b6", Q(D[0] + 2, D[1] + o, 4.2), Q(D[0] + 7, D[1] + o, 1), 0.06); for (let i = 0; i < 14; i++) s.bar("dull #2f3336", Q(D[0] - 1.95 - i * 0.03, D[1] - 1.75 + i * 0.25, 3.25), Q(D[0] - 1.95 - i * 0.03, D[1] - 1.75 + i * 0.25, 6), 0.12); }
-    }
-    // The control tower: a white shaft, a deck with a railing and a glass cab under its aerials. Its height is read from a photo.
-    { const X = [-93.3, 30], T = (a, b, h) => on(X[0] + a, X[1] + b, h), oct = (m, r, h0, h1, r1 = r, n = 8) => t.skin(m, [[r, h0], [r1, h1]].map(([q, h]) => Array.from({ length: n }, (_, i) => T(q * cos(((i + 0.5) / n) * 2 * PI), q * sin(((i + 0.5) / n) * 2 * PI), h))), { base: h0 > 0 });
-      oct("paint #e9e8e2", 2.6, -0.4, 13); oct("paint #dcdad2", 4.4, 13, 13.5); oct("paint #e9e8e2", 2.9, 13.5, 15); oct("glass #3f6a70", 2.9, 15, 17.6, 3.5); oct("paint #e9e8e2", 4, 17.6, 18.2); oct("paint #dcdad2", 1.6, 18.2, 19);
-      if (fine) { for (let i = 0; i < 8; i++) { const q = (k, r, h) => T(r * cos(((k + 0.5) / 8) * 2 * PI), r * sin(((k + 0.5) / 8) * 2 * PI), h); for (const h of [14, 14.6]) s.bar(W, q(i, 4.3, h), q(i + 1, 4.3, h), 0.06); s.bar(W, q(i, 4.3, 13.5), q(i, 4.3, 14.6), 0.08); s.bar(W, q(i, 2.92, 15), q(i, 3.52, 17.6), 0.12); for (const h of [4, 8, 11]) if (i % 2) s.bar("glass #48616a", lerp(q(i, 2.62, h), q(i + 1, 2.62, h), 0.35), lerp(q(i, 2.62, h), q(i + 1, 2.62, h), 0.65), 0.08, 1.4); } for (const [a, b, h] of [[1.4, 0.5, 22], [-1.2, 1, 21.4], [0, -1.5, 23], [-2.4, -1.6, 20.6]]) s.bar("metal #aeb4b6", T(a, b, 18.2), T(a, b, h), 0.07); s.bar(RED, T(0, -1.5, 23), T(0, -1.5, 23.25), 0.2); } }
-    // A lattice mast in red and white, and floodlights along the edge of the apron.
-    { const q = (i, r, h) => on(-83.6 + r * cos((i / 3) * 2 * PI), 47.6 + r * sin((i / 3) * 2 * PI), h); for (let k = 0; k < 13; k++) { const m = k % 2 ? W : RED; for (let i = 0; i < 3; i++) { if (!fine) { if (!i) t.bar(m, q(0, 0, k * 2.4), q(0, 0, (k + 1) * 2.4), 0.5); continue; } s.bar(m, q(i, 0.45, k * 2.4), q(i, 0.45, (k + 1) * 2.4), 0.09); s.bar(m, q(i, 0.45, k * 2.4), q(i + 1, 0.45, (k + 1) * 2.4), 0.05); s.bar(m, q(i, 0.45, (k + 1) * 2.4), q(i + 1, 0.45, (k + 1) * 2.4), 0.05); } } }
-    for (const u of [-150, -90, -24, 27, 92, 140, 186]) { t.bar("metal #aeb4b6", on(u, 58.5, 0), on(u, 58.5, 19), 0.34); if (fine) { s.bar("concrete #c9c4b8", on(u, 58.5, 0), on(u, 58.5, 0.8), 0.9); s.bar("metal #8c9092", on(u - 1.6, 58.9, 19), on(u + 1.6, 58.9, 19), 0.14); } for (const e of [-1.2, 0, 1.2]) t.bar("lamp #fff1cf", on(u + e, 59, 18.75), on(u + e, 59.4, 18.65), 0.6, 0.35); }
-  }
-  // Markings: a yellow line into every stand, red ones around them, and the white lane that cars and carts keep to.
-  for (const q of stands) { for (let k = 0; k + 1 < q.length; k++) line(q[k], q[k + 1], 0.25, Y); const [u, v] = q.at(-1); line([u - 1.6, v + 5], [u + 1.6, v + 5], 0.3, Y); for (const e of [-1, 1]) line([u + e * 3, v - 3.5], [u + e * 3, v + 6], 0.18, W); }
-  for (const e of [-1, 1]) for (let u = -165; u < 175; u += 6) line([u, 70 + e * 3.6], [u + (e > 0 ? 6 : 6), 70 + e * 3.6], 0.18, W); for (let u = -165; u < 175; u += 9) line([u, 70], [u + 4, 70], 0.16, W); line([-170, 77.5], [180, 77.5], 0.3, RED, 0.095); line([-170, 122], [180, 122], 0.22, W);
-  for (const u of [-55, 21, 58]) for (let k = 0; k < 8; k++) lay(s, [[u + k * 1.3, 66.6], [u + 0.65 + k * 1.3, 66.6], [u + 0.65 + k * 1.3, 73.4], [u + k * 1.3, 73.4]], W, 0.1);
-  // Joints in the concrete.
-  for (let u = -468; u < 199; u += 14) line([u, 60], [u, 148], 0.07, "concrete #636468", 0.075); for (let v = 68; v < 148; v += 13.3) line([-470, v], [196, v], 0.07, "concrete #636468", 0.075);
-  // Carts, tugs, steps and cones between the planes. Their places are made up.
-  const gear = (u, v, kind) => { const q = (a, b, h) => on(u + a, v + b, h), wheels = (l, w) => { for (const a of [-l, l]) for (const b of [-w, w]) s.bar("dull #26292c", q(a, b - 0.1, 0.32), q(a, b + 0.1, 0.32), 0.62, 0.62); };
-    if (kind === "tug") { s.bar("paint #e6e6e0", q(-1.8, 0, 0.75), q(1.8, 0, 0.75), 1.7, 0.75); s.bar("paint #e6e6e0", q(-1.3, 0, 1.6), q(-0.1, 0, 1.6), 1.5, 1.1); s.bar("glass #48616a", q(-1.34, 0, 1.75), q(-0.06, 0, 1.75), 1.54, 0.55); s.bar("lamp #ffb347", q(-0.7, 0, 2.2), q(-0.7, 0, 2.4), 0.2); wheels(1.15, 0.8); }
-    if (kind === "carts") for (let k = 0; k < 3; k++) { const o = k * 3.4; s.bar("metal #9aa0a3", q(o - 1.3, 0, 0.6), q(o + 1.3, 0, 0.6), 1.5, 0.16); s.bar("metal #c9cdce", q(o - 1.3, 0, 1.75), q(o + 1.3, 0, 1.75), 1.5, 0.07); for (const a of [-1.25, 1.25]) for (const b of [-0.7, 0.7]) s.bar("metal #9aa0a3", q(o + a, b, 0.6), q(o + a, b, 1.75), 0.07); if (k < 2) for (const a of [-0.8, 0, 0.75]) s.bar(["paint #59412f", "paint #2f3f5a", "paint #7a2f35"][(k + a * 4 + 6) % 3 | 0], q(o + a - 0.3, 0, 0.95), q(o + a + 0.3, 0, 0.95), 1, 0.5); s.bar("metal #6d7173", q(o - 1.3, 0, 0.45), q(o - 2.1, 0, 0.4), 0.08); for (const a of [-0.9, 0.9]) for (const b of [-0.6, 0.6]) s.bar("dull #26292c", q(o + a, b - 0.08, 0.25), q(o + a, b + 0.08, 0.25), 0.48, 0.48); }
-    if (kind === "belt") { s.bar("paint #c9552f", q(-2.6, 0, 0.7), q(1.6, 0, 0.7), 1.5, 0.5); s.bar("dull #33373a", q(-3.2, 0, 1), q(3.6, 0, 2.6), 0.9, 0.2); s.bar("paint #c9552f", q(-3.2, 0.5, 1.05), q(3.6, 0.5, 2.65), 0.08, 0.3); s.bar("paint #c9552f", q(-3.2, -0.5, 1.05), q(3.6, -0.5, 2.65), 0.08, 0.3); wheels(1.5, 0.7); }
-    if (kind === "steps") { for (let k = 0; k < 13; k++) s.bar("metal #c2c7c9", q(-2.6 + k * 0.4, -0.8, 0.6 + k * 0.22), q(-2.6 + k * 0.4, 0.8, 0.6 + k * 0.22), 0.4, 0.1); for (const b of [-0.85, 0.85]) { s.bar("paint #eceae2", q(-2.8, b, 1.5), q(2.4, b, 4.4), 0.07); s.bar("metal #9aa0a3", q(-2.8, b, 0.5), q(2.4, b, 3.35), 0.12, 0.25); } s.bar("metal #c2c7c9", q(2.4, 0, 3.4), q(3.7, 0, 3.4), 1.8, 0.1); s.bar("metal #9aa0a3", q(3, 0, 0.5), q(3, 0, 3.4), 0.2); wheels(2, 0.8); }
-  };
-  for (const [u, v, k] of [[44.3, 79.6, "tug"], [7.2, 79.2, "tug"], [30, 92, "carts"], [52, 101, "belt"], [-72, 96, "carts"], [-56, 101.4, "belt"], [103, 91, "steps"], [159, 88, "steps"], [120, 74, "carts"], [-134, 84.6, "steps"], [-105, 66, "carts"], [-24, 65, "tug"], [80, 66, "carts"]]) gear(u, v, k);
-  for (const q of stands) { const [u, v] = q.at(-1); for (const [a, b] of [[-3.6, -2], [3.6, -2], [-18.4, 23], [18.4, 23], [0, 40]]) { s.bar("paint #dd6a2c", on(u + a, v + b, 0.05), on(u + a, v + b, 0.62), 0.17); s.bar("paint #dd6a2c", on(u + a - 0.2, v + b, 0.09), on(u + a + 0.2, v + b, 0.09), 0.4, 0.05); } }
-  return { s, light, at: xy([24.767, -107.4714]) };
-}
 /** A third of the runway, with the taxiways that lie nearest to it. A model may reach 500 m from its own spot, so one can't hold all of it. */
 const runway = (part) => () => {
   const { uv, flat, on } = airport(), GREY = "concrete #5c5d60", W = "paint #ecebe4", Y = "paint #dfb63a", ways = AIR.taxiways.map((q) => q.map(uv)), ends = AIR.runway.map(uv).sort((a, b) => a[0] - b[0]), [S, N] = [ends[0], ends.at(-1)], v = (u) => lerp(S, N, (u - S[0]) / (N[0] - S[0]))[1], cutAt = [S[0], S[0] + 808, S[0] + 1616, N[0]], [u0, u1] = [cutAt[part], cutAt[part + 1]], wide = 45, THR = [S[0], S[0] + 2300], mine = (u) => u >= u0 && u < u1;
@@ -743,19 +472,6 @@ const runway = (part) => () => {
   };
   const m = [(u0 + u1) / 2, 268]; return { s: draw(true), light: draw(false), at: flat(m) };
 };
-/** The parking lot in front of the terminal, with its bays, lamps and shelters. */
-function airportParking() {
-  const { uv, flat, on } = airport(), s = shape(), light = shape(), lay = (t, r, m, h) => pave(t, ccw(r.map(flat)), m, h), W = "paint #eceae2", WHITE = "paint #eceeed", STEEL = "metal #aeb4b6";
-  for (const t of [s, light]) { lay(t, [[-55, -64], [-0.8, -63], [0, -49], [-55, -49.5]], "concrete #77767a", 0.05); lay(t, [[2.8, -105], [84, -105], [84, -56], [80, -50], [1.6, -50]], "concrete #77767a", 0.05); lay(t, AIR.staff.slice(0, -1).map(uv), "concrete #7f7e80", 0.05); lay(t, [[13, -123], [75, -123], [75, -152], [66, -156], [60, -154.5]], "concrete #77767a", 0.05); }
-  const bays = (u0, u1, v, d, gap = 2.6) => { for (let u = u0; u <= u1 + 0.01; u += gap) lay(s, strip([u, v - d], [u, v + d], 0.12), W, 0.085); lay(s, strip([u0, v], [u1, v], 0.12), W, 0.085); };
-  for (const v of [-61, -79.6, -98.6]) bays(5, 75.2, v, 5); bays(34, 74, -132.8, 5); bays(-52, -5, -57.4, 4.6); for (const u of [-107.5]) for (let v = -56; v <= -6; v += 2.6) lay(s, strip([u - 9.5, v], [u + 9.5, v], 0.12), W, 0.085);
-  for (const [u, v] of [[22, -61], [58, -61], [22, -79.6], [58, -79.6], [22, -98.6], [58, -98.6], [52, -132.8], [-30, -57.4], [-107.5, -20], [-107.5, -46]]) { s.bar("concrete #cfc9bd", on(u, v, 0), on(u, v, 0.8), 0.6); s.bar(STEEL, on(u, v, 0.5), on(u, v, 9.5), 0.17); for (const e of [-1, 1]) { s.bar(STEEL, on(u, v, 9.4), on(u, v + e * 1.4, 9.6), 0.09); s.bar("lamp #ffe9b8", on(u, v + e * 1.1, 9.55), on(u, v + e * 1.9, 9.6), 0.32, 0.1); } }
-  // The way from the cars to the terminal lies under white sails, as in the photos of the front.
-  for (let k = 0; k < 8; k++) { const v = -100 + k * 7.6, q = [[40, v, 2.9], [44.8, v, 2.9], [44.8, v + 7, 2.9], [40, v + 7, 2.9]], c = on(42.4, v + 3.5, 4.1); if (v > -47) continue; for (let i = 0; i < 4; i++) { const [a, b] = [on(...q[i]), on(...q[(i + 1) % 4])]; for (const t of [s, light]) { away(t, WHITE, on(42.4, v + 3.5, -9), a, b, c, c); away(t, "paint #d9dcda", on(42.4, v + 3.5, 60), a, b, c, c); } s.bar(STEEL, on(q[i][0], q[i][1], 0), a, 0.13); } }
-  // Machines and barriers where cars come in and leave.
-  for (const [u, v] of [[79.5, -83], [81, -64], [0.6, -45], [14, -112]]) { s.bar("paint #e2b22e", on(u - 0.5, v, 0), on(u - 0.5, v, 1.1), 0.35); for (let k = 0; k < 6; k++) s.bar(k % 2 ? W : "paint #c0392f", on(u - 0.5 + k * 0.5, v, 0.98), on(u + k * 0.5, v, 0.98), 0.08); s.bar("metal #4a5358", on(u - 0.5, v - 1.6, 0), on(u - 0.5, v - 1.6, 1.4), 0.45); }
-  return { s, light, at: flat([20, -80]) };
-}
 
 // ---------------------------------------------------------------- the river park
 const RAMP = [[24.814932, -107.38415], [24.814972, -107.384154], [24.81501, -107.384149], [24.815031, -107.384137], [24.815041, -107.384115], [24.815038, -107.384089], [24.815019, -107.384077], [24.814996, -107.384066], [24.81496, -107.384068], [24.814916, -107.384094], [24.814903, -107.384128], [24.814908, -107.384167], [24.814932, -107.384195], [24.814985, -107.384205], [24.815021, -107.384191], [24.815069, -107.384156], [24.815126, -107.384126], [24.81516, -107.384119], [24.815212, -107.384116], [24.815271, -107.384122], [24.815352, -107.38415], [24.815437, -107.3842], [24.815538, -107.384274], [24.815466, -107.384397], [24.815418, -107.384474], [24.815383, -107.384505], [24.815338, -107.38452], [24.815301, -107.38453], [24.815261, -107.384551], [24.815198, -107.384606], [24.815155, -107.384672], [24.815144, -107.384711], [24.815138, -107.384779], [24.815127, -107.384824]];
@@ -849,12 +565,12 @@ function hut(t, ring, high, wall, roof, eave = 0.12) {
   const r = ccw(ring), g = Math.min(...r.map((p) => ground(...p))), top = Math.max(...r.map((p) => ground(...p))) + high, at = (q, h) => q.map(([x, y]) => [x, h, -y]);
   t.skin(wall, [at(r, g - 0.3), at(r, top)]); t.skin(roof, [at(grown(r, eave), top), at(grown(r, eave), top + 0.14)], { base: true });
 }
-/** The town's square: walks to the middle, beds with a curb, the kiosk and the high roof over its court. */
+/** The town's square: walks to the middle, beds with a curb, and the kiosk. The high roof beside it is the map's own plain block. */
 function townSquare() {
   const draw = (fine) => {
     const s = shape(), edge = ccw(TOWN.plaza.map(xy)), c = midOf(ccw(TOWN.kiosk.map(xy))), roof = ccw(TOWN.roof.map(xy)), shade = midOf(roof), g = ground(...c), z = -c[1], n = edge.length, PATH = "stone #c4b49c", IRON = "metal #3b4a45", oct = (r, h) => round(r, g + h, 8, c[0], z);
     pave(s, edge, PATH, 0.05);
-    // A bed in each quarter. The one under the high roof is its court.
+    // A bed in each quarter, except under the high roof.
     edge.forEach((p, i) => { const q = edge[(i + 1) % n], m = lerp(p, q, 0.5), before = lerp(edge[(i + n - 1) % n], p, 0.5); for (const tri of [[p, m, c]]) { const r = inset(ccw([lerp(tri[0], c, 0.04), tri[1], lerp(c, tri[1], 0.24), lerp(c, tri[0], 0.2)]), 1.7); if (r.length > 2 && Math.abs(area(r)) > 20 && len(midOf(r), shade) > 19) bed(s, r); } const r = inset(ccw([lerp(p, c, 0.04), lerp(c, p, 0.2), lerp(c, before, 0.24), before]), 1.7); if (r.length > 2 && Math.abs(area(r)) > 20 && len(midOf(r), shade) > 19) bed(s, r); });
     pave(s, Array.from({ length: 20 }, (_, i) => [c[0] + 7.5 * cos((i * PI) / 10), c[1] + 7.5 * sin((i * PI) / 10)]), "stone #b3a288", 0.08);
     // The kiosk: a base with steps, eight posts, a railing and a low roof.
@@ -864,16 +580,6 @@ function townSquare() {
     if (fine) for (let k = 0; k < 8; k++) { const t = (k * PI) / 4 + PI / 8; bench(s, [c[0] + 6.6 * cos(t), c[1] + 6.6 * sin(t)], [-sin(t), cos(t)]); }
     // Lamps and benches along the walks, turned toward the kiosk.
     for (const e of edge.flatMap((p, i) => [p, lerp(p, edge[(i + 1) % n], 0.5)])) { const l = len(c, e), d = [(e[0] - c[0]) / l, (e[1] - c[1]) / l], o = [-d[1], d[0]]; for (const at of [13, 23, 33]) { const p = [c[0] + d[0] * at + o[0] * 1.5, c[1] + d[1] * at + o[1] * 1.5], b = [c[0] + d[0] * (at + 4) - o[0] * 1.45, c[1] + d[1] * (at + 4) - o[1] * 1.45]; if (at > l - 4 || len(p, shade) < 17) continue; if (at !== 23) { const h = ground(...p); s.skin(IRON, [round(0.13, h, 6, p[0], -p[1]), round(0.06, h + 0.7, 6, p[0], -p[1]), round(0.05, h + 3.3, 6, p[0], -p[1])]); s.skin("lamp #ffe9bd", [round(0.1, h + 3.3, 6, p[0], -p[1]), round(0.2, h + 3.5, 6, p[0], -p[1]), round(0.05, h + 3.75, 6, p[0], -p[1])]); } if (fine && len(b, shade) > 17) bench(s, b, d); } }
-    // The court's roof stands about 7 m high on posts, in a shallow arch.
-    const [A, B] = len(roof[0], roof[1]) > len(roof[1], roof[2]) ? [[roof[0], roof[1]], [roof[3], roof[2]]] : [[roof[1], roof[2]], [roof[0], roof[3]]], gr = ground(...shade), up = (p, h) => [p[0], gr + h, -p[1]];
-    pave(s, inset(roof, 0.6), "paint #34594c", 0.09); { const [m0, m1] = [lerp(A[0], B[0], 0.5), lerp(A[1], B[1], 0.5)], along = (t) => lerp(m0, m1, t); for (const [a, b] of [[0.06, 0.26], [0.74, 0.94]]) pave(s, ccw(strip(along(a), along(b), 3.6)), "paint #7a3336", 0.11); pave(s, ccw(strip(along(0.497), along(0.503), 12)), "paint #e8e6de", 0.11);
-      // A backboard at each end.
-      for (const [t, w] of [[0.05, 0.08], [0.95, 0.92]]) { const p = along(t), q = along(w), [e, k] = strip(p, q, 1.8); s.bar("paint #e9e4d6", up(p, 0), up(p, 3.4), 0.16); s.bar("paint #f3f3ef", up([(e[0] + q[0] - p[0]), (e[1] + q[1] - p[1])], 3.3), up([(k[0] + q[0] - p[0]), (k[1] + q[1] - p[1])], 3.3), 0.06, 1.05); s.bar("paint #e9e4d6", up(p, 3.2), up(q, 3.2), 0.1); s.bar("paint #c9562f", up(q, 3.05), up(lerp(q, along(0.5), 0.05), 3.05), 0.35, 0.04); } }
-    for (let k = 0; k <= 5; k++) { const a = lerp(A[0], A[1], k / 5), b = lerp(B[0], B[1], k / 5); for (const p of [a, b]) s.bar("paint #e9e4d6", up(p, -0.3), up(p, 6), 0.28); for (let i = 0; i < 6; i++) { const h = (t) => 6 + 1.6 * sin(PI * t); s.bar("paint #e9e4d6", up(lerp(a, b, i / 6), h(i / 6)), up(lerp(a, b, (i + 1) / 6), h((i + 1) / 6)), 0.16); } }
-    for (let i = 0; i < 8; i++) { const h = (t) => 6.15 + 1.6 * sin(PI * t), [t0, t1] = [i / 8, (i + 1) / 8], q = [up(lerp(A[0], B[0], t0), h(t0)), up(lerp(A[1], B[1], t0), h(t0)), up(lerp(A[1], B[1], t1), h(t1)), up(lerp(A[0], B[0], t1), h(t1))]; away(s, "metal #d5d9da", up(shade, -30), ...q); away(s, "metal #b4b9bb", up(shade, 60), ...q.map(([x, y, w]) => [x, y - 0.05, w])); }
-    // Trusses under the arch, as a photo shows them.
-    if (fine) for (let k = 0; k <= 5; k++) { const a = lerp(A[0], A[1], k / 5), e = lerp(B[0], B[1], k / 5), low = (t) => 5.4 + 1.6 * sin(PI * t), top = (t) => 6 + 1.6 * sin(PI * t); for (let i = 0; i < 12; i++) { const [t, v] = [i / 12, (i + 1) / 12]; s.bar("paint #e9e4d6", up(lerp(a, e, t), low(t)), up(lerp(a, e, v), low(v)), 0.09); s.bar("paint #e9e4d6", up(lerp(a, e, t), i % 2 ? top(t) : low(t)), up(lerp(a, e, v), i % 2 ? low(v) : top(v)), 0.06); } }
-    townHall(s, fine);
     return s;
   };
   return { s: draw(true), light: draw(false), at: midOf(TOWN.plaza.map(xy)) };
@@ -885,54 +591,7 @@ function front(from, to) {
   const [p, q] = [from, to].map(inTown), l = len(p, q), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], g = Math.max(ground(...p), ground(...q)), spot = (a, o) => [p[0] + u[0] * a + u[1] * o, p[1] + u[1] * a - u[0] * o];
   return { l, g, spot, at: (a, h, o = 0) => { const [x, y] = spot(a, o); return [x, g + h, -y]; } };
 }
-/** A flat plate from a counterclockwise outline of [a, h], with openings cut through it. */
-function plate(s, m, f, ring, holes, o, thick) {
-  const cuts = holes.map((r) => [...r].reverse()), all = [ring, ...cuts].flat(), P = (q, d) => f.at(q[0], q[1], d);
-  for (const [i, j, k] of ShapeUtils.triangulateShape(ring.map((p) => new Vector2(...p)), cuts.map((r) => r.map((p) => new Vector2(...p))))) { const t = [all[i], all[j], all[k]], up = area(t) > 0 ? t : [t[0], t[2], t[1]]; s.tri(m, ...up.map((q) => P(q, o))); s.tri(m, ...[up[0], up[2], up[1]].map((q) => P(q, o - thick))); }
-  for (const r of [ring, ...cuts]) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; s.quad(m, P(p, o), P(p, o - thick), P(q, o - thick), P(q, o)); });
-}
 const rect = (a, b, h, k) => [[a, h], [b, h], [b, k], [a, k]], arch = (c, w, h, k, n = 8) => [[c - w / 2, h], [c + w / 2, h], ...Array.from({ length: n + 1 }, (_, i) => [c + (w / 2) * cos((i * PI) / n), k - w / 2 + (w / 2) * sin((i * PI) / n)])];
-/** Aguaruto's parish church: a white front under a stepped bell wall, with its nave and the iron fence before it. */
-function parish() {
-  const WHITE = "paint #f0eee8", TRIM = "stone #dccdb2", IRON = "metal #24262a", draw = (fine) => {
-    const s = shape(), f = front([-430.3, 345.6], [-429.9, 335.6]), c = 6.8, half = [[3.1, 6.3], [2.6, 6.6], [2.3, 7.2], [2.25, 8.6], [2.1, 9.1], [1.75, 9.4], [1.65, 10], [1.65, 11.4], [1.5, 11.9], [1.1, 12.2], [1, 12.7], [1, 13.4], [0.8, 13.8], [0.4, 14.05]];
-    const arches = [[-1.45, 0.75, 6.9, 8.5], [0, 0.75, 6.9, 8.5], [1.45, 0.75, 6.9, 8.5], [-0.75, 0.75, 9.7, 11.4], [0.75, 0.75, 9.7, 11.4], [0, 0.8, 12.35, 13.6]].map(([a, w, h, k]) => [c + a, w, h, k]);
-    plate(s, WHITE, f, [[0, -0.4], [10, -0.4], [10, 6.3], ...half.map(([a, h]) => [c + a, h]), [c, 14.1], ...[...half].reverse().map(([a, h]) => [c - a, h]), [0, 6.3]], arches.map((q) => arch(...q)), 0, 0.9);
-    // Moldings: over each arch, along the cornice and around the door.
-    for (const [a, w, h, k] of arches) { const r = arch(a, w + 0.3, h, k + 0.15).slice(2); for (let i = 0; i + 1 < r.length; i++) s.bar(TRIM, f.at(...r[i], 0.04), f.at(...r[i + 1], 0.04), 0.13, 0.13); }
-    for (const [h, w] of [[5.3, 0.16], [6.3, 0.22]]) s.bar(TRIM, f.at(0, h, 0.05), f.at(10, h, 0.05), w, w);
-    const D = 6.5; plate(s, TRIM, f, rect(D - 1.35, D + 1.35, 0.1, 3.75), [rect(D - 0.95, D + 0.95, 0.1, 3.35)], 0.12, 0.2); plate(s, "paint #4b2c22", f, rect(D - 0.95, D + 0.95, 0.1, 3.35), [], 0.03, 0.05); s.bar("paint #2f1b15", f.at(D, 0.1, 0.04), f.at(D, 3.35, 0.04), 0.05, 0.05);
-    for (let k = 0; k < 2; k++) s.bar("stone #c9bda6", f.at(D - 1.9 + k * 0.2, 0.05 + k * 0.12, 0.65 - k * 0.3), f.at(D + 1.9 - k * 0.2, 0.05 + k * 0.12, 0.65 - k * 0.3), 0.5, 0.14);
-    // Three wrought-iron stars on the wall, which light up after dark as the cross does.
-    for (const a of [1.9, 4.45, 8.7]) { for (let k = 0; k < 4; k++) { const t = (k * PI) / 4; s.bar(IRON, f.at(a - 0.42 * cos(t), 4.1 - 0.42 * sin(t), 0.1), f.at(a + 0.42 * cos(t), 4.1 + 0.42 * sin(t), 0.1), 0.09, 0.06); } plate(s, "lamp #ffe2ad", f, arch(a, 0.3, 3.95, 4.25), [], 0.18, 0.08); }
-    s.bar("neon #4d86ff", f.at(c, 14.05, -0.45), f.at(c, 15.7, -0.45), 0.14); s.bar("neon #4d86ff", f.at(c - 0.55, 15.1, -0.45), f.at(c + 0.55, 15.1, -0.45), 0.14);
-    hut(s, [[-429.6, 335.7], [-401, 337], [-401, 345.5], [-429.6, 345.5]].map(inTown), 5.9, WHITE, "concrete #cfcabf"); hut(s, [[-407, 345.6], [-401, 345.6], [-401.5, 351], [-407.2, 350.8]].map(inTown), 4.3, WHITE, "concrete #cfcabf");
-    // The yard and its fence, 7 m out, open in front of the door.
-    pave(s, ccw([[-3, 0.2], [-3, 7], [13, 7], [13, 0.2]].map(([a, o]) => f.spot(a, o))), "stone #bfb09a", 0.05);
-    for (const [p, q] of [[[-3, 0.2], [-3, 7]], [[-3, 7], [5, 7]], [[8, 7], [13, 7]], [[13, 7], [13, 0.2]]]) {
-      const l = len(p, q), n = Math.round(l / 2.5), on = (t, h) => { const [x, y] = f.spot(...lerp(p, q, t)); return [x, ground(x, y) + h, -y]; };
-      s.bar("stone #cfc3ac", on(0, 0.2), on(1, 0.2), 0.25, 0.5); for (const h of [0.6, 1.85]) s.bar(IRON, on(0, h), on(1, h), 0.05); for (let k = 0; k <= n; k++) s.bar(IRON, on(k / n, 0), on(k / n, 2.15), 0.14);
-      if (fine) for (let k = 1; k < l / 0.2; k++) s.bar(IRON, on((k * 0.2) / l, 0.45), on((k * 0.2) / l, 2), 0.025);
-    }
-    return s;
-  };
-  return { s: draw(true), light: draw(false), at: inTown([-416, 341]) };
-}
-/** The town hall across from the square, white with two floors, and the family services office in cream beside it. */
-function townHall(s, fine) {
-  const WHITE = "paint #f1f0ea", CREAM = "paint #ebe2c8", f = front([-170.9, 54.2], [-152.3, 61.1]), hole = "glass #39434b", IRON = "metal #2b2d30";
-  const box = (m, a, b, h, k, o, d) => { const p = [f.spot(a, o - d), f.spot(b, o - d), f.spot(b, o), f.spot(a, o)], up = (y) => ccw(p).map(([x, w]) => [x, f.g + y, -w]); s.skin(m, [up(h), up(k)], { base: h > 0.3 }); };
-  hut(s, [[-152.3, 61.1], [-158.4, 77.8], [-168, 74.3], [-164.5, 64.7], [-173.5, 61.4], [-170.9, 54.2]].map(inTown), 6.8, WHITE, "concrete #cbc7bd");
-  // The gable over the middle, the cream part and the office that steps forward.
-  plate(s, WHITE, f, [[7.3, 6.7], [12.7, 6.7], [12.7, 7.1], [10.7, 8.3], [9.3, 8.3], [7.3, 7.1]], [], 0.08, 0.3);
-  box(CREAM, 12.4, 14.9, -0.3, 7, 0.12, 0.3); box(CREAM, 14.9, 19.8, -0.3, 7.5, 1.3, 1.4);
-  // The porch on the left, with a terrace above it.
-  for (const a of [0.8, 3.4, 6]) box(WHITE, a - 0.18, a + 0.18, -0.3, 3.7, 2.2, 0.36); box(WHITE, 0.5, 6.4, 3.7, 4.8, 2.35, 2.4); plate(s, "paint #8f8d86", f, rect(3, 5.6, 5, 6.3), [], 0.03, 0.05); plate(s, "paint #56524b", f, rect(2.4, 4, 0, 2.6), [], 0.03, 0.05);
-  const window = (a, b, h, k, o) => { plate(s, hole, f, rect(a, b, h, k), [], o + 0.03, 0.05); if (fine) for (let x = a + 0.12; x < b; x += 0.16) s.bar(IRON, f.at(x, h - 0.05, o + 0.1), f.at(x, k + 0.05, o + 0.1), 0.025); };
-  window(8.7, 10.3, 4.2, 5.7, 0); window(12.9, 13.6, 4, 5.8, 0.12); window(14, 14.7, 4, 5.8, 0.12); window(15.6, 17.8, 4.4, 6.9, 1.3); plate(s, "paint #4a3326", f, arch(16.6, 1.6, 0, 2.9), [], 1.33, 0.05); window(8.2, 9.2, 1, 2.3, 0);
-  box("metal #c9ccca", 7.6, 8.5, 5.2, 5.75, 0.55, 0.55); box(WHITE, 7.4, 12.4, -0.2, 2.6, 2.6, 0.25); box("stone #c3bbab", 7, 12.8, -0.2, 0.16, 5.5, 2.9);
-  for (const h of [0.45, 0.85]) s.bar("paint #f4f3ee", f.at(13.2, h, 4.4), f.at(19.8, h, 4.4), 0.06); for (let k = 0; k <= 6; k++) s.bar("paint #f4f3ee", f.at(13.2 + k * 1.1, -0.2, 4.4), f.at(13.2 + k * 1.1, 0.95, 4.4), 0.08);
-}
 /** Panteón Aguaruto: each tomb and small chapel where the open outlines have it. */
 function cemetery() {
   const WALLS = ["#efece4", "#e6e0d2", "#dfe6e6", "#ead9cf", "#d9d5cb", "#c9dbe0"], draw = () => {
@@ -1041,57 +700,9 @@ const riverside = (name) => () => {
 /** The footbridge over the Humaya, the sister of Puente Bimodal: the aerial photos show the same white masts, here in four pairs. */
 const HUMAYA = RIVER.bridges.humaya, DECK2 = Math.round((max(...HUMAYA.map((q) => ground(...xy(q)))) + 0.6) * 10) / 10;
 
-// ---------------------------------------------------------------- Las Quintas: the aqueduct and the chimney of the old sugar mill
-/** Medians from INEGI, and outlines of the fountain and of the prison's blocks from Overture Maps. */
+// ---------------------------------------------------------------- Las Quintas: its planted medians
+/** Medians from INEGI, and outlines of the prison's blocks from Overture Maps. */
 const DISTRICTS = JSON.parse(readFileSync(new URL("./culiacan-districts.json", import.meta.url), "utf8"));
-const CLAY = "brick #c0683d", CLAY2 = "brick #a8552f";
-/** The wall of arches down the middle of Bulevar Xicoténcatl, in front of the restaurant that took its name. */
-function aqueduct() {
-  const s = shape(), light = shape(), A = [4653.6, 1451], B = [4659.4, 1518], L = len(A, B), N = 24, w = L / N, T = 0.75, H = 3.1, e = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], gA = ground(...A), gB = ground(...B);
-  const f = { at: (a, h, o = 0) => [A[0] + e[0] * a + e[1] * o, gA + ((gB - gA) * a) / L + h, -(A[1] + e[1] * a - e[0] * o)] };
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    for (let i = 0; i < N; i++) {
-      const c = (i + 0.5) * w, r = 0.98, y0 = 0.62, n = fine ? 10 : 4, curve = Array.from({ length: n + 1 }, (_, k) => [c + r * cos((k * PI) / n), y0 + 0.86 * sin((k * PI) / n)]).reverse();
-      plate(t, CLAY, f, [[i * w, -0.6], [c - r, -0.6], ...curve, [c + r, -0.6], [(i + 1) * w, -0.6], [(i + 1) * w, H], [i * w, H]], [], T / 2, T);
-      if (fine) for (const o of [-1, 1]) for (let k = 0; k < 11; k++) { const q = ((k + 0.5) * PI) / 11, p = (m) => f.at(c + (r + m) * cos(q), y0 + (0.86 + m) * sin(q), o * (T / 2 + 0.012)); s.bar(CLAY2, p(0.03), p(0.3), 0.17, 0.05); }
-    }
-    for (const o of [-1, 1]) t.bar(CLAY, f.at(0, 2.42, o * (T / 2 + 0.04)), f.at(L, 2.42, o * (T / 2 + 0.04)), 0.12, 0.14);
-    if (fine) for (let a = 0.4; a < L; a += 0.95) for (const o of [-1, 1]) s.bar(CLAY, f.at(a, H + 0.06, o * 0.27), f.at(a + 0.3, H + 0.06, o * 0.27), 0.2, 0.2);
-  }
-  // River stones lie around the feet of the piers.
-  for (let k = 0; k < 190; k++) { const a = (k * 0.618 * 17) % L, o = (k % 2 ? 1 : -1) * (T / 2 + 0.15 + ((k * 0.381) % 1) * 0.9), r = 0.07 + ((k * 0.27) % 1) * 0.1, [x, y, z] = f.at(a, 0, o); s.skin(k % 3 ? "stone #9d978d" : "stone #b7a994", [[r, y - 0.02], [r * 0.95, y + r * 0.7], [r * 0.4, y + r * 1.2]].map(([q, h]) => round(q, h, 6, x, z))); }
-  return { s, light, at: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2] };
-}
-/** The brick fountain with four arches at the tip of the wide median. */
-function archFountain() {
-  const s = shape(), light = shape(), q = DISTRICTS.fountain.map(xy), l = len(q[0], q[1]), u = [(q[1][0] - q[0][0]) / l, (q[1][1] - q[0][1]) / l], g = max(...q.map((p) => ground(...p))), W = 16, a0 = (l - W) / 2, BR = "brick #9b7a69";
-  const f = { at: (a, h, o = 0) => [q[0][0] + u[0] * (a + a0) + u[1] * o, g + h, -(q[0][1] + u[1] * (a + a0) - u[0] * o)] };
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    const holes = [0, 1, 2, 3].map((i) => { const c = 2.2 + i * 3.85, n = fine ? 12 : 6; return [[c - 1.6, 1.25], [c + 1.6, 1.25], ...Array.from({ length: n - 1 }, (_, k) => { const x = 1 - (2 * (k + 1)) / n; return [c + x * 1.6, 1.25 + 2.45 * (1 - Math.abs(x) ** 1.9)]; })]; });
-    plate(t, BR, f, [[0, -0.5], [W, -0.5], [W - 0.45, 4.9], [0.45, 4.9]], holes, -0.9, 0.9);
-    if (fine) for (const [i, h] of holes.entries()) for (let k = 0; k < 13; k++) { const c = 2.2 + i * 3.85, x = -1 + (2 * k) / 12, y = 1.25 + 2.45 * (1 - Math.abs(x) ** 1.9), d = [x * 1.1, 0.75], m = hypot(...d); s.bar("brick #a98a78", f.at(c + x * 1.62, y + 0.04, -0.89), f.at(c + x * 1.62 + (d[0] / m) * 0.5, y + 0.04 + (d[1] / m) * 0.5, -0.89), 0.2, 0.05); }
-    t.bar("paint #4fa3ad", f.at(0.45, 4.93, -1.35), f.at(W - 0.45, 4.93, -1.35), 0.95, 0.08);
-    // The basin stands out toward the crossing, on short feet.
-    t.bar("paint #ece9e2", f.at(-0.3, 0.72, 0.9), f.at(W + 0.3, 0.72, 0.9), 3.6, 0.26); for (const o of [-0.85, 2.65]) t.bar("paint #ece9e2", f.at(-0.3, 1, o), f.at(W + 0.3, 1, o), 0.16, 0.5); for (const a of [-0.25, W + 0.25]) t.bar("paint #ece9e2", f.at(a, 1, -0.85), f.at(a, 1, 2.65), 0.16, 0.5);
-    t.bar("paint #58a9b8", f.at(-0.2, 1.1, 0.9), f.at(W + 0.2, 1.1, 0.9), 3.4, 0.05); for (const a of [1.5, 6, 10, 14.5]) t.bar("concrete #a39c90", f.at(a, -0.3, 1.2), f.at(a, 0.62, 1.2), 0.8, 2.2);
-  }
-  return { s, light, at: [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2] };
-}
-/** El Pitón, the mill's brick chimney, on its small round island. */
-function chimney() {
-  const [x, y] = [4675.6, 1216.1], s = shape(), light = shape(), R = 7.6, g = max(...Array.from({ length: 12 }, (_, i) => ground(x + R * cos((i * PI) / 6), y + R * sin((i * PI) / 6)))), BR = "brick #a2614a", up = (r, h, n) => round(r, g + h, n, x, -y);
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    const n = fine ? 32 : 12;
-    t.skin("concrete #a9a094", [up(R, -0.6, n), up(R, 0.18, n)]); t.skin("paint #d9a62e", [up(R + 0.14, -0.6, n), up(R + 0.14, 0.2, n), up(R - 0.1, 0.2, n)], { cap: false });
-    t.skin("dull #a5917a", [up(5.6, 0.18, n), up(2.6, 0.95, n)]);
-    t.skin(BR, [up(1.98, 0.3, 8), up(1.88, 7.6, 8), up(2, 7.75, 8), up(2, 8, 8), up(1.5, 8.15, 8)]);
-    t.skin(BR, [up(1.42, 8, n), up(0.94, 17.4, n)], { cap: false }); t.skin("brick #8d523f", [up(0.98, 17.35, n), up(1.02, 17.6, n), up(0.95, 17.75, n), up(1.16, 18.3, n), up(1.2, 18.75, n), up(1.05, 19, n)]); t.skin("dull #2b2625", [up(0.72, 19, n), up(0.72, 19.03, n)]);
-    if (!fine) continue;
-    for (const k of [0, 1, 2, 3]) { const w = (k * PI) / 2 + 0.6, P = (r, h) => [x + r * cos(w), g + h, -(y + r * sin(w))]; s.bar("brick #b06f58", P(2.1, 0.98), P(7.3, 0.24), 1.3, 0.16); }
-    for (let k = 0; k < 10; k++) { const w = (k / 10) * 2 * PI + 0.25, r = 4.7, c = [x + r * cos(w), y + r * sin(w)]; if (k % 5 !== 2) s.skin("plain #4c7a3c", [[0.35, 0.2], [0.62, 0.55], [0.55, 0.95], [0.2, 1.15]].map(([q, h]) => round(q, g + h, 8, c[0], -c[1]))); }
-  }
-  return { s, light, at: [x, y] };
-}
 /** The planted medians of Bulevar Xicoténcatl, in two models because one may reach 500 m. */
 const xicotencatl = (north) => () => {
   const mine = DISTRICTS.medians.map((m) => m.map(xy)).filter((r) => { const [x, y] = midOf(r); return x > 4430 && x < 4720 && y > 740 && y < 2230 && y > 1470 === north; }).map((r) => r.filter((p, i, a) => len(p, a[(i + 1) % a.length]) > 0.6)).filter((r) => r.length > 2);
@@ -1112,7 +723,7 @@ function prison() {
   return { s, light, at: midOf([min, max].map((f) => [0, 1].map((k) => f(...r.map((p) => p[k]))))) };
 }
 
-// ---------------------------------------------------------------- car parks, Costco, underpasses and road bridges
+// ---------------------------------------------------------------- car parks, underpasses and road bridges
 const ZONES = JSON.parse(readFileSync(new URL("./culiacan-zones.json", import.meta.url), "utf8"));
 const holds = ([x, y], r) => { let is = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [c, d] = r[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) is = !is; } return is; };
 const besideLine = (p, line) => { let best = { far: Infinity }; for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], l = len(a, b) || 1, t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l / l)), far = len(p, lerp(a, b, t)); if (far < best.far) best = { far, i, t }; } return best; };
@@ -1177,46 +788,9 @@ function fanPalm(s, light, p, high) {
   for (let k = 0; k < 18; k++) { const w = (k / 18) * 2 * PI + (k % 2) * 0.1, r = k % 3 === 0 ? 1.1 : 1.9, up = k % 3 === 0 ? 1.4 : k % 3 === 1 ? 0.5 : -0.4, m = [c[0] + cos(w) * r * 0.55, c[1] + up * 0.8 + 0.25, c[2] + sin(w) * r * 0.55], e = [c[0] + cos(w) * r, c[1] + up - 0.45, c[2] + sin(w) * r], n = [-sin(w) * 0.42, 0, cos(w) * 0.42]; for (const f of [1, -1]) { const a = m.map((v, i) => v + n[i] * f), b = m.map((v, i) => v - n[i] * f); s.tri("dull #5f8146", c, a, b); s.tri("dull #56773f", a, e, b); } }
   light.skin("dull #5f8146", [round(1.2, c[1] - 0.5, 6, c[0], c[2]), round(1.5, c[1] + 0.4, 6, c[0], c[2]), round(0.5, c[1] + 1.4, 6, c[0], c[2])], { base: true });
 }
-/** Ley's car park, with the flat shades over the bays along its long side. */
-function leyPark() {
-  const o = carPark(ZONES.ley), u = [0.524, 0.852], n = [0.852, -0.524];
-  for (const [k, row] of [[0, 0], [31, 0], [0, 1], [31, 1]].map(([k, r]) => [[2113 + u[0] * k + n[0] * (13 + r * 13), 1663 + u[1] * k + n[1] * (13 + r * 13)], r])) { void row; if (!holds(k, openRing(ZONES.ley.lot.map(xy)))) continue; const g = ground(...k), P = (a, b, h) => [k[0] + u[0] * a + n[0] * b, g + h, -(k[1] + u[1] * a + n[1] * b)]; for (const t of [o.s, o.light]) t.skin("metal #b9bcba", [2.7, 2.85].map((h) => [P(0, -2.6, h), P(0, 2.6, h), P(27, 2.6, h), P(27, -2.6, h)].reverse()), { base: true }); for (let a = 1; a < 27; a += 6.2) o.s.bar("metal #8d9294", P(a, 0, 0), P(a, 0, 2.7), 0.16); for (let a = 0.6; a < 27; a += 1.1) o.s.bar("metal #9da2a2", P(a, -2.6, 2.9), P(a, 2.6, 2.9), 0.1); }
-  return o;
-}
 const DECKED = [[2243, 1772], [2233, 1722], [2286, 1655], [2309, 1684], [2306, 1712], [2258, 1772]];
 /** A flat cover over any outline. */
 const lid = (t, m, ring, y) => { for (const f of ShapeUtils.triangulateShape(ring.map((p) => new Vector2(...p)), [])) { const q = f.map((i) => ring[i]), r = area(q) > 0 ? q : [...q].reverse(); t.tri(m, ...r.map(([a, b]) => [a, y, -b])); } };
-/** Costco: a plain warehouse of ribbed panels on a base of blocks, with the entrance porch where the map has it. */
-function costco() {
-  const s = shape(), light = shape(), { building, porch } = ZONES.costco, r = ccw(openRing(building.map(xy))), q = ccw(openRing(porch.map(xy))), g = max(...r.map((p) => ground(...p))), H = g + 11, low = g + 3.2, BASE = "stone #a89f90", PANEL = "metal #d9d5ca", RIB = "metal #c6c1b4", CAP = "metal #7f8486";
-  const at = (ring, h) => ring.map(([x, y]) => [x, h, -y]);
-  for (const t of [s, light]) { t.skin(BASE, [at(r, g - 1), at(r, low)], { cap: false }); t.skin(PANEL, [at(r, low), at(r, H)], { cap: false }); lid(t, "concrete #d5d2c9", r, H - 0.7); t.skin("concrete #dcd9d1", [at(q, g + 4.4), at(q, g + 5.4)], { cap: false }); lid(t, "concrete #dcd9d1", q, g + 5.4); }
-  r.forEach((p, i) => {
-    const b = r[(i + 1) % r.length], l = len(p, b); if (l < 1) return; const u = [(b[0] - p[0]) / l, (b[1] - p[1]) / l], P = (k, o, h) => [p[0] + u[0] * k + u[1] * o, h, -(p[1] + u[1] * k - u[0] * o)];
-    s.bar(CAP, P(0, 0, H), P(l, 0, H), 0.45, 0.3); s.bar(CAP, P(0, 0.05, low), P(l, 0.05, low), 0.25, 0.18); s.quad(PANEL, P(l, -0.2, H - 0.7), P(0, -0.2, H - 0.7), P(0, -0.2, H), P(l, -0.2, H));
-    const n = Math.floor(l / 1.5); for (let k = 0; k < n; k++) s.bar(RIB, P(((k + 0.5) * l) / n, 0.04, low), P(((k + 0.5) * l) / n, 0.04, H - 0.15), 0.18);
-    // Doors for staff, set apart, are the only openings in the long walls.
-    if (l > 60) for (const k of [0.25, 0.7]) s.quad("metal #6d7275", P(l * k, 0.1, g - 0.2), P(l * k + 1.2, 0.1, g - 0.2), P(l * k + 1.2, 0.1, g + 2.2), P(l * k, 0.1, g + 2.2));
-  });
-  // Square posts carry the porch, and glass doors stand behind it.
-  q.forEach((p, i) => { const b = q[(i + 1) % q.length], l = len(p, b), n = max(1, Math.round(l / 7)); for (let k = 0; k < n; k++) { const c = lerp(lerp(p, b, k / n), midOf(q), 0.06); if (besideLine(c, [...r, r[0]]).far > 1.2) s.bar("stone #a89f90", up3(c), [c[0], g + 4.4, -c[1]], 0.7); }
-    for (let k = 0; k < 3; k++) { const a = lerp(p, b, k / 3), c = lerp(p, b, (k + 1) / 3); if ([a, c].every((v) => besideLine(v, [...r, r[0]]).far < 1.5) && l > 8) s.bar("glass #46565c", [a[0], g + 1.7, -a[1]], [c[0], g + 1.7, -c[1]], 0.7, 3.4); } });
-  // Skylights and air machines in rows on the roof.
-  const [a, b] = r.map((p, i) => [p, r[(i + 1) % r.length]]).reduce((m, e) => (len(...e) > len(...m) ? e : m)), L = len(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], P = (k, v, h) => [a[0] + u[0] * k - u[1] * v, H - 0.7 + h, -(a[1] + u[1] * k + u[0] * v)];
-  for (let k = 9; k < L - 6; k += 13) for (let v = 9; v < 110; v += 12) { const [x, , z] = P(k, v, 0), c = [x, -z]; if (!holds(c, r) || besideLine(c, [...r, r[0]]).far < 5) continue; block(s, "glass #b9c6c8", P, k - 0.7, v - 1.4, k + 0.7, v + 1.4, 0, 0.35); if ((Math.round(k) + Math.round(v)) % 5 === 0) block(s, "metal #b4b8b9", P, k + 3, v - 1.5, k + 6, v + 1, 0, 1.6); }
-  return { s, light, at: midOf([min, max].map((f) => [0, 1].map((k) => f(...r.map((p) => p[k]))))) };
-}
-/** The fuel station: a flat roof on posts over the lanes that the map has. */
-function pumps() {
-  const s = shape(), light = shape(), r = ccw(openRing(ZONES.costco.pumps.map(xy))), c = midOf(r), [a, b, , d] = r, l = len(a, b), w = len(a, d), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], v = [(d[0] - a[0]) / w, (d[1] - a[1]) / w], g = ground(...c), P = (i, j, h) => [a[0] + u[0] * i * l + v[0] * j * w, g + h, -(a[1] + u[1] * i * l + v[1] * j * w)], ring = (h, m = 0) => [[m, m], [1 - m, m], [1 - m, 1 - m], [m, 1 - m]].map(([i, j]) => P(i, j, h));
-  for (const t of [s, light]) t.skin("paint #ecebe6", [ring(4.9), ring(5.9)], { base: true });
-  s.skin("metal #8b9093", [ring(5.9, 0.02), ring(5.98, 0.02)]);
-  // The lanes run along the longer way through, so islands stand between them.
-  const lanes = ZONES.costco.ways.filter((q) => !q.aisle).map((q) => q.line.map(xy)).filter((q) => q.some((p, i) => i && holds(lerp(q[i - 1], p, 0.5), r))), run = lanes.length ? besideLine(c, lanes[0]) : null, dir = run ? [lanes[0][run.i][0] - lanes[0][run.i - 1][0], lanes[0][run.i][1] - lanes[0][run.i - 1][1]] : v, long = Math.abs(dir[0] * u[0] + dir[1] * u[1]) > Math.abs(dir[0] * v[0] + dir[1] * v[1]);
-  const Q = (k, t, h) => (long ? P(t, k, h) : P(k, t, h)), n = 4, wide = long ? w : l, deep = long ? l : w;
-  for (let k = 0; k < n; k++) for (const t of [0.27, 0.73]) { const x = (k + 0.5) / n; for (const m of [s, light]) m.bar("paint #e2e1dc", Q(x, t, 0), Q(x, t, 4.9), 0.45); s.bar("concrete #c9c5bb", Q(x, t - 2.6 / deep, 0.08), Q(x, t + 2.6 / deep, 0.08), 1.1, 0.18); for (const e of [-1.7, 1.7]) { s.bar("paint #d7d8d6", Q(x, t + e / deep, 0.1), Q(x, t + e / deep, 1.75), 0.62); s.bar("glass #30383c", Q(x, t + e / deep, 1.2), Q(x, t + e / deep, 1.55), 0.66); } s.bar("lamp #fff6e0", Q(x + 0.5 / n - 0.02, t, 4.88), Q(x + 0.5 / n + 0.02, t, 4.88), 0.9, 0.05); }
-  return { s, light, at: c, wide };
-}
 /** Spots along a line with sides that meet at the bends. */
 function stations(points) { return points.map((p, i) => { const a = points[max(0, i - 1)], b = points[min(points.length - 1, i + 1)], one = (q, r) => { const l = len(q, r) || 1; return [-(r[1] - q[1]) / l, (r[0] - q[0]) / l]; }, m = i ? one(a, p) : one(p, b), n = i < points.length - 1 ? one(p, b) : m, t = [m[0] + n[0], m[1] + n[1]], k = 2 / (t[0] ** 2 + t[1] ** 2); return { p, n: [t[0] * k, t[1] * k] }; }); }
 const DEEP = 7.2, HEAD = 5.2, EASE = [0, 0.16, 0.38, 0.62, 0.84, 1];
@@ -1493,59 +1067,8 @@ function cityHallGarden() {
   const pole = flat(-47.4, 25); for (const t of both) t.bar("metal #d9dbdb", up3(pole), up3(pole, 21), 0.2);
   return { s, light, at: flat(-10, 8) };
 }
-
-// ---------------------------------------------------------------- Supermarkets
-/** Every Walmart, Soriana and Ley: outlines, car parks and aisles from OpenStreetMap or Overture Maps, heights from the satellites, and the side with the car park as the front. */
-const STORES = JSON.parse(readFileSync(new URL("./culiacan-stores.json", import.meta.url), "utf8"));
-const CHAIN = {
-  walmart: { wall: "paint #cfb08a", low: "paint #a98c6b", band: "paint #56799a", porch: "paint #d8bd99", rim: "paint #e4d3b8", shade: ["paint #b8473d", "paint #35598c"] },
-  sams: { wall: "paint #d9dad6", low: "paint #a9adad", band: "paint #2f5f93", porch: "paint #e9e9e4", rim: "paint #6f9a4c", shade: ["metal #c3c7c7", "metal #c3c7c7"] },
-  soriana: { wall: "paint #e2d6bd", low: "paint #b3a184", band: "paint #b7b8b6", porch: "paint #ece6d8", rim: "paint #bf4a3d", shade: ["metal #c9cac5", "metal #c9cac5"] },
-  homedepot: { wall: "paint #d9cfbd", low: "paint #a99f8f", band: "paint #d9712a", porch: "paint #d9712a", rim: "paint #e9e2d4", shade: ["metal #c3c5c1", "metal #c3c5c1"] },
-  cinepolis: { wall: "paint #dcdad4", low: "paint #aeb0b0", band: "paint #27457e", porch: "paint #d5d3cc", rim: "paint #f0efea", shade: ["metal #c3c5c1", "metal #c3c5c1"] },
-  ley: { wall: "paint #ebe8df", low: "paint #bcb3a4", band: "paint #c0392f", porch: "paint #c0392f", rim: "paint #f3f1ea", shade: ["metal #c3c5c1", "metal #c3c5c1"] },
-};
-const meters = (ring) => ccw(ring.map(xy));
 /** A ring's straight sides: length, direction, the way outward, and places on it as (along, outward, height). */
 const sidesOf = (r) => r.map((a, i) => { const b = r[(i + 1) % r.length], l = len(a, b), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]]; return { a, b, l, u, n, flat: (t, o) => [a[0] + u[0] * t + n[0] * o, a[1] + u[1] * t + n[1] * o], P: (t, o, h) => [a[0] + u[0] * t + n[0] * o, h, -(a[1] + u[1] * t + n[1] * o)] }; });
-/** A roof shaped like a tent over a box: its ridge runs outward from the wall. */
-function gable(t, m, P, t0, t1, o0, o1, h, up) { const c = (t0 + t1) / 2, from = P(c, (o0 + o1) / 2, h - 3), q = [P(t0, o0, h), P(t0, o1, h), P(t1, o1, h), P(t1, o0, h)], r = [P(c, o0, h + up), P(c, o1, h + up)]; away(t, m, from, q[0], q[1], r[1], r[0]); away(t, m, from, q[3], q[2], r[1], r[0]); away(t, m, from, q[1], q[2], r[1], r[1]); away(t, m, from, q[0], q[3], r[0], r[0]); }
-function store(e) {
-  const s = shape(), light = shape(), both = [s, light], C = CHAIN[e.brand], r = meters(e.ring), all = r.map((p) => ground(...p)), low = min(...all) - 0.6, mean = all.reduce((a, b) => a + b, 0) / all.length, sides = sidesOf(r), at = xy(e.at), f = e.front;
-  const fronts = sides.filter((q) => q.l > 8 && q.n[0] * f[0] + q.n[1] * f[1] > 0.85), across = (q) => (at[0] - q.a[0]) * q.u[0] + (at[1] - q.a[1]) * q.u[1], main = [...(fronts.length ? fronts : sides)].sort((a, b) => (e.mall ? Math.abs(across(a) - a.l / 2) - a.l / 2 - Math.abs(across(b) - b.l / 2) + b.l / 2 : b.l - a.l))[0];
-  const G = max(ground(...main.a), ground(...main.b), ground(...lerp(main.a, main.b, 0.5))), H = max(mean + (e.top ?? 8.5), G + 5.2, max(...all) + 3), K = min(1.2, max(0.72, (H - G) / 9.5)), ring = (h) => r.map((p) => [p[0], h, -p[1]]);
-  for (const t of both) { t.skin(C.wall, [ring(low), ring(H + 0.5)], { cap: false }); lid(t, "concrete #cfccc4", r, H); for (const q of sides) if (q.l > 1.5) t.bar(C.rim, q.P(0, 0, H + 0.4), q.P(q.l, 0, H + 0.4), 0.4, 0.8); }
-  for (const q of sides) {
-    if (q.l < 3) continue; const g = max(ground(...q.a), ground(...q.b)), front = fronts.includes(q);
-    s.quad(C.low, ...((w) => w)([q.P(0, 0.06, low), q.P(q.l, 0.06, low), q.P(q.l, 0.06, g + 1.1), q.P(0, 0.06, g + 1.1)]));
-    for (let k = 1; k < q.l / 7; k++) if (H - g > 2) s.bar(C.low, q.P((k * q.l) / Math.ceil(q.l / 7), 0.04, g + 1), q.P((k * q.l) / Math.ceil(q.l / 7), 0.04, H), 0.14, 0.12);
-    if (front && q !== main && q.l > 14) { // Shops beside the store: glass under a canopy, with plain panels above.
-      for (const t of both) { block(t, "glass #46525a", q.P, 1, 0.05, q.l - 1, 0.14, g, g + 3.1); block(t, C.porch === C.band ? "paint #d9d4c8" : C.porch, q.P, 0.4, 0, q.l - 0.4, 2.4, g + 3.4, g + 3.9); }
-      const n = Math.floor(q.l / 11), hues = ["paint #8f9fae", "paint #b88f6c", "paint #d8d3c6", "paint #7f8c7a", "paint #c7a35a"]; for (let k = 0; k < n; k++) block(s, hues[(k * 3 + e.key.length) % 5], q.P, (k + 0.12) * (q.l / n), 0.05, (k + 0.88) * (q.l / n), 0.3, g + 4.2, min(H - 0.3, g + 6)); for (let k = 0; k <= n; k++) s.bar(C.low, q.P(min(q.l - 0.5, max(0.5, (k * q.l) / n)), 2.1, g - 0.3), q.P(min(q.l - 0.5, max(0.5, (k * q.l) / n)), 2.1, g + 3.4), 0.3);
-    }
-    if (q.n[0] * f[0] + q.n[1] * f[1] < -0.85 && q.l > 24) for (let k = 0; k < 3; k++) { block(s, "metal #8b9092", q.P, q.l * 0.3 + k * 5.4, 0.05, q.l * 0.3 + k * 5.4 + 3.4, 0.2, g + 0.9, g + 4.3); block(s, "paint #3a3d3f", q.P, q.l * 0.3 + k * 5.4 - 0.3, 0.05, q.l * 0.3 + k * 5.4 + 3.7, 0.7, g + 0.2, g + 0.9); }
-  }
-  // The front: a deep porch with doors behind it, the chain's color above, and a tall porch over each way in. A mall gives the store part of its side.
-  const mid = e.mall ? min(main.l - 20, max(20, across(main))) : main.l / 2, span = e.mall ? min(76, main.l - 4) : min(main.l - 2, 120), t0 = max(1, mid - span / 2), t1 = min(main.l - 1, t0 + span), P = (t, o, h) => main.P(t, o, G + h * K), w = t1 - t0, top = (H - G) / K;
-  for (const t of both) {
-    block(t, "glass #30383d", P, t0 + 0.6, 0.06, t1 - 0.6, 0.16, 0, 3.9); block(t, "paint #dcd7cc", P, t0, 0, t1, 3.6, 4, 4.5); block(t, C.rim, P, t0 - 0.05, 3.5, t1 + 0.05, 3.75, 3.9, 4.7);
-    const a = t0 + w * (e.brand === "soriana" ? 0.3 : 0.16), b = t1 - w * (e.brand === "soriana" ? 0.3 : 0.16); if (e.brand === "ley") { block(t, C.band, P, t0, 0, t1, 0.35, top - 1.9, top + 0.9); block(t, "paint #f3f1ea", P, a + w * 0.12, 0, b - w * 0.12, 0.8, 4.6, top + 1.7); block(t, C.band, P, a + w * 0.12 - 0.3, 0, b - w * 0.12 + 0.3, 1, top + 1.5, top + 2); } else block(t, C.band, P, a, 0, b, 0.9, 4.7, top + (e.brand === "soriana" ? 2.6 : 1.5));
-    if (e.brand === "sams") block(t, C.rim, P, a, 0, b, 1, 4.7, 5.3);
-    const wide = min(12, max(6, w * 0.13)), ways = w < 40 ? [mid] : e.brand === "soriana" ? [t0 + w * 0.2, t0 + w * 0.8] : [t0 + w * 0.12, t0 + w * 0.88];
-    for (const c of ways) { const h = min(top + 0.4, 7.6), x0 = max(t0, c - wide / 2), x1 = min(t1, c + wide / 2); for (const [q0, q1] of [[x0, x0 + 1.3], [x1 - 1.3, x1]]) block(t, C.porch, P, q0, 0, q1, 5.4, -0.4 / K, h); block(t, C.porch, P, x0, 0, x1, 5.4, 4.4, h); if (e.brand === "walmart" || e.brand === "soriana") gable(t, e.brand === "soriana" ? "metal #cfd2d1" : C.wall, P, x0 - 0.4, x1 + 0.4, 0, 5.8, h, 2.1); }
-  }
-  for (let t = t0 + 3; t < t1; t += 6.8) s.bar(C.low, P(t, 3.2, -0.3), P(t, 3.2, 4), 0.42); for (let t = t0 + 2; t < t1 - 1; t += 2.4) s.bar("metal #9aa2a5", P(t, 0.2, 0), P(t, 0.2, 3.9), 0.08); s.bar("metal #9aa2a5", P(t0 + 0.6, 0.2, 2.6), P(t1 - 0.6, 0.2, 2.6), 0.08);
-  for (let t = t0 + w * 0.3; t < t0 + w * 0.7; t += 0.95) s.bar("metal #8f979a", P(t, 2.2, 0.55), P(t + 0.4, 2.2, 0.55), 0.5, 0.7); // Rows of trolleys.
-  // The roof: skylights in rows, and machines.
-  { const U = main.u, N = [-main.n[0], -main.n[1]], inner = (p) => [[4, 0], [-4, 0], [0, 4], [0, -4]].every(([x, y]) => holds([p[0] + x, p[1] + y], r)); let n = 0; const big = Math.sqrt(area(r)) / 7, gap = max(9, big); for (let v = 8; v < 260; v += gap) for (let t = -120; t < main.l + 120; t += gap) { const p = [main.a[0] + U[0] * t + N[0] * v, main.a[1] + U[1] * t + N[1] * v]; if (!inner(p)) continue; n++; const Q = (a, b, h) => [p[0] + U[0] * a + N[0] * b, H + h, -(p[1] + U[1] * a + N[1] * b)]; if (n % 3) block(s, "paint #eef2f2", Q, -1.6, -0.7, 1.6, 0.7, 0.02, 0.35); else { block(s, "metal #a9aeb0", Q, -1.5, -1.1, 1.5, 1.1, 0.02, 1.5); block(s, "metal #5c6163", Q, -0.6, -0.6, 0.6, 0.6, 1.5, 1.62); } } }
-  return { s, light, at: midOf(r) };
-}
-/** A store's car park with the flat shades the satellites show over its bays. */
-function storeLot(e, l) {
-  const lot = openRing(l.ring), m = meters(lot), C = CHAIN[e.brand], ways = l.ways.length ? l.ways : aisles(m).map((q) => q.map(back)), o = carPark({ lot, ways: ways.map((line) => ({ aisle: true, line })), building: e.ring }, { cars: 0.45, trees: 12, solid: l.solid });
-  l.shades.forEach((ring, k) => { const q = meters(ring), g = max(...q.map((p) => ground(...p))), long = sidesOf(q).sort((a, b) => b.l - a.l)[0], at = (h) => q.map((p) => [p[0], g + h, -p[1]]); for (const t of [o.s, o.light]) t.skin(C.shade[k % 2], [at(3), at(3.14)], { base: true }); const deep = area(q) / long.l; for (let t = 1; t < long.l; t += 7.5) for (const v of [-0.6, -deep + 0.6]) { const p = long.flat(t, v); if (holds(p, q)) o.s.bar("metal #8d9294", up3(p), [p[0], g + 3, -p[1]], 0.16); } });
-  return { ...o, at: midOf(m) };
-}
 
 // ---------------------------------------------------------------- Hotel San Luis, Galerías San Miguel and the front of the Tecnológico
 const HOTEL = "paint #d9a565", HOTEL2 = "paint #cf9658", SMOKED = "glass #3b3230", FRAMES = "metal #8a6038";
@@ -1578,27 +1101,6 @@ function hillHotel() {
   for (const [x, y] of [[3145, -966.4], [3154.6, -966.2]]) { for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]]) s.bar("dull #3d2f29", [x + a, D + 0.5, -(y + b)], [x + a, D + 2.8, -(y + b)], 0.1); const c = [x, D + 3.9, -y], e = [[-1.8, -1.8], [1.8, -1.8], [1.8, 1.8], [-1.8, 1.8]].map(([a, b]) => [x + a, D + 2.7, -(y + b)]); for (let i = 0; i < 4; i++) away(s, "dull #55392f", [x, D + 1, -y], e[i], e[(i + 1) % 4], c, c); }
   for (const [x, y] of [[3164, -980], [3172, -977.5], [3181, -975.5], [3149, -990], [3153, -985]]) s.box("metal #b5babb", x, -y, 2, 1.6, top + (x < 3157 ? 0.5 : 0), top + 1.8);
   return { s, light, at: [3160, -958] };
-}
-/** The hill below La Lomita: the stone wall around the terrace with its row of warm lamps, a parapet, steps with landings at the street, lamp posts beside the stairs, white tents, and the fence along the avenue. */
-function lomitaHill() {
-  const s = shape(), light = shape(), both = [s, light], STONE = ["stone #8d7a69", "stone #7e6c5d", "stone #998675"], IRON = "metal #2e3033", CAP = "stone #cfc4b2";
-  const rim = [[3131, -1010], [3096.2, -1014.2], [3092, -1032.7], [3089.4, -1079.6], [3118, -1078.6]], out = (i, a, b) => { const l = len(a, b); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
-  for (let i = 0; i + 1 < rim.length; i++) {
-    const [a, b] = [rim[i], rim[i + 1]], l = len(a, b), m = out(i, a, b), side = holds([(a[0] + b[0]) / 2 + m[0], (a[1] + b[1]) / 2 + m[1]], rim) ? -1 : 1, n = Math.max(1, Math.round(l / 3)), o = (p, d) => [p[0] + m[0] * d * side, p[1] + m[1] * d * side];
-    for (let k = 0; k < n; k++) {
-      const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n), [hp, hq] = [p, q].map((v) => ground(...v) + 0.12), [P0, Q0, P1, Q1] = [o(p, 3), o(q, 3), o(p, 3.5), o(q, 3.5)], [lp, lq] = [P1, Q1].map((v) => ground(...v) - 0.6), mid = [(p[0] + q[0]) / 2, 60, -(p[1] + q[1]) / 2], X = (v, h) => [v[0], h, -v[1]];
-      for (const t of both) { away(t, STONE[(k * 7 + i) % 3], mid, X(P1, lp), X(Q1, lq), X(Q1, hq + 0.7), X(P1, hp + 0.7)); const top = [X(p, hp), X(q, hq), X(Q0, hq), X(P0, hp)], c = cross(sub(top[1], top[0]), sub(top[2], top[0])); t.quad("stone #b5aca3", ...(c[1] > 0 ? top : top.reverse())); t.bar(CAP, X(o(p, 3.25), hp + 0.75), X(o(q, 3.25), hq + 0.75), 0.6, 0.25); }
-      s.bar("lamp #ffd48a", X(o(lerp(p, q, 0.5), 3.56), (hp + hq) / 2 + 0.35), X(o(lerp(p, q, 0.62), 3.56), (hp + hq) / 2 + 0.35), 0.12, 0.3);
-    }
-  }
-  // The landing at the foot of the stairs: wide steps up from the pavement, two walls and an iron gate.
-  { const a = [3126.2, -922.3], d = [-0.077, 0.997], u = [0.997, 0.077], g = ground(...a), X = (p, q, h) => [a[0] + u[0] * p + d[0] * q, h, -(a[1] + u[1] * p + d[1] * q)], f = ground(a[0], a[1] + 11); for (const t of both) { for (let k = 0; k < 8; k++) block(t, k % 2 ? "stone #c6bdae" : "stone #d6cebf", X, -9 + k * 0.35, 1, 9 - k * 0.35, 10.5 - k * 1.1, min(f, g) - 1.5, f + ((g - f) * (k + 1)) / 8); for (const e of [-1, 1]) block(t, "stone #d9cfbd", X, e * 9.4 - 0.4, 0, e * 9.4 + 0.4, 10, min(f, g) - 1.5, g + 0.9); } for (let p = -8.8; p <= 8.8; p += 0.45) s.bar(IRON, X(p, 0.6, g), X(p, 0.6, g + 2.3), 0.05); for (const h of [0.3, 2.2]) s.bar(IRON, X(-9, 0.6, g + h), X(9, 0.6, g + h), 0.07); }
-  const way = [[3126.2, -922.3], [3130.5, -977.8], [3132.2, -1011.2]]; for (let i = 0; i < 2; i++) { const [a, b] = [way[i], way[i + 1]], l = len(a, b), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; for (let t = 6; t < l; t += 13) for (const e of [-1, 1]) { const p = [lerp(a, b, t / l)[0] + n[0] * e * 4.6, lerp(a, b, t / l)[1] + n[1] * e * 4.6]; s.bar(IRON, up3(p, -0.2), up3(p, 4), 0.1); s.skin("lamp #fff0d0", [[0.12, 3.95], [0.24, 4.1], [0.2, 4.55], [0.05, 4.7]].map(([r, h]) => round(r, ground(...p) + h, 6, p[0], -p[1])), { base: true }); s.bar("lamp #ffd48a", up3([p[0] - n[0] * e * 1.55, p[1] - n[1] * e * 1.55], 0.5), up3([p[0] - n[0] * e * 1.52, p[1] - n[1] * e * 1.52], 0.52), 0.18, 0.12); } }
-  // The iron fence on its low wall, along the avenue's bend.
-  const curb = [[3115, -917], [3102, -935], [3091, -957], [3079, -978], [3070, -1000], [3063, -1022], [3062, -1040]]; for (let i = 0; i + 1 < curb.length; i++) { wallAlong(both, curb[i], curb[i + 1], "stone #9b8a78", 0.9, 0.35); const n = Math.round(len(curb[i], curb[i + 1]) / 0.55); for (let k = 0; k < n; k++) { const p = lerp(curb[i], curb[i + 1], k / n); s.bar(IRON, up3(p, 0.8), up3(p, 2.4), 0.05); } for (let k = 0; k < 4; k++) for (const h of [1, 2.3]) s.bar(IRON, up3(lerp(curb[i], curb[i + 1], k / 4), h), up3(lerp(curb[i], curb[i + 1], (k + 1) / 4), h), 0.06); }
-  // White tents east of the church, where the photos show stalls.
-  for (const [x, y] of [[3158, -1016], [3165, -1015]]) { const g = ground(x, y), c = [x, g + 4.4, -y], e = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => [x + a, g + 2.6, -(y + b)]); for (const t of both) for (let i = 0; i < 4; i++) { away(t, "cloth #f1efe8", [x, g, -y], e[i], e[(i + 1) % 4], c, c); away(t, "cloth #dddacf", [x, g + 9, -y], e[i], e[(i + 1) % 4], c, c); } for (const q of e) s.bar("metal #d5d7d6", [q[0], g, q[2]], q, 0.08); }
-  return { s, light, at: [3115, -985] };
 }
 /** Galerías San Miguel: big plain boxes of pale gray and blue-gray with a rose base, small glass pyramids on the roof, a parking deck under steel shades, and two footbridges over the avenue. */
 function galerias() {
@@ -1638,7 +1140,7 @@ function itcFront() {
   return { s, light, at: [2850, -1310] };
 }
 
-// ---------------------------------------------------------------- The three river boulevards, the theater, two malls and the hospital
+// ---------------------------------------------------------------- The three river boulevards
 const MALECON = JSON.parse(readFileSync(new URL("./culiacan-malecones.json", import.meta.url), "utf8"));
 /** What each boulevard has beside its two roadways: how far the curbs are from their middles, the walk by the river, a cycleway, and its palms, benches and lamps. */
 const WALKS = {
@@ -1674,28 +1176,6 @@ const malecon = (key, from, to) => () => {
   return { s, light, at: r.at((from + end) / 2) };
 };
 
-/** Teatro Pablo de Villavicencio: a closed block of ribbed concrete over a deep concrete eave, with glass and steps under it toward the river. */
-function theater() {
-  const s = shape(), light = shape(), both = [s, light], HULL = "concrete #b9b0a8", RIB = "concrete #aba29a", EAVE = "concrete #99948c", DARK = "glass #2a2b2c";
-  const hall = ccw([[3160.5, 1437], [3143, 1435], [3136, 1418.5], [3145.5, 1407], [3166, 1408], [3171.5, 1422.5]]), stage = ccw([[3145.5, 1407], [3144, 1404.5], [3146, 1389], [3171, 1392.5], [3168, 1407], [3166, 1408]]), G = max(...hall.map((p) => ground(...p))), low = min(...[...hall, ...stage].map((p) => ground(...p))) - 0.8, c = [3154, 1420];
-  const lift = (r, h) => r.map((p) => [p[0], h, -p[1]]), pull = (r, k, o = c) => r.map((p) => lerp(o, p, k)), out = pull(hall, 1.24), F = G + 0.95;
-  for (const t of both) {
-    t.skin("concrete #a9a49b", [lift(pull(hall, 1.18), low), lift(pull(hall, 1.18), F)], { cap: true });
-    t.skin(DARK, [lift(pull(hall, 0.92), F), lift(pull(hall, 0.92), F + 3.6)], { cap: false });
-    t.skin(EAVE, [lift(out, F + 3.5), lift(out, F + 6.1)], { base: true });
-    t.skin(HULL, [lift(pull(hall, 0.99), F + 6), lift(pull(hall, 0.9), F + 18.6)]); t.skin(HULL, [lift(stage, low), lift(pull(stage, 0.97, midOf(stage)), F + 20)]);
-  }
-  hall.forEach((p, i) => { const q = hall[(i + 1) % hall.length], a = [lerp(c, p, 0.99), lerp(c, q, 0.99)], b = [lerp(c, p, 0.9), lerp(c, q, 0.9)], n = Math.round(len(p, q) / 2.2), at = (v, k, h) => { const m = lerp(v[0], v[1], k), l = len(c, m) || 1; return [m[0] + ((m[0] - c[0]) / l) * 0.05, h, -(m[1] + ((m[1] - c[1]) / l) * 0.05)]; };
-    for (let k = 1; k < n; k++) s.bar(RIB, at(a, k / n, F + 6.1), at(b, k / n, F + 18.5), 0.12); for (let k = 0; k <= 1; k += 0.5) { const m = lerp(lerp(c, p, 1.06), lerp(c, q, 1.06), k); if (k < 1) s.bar("concrete #7f7870", [m[0], F, -m[1]], [m[0], F + 3.6, -m[1]], 1.1, 0.7); }
-    const g = [lerp(c, p, 0.925), lerp(c, q, 0.925)], m = Math.round(len(...g) / 1.8); for (let k = 0; k <= m; k++) { const v = lerp(g[0], g[1], k / m); s.bar("metal #4b4b4a", [v[0], F, -v[1]], [v[0], F + 3.5, -v[1]], 0.07); } });
-  { const q = sidesOf(ccw(stage)); for (const e of q) if (e.l > 6) for (let k = 1; k < e.l / 2.6; k++) s.bar(RIB, e.P(k * 2.6, 0.04, low + 0.4), e.P(k * 2.6, -0.3, F + 19.8), 0.1); }
-  // Six wide steps toward the boulevard, two railings and the paved forecourt with its beds.
-  const [a, b] = [lerp(c, [3143, 1435], 1.18), lerp(c, [3160.5, 1437], 1.18)], d = [(b[0] - a[0]) / len(a, b), (b[1] - a[1]) / len(a, b)], n = [-d[1], d[0]], X = (u, v, h) => [a[0] + d[0] * u + n[0] * v, h, -(a[1] + d[1] * u + n[1] * v)], l = len(a, b);
-  for (let k = 0; k < 6; k++) for (const t of both) if (t === s || k % 2 === 0) block(t, "concrete #b5b0a7", (u, v, h) => X(u, v, h), -5, -0.3, l + 5, 0.4 * (k + 1), low, F - 0.16 * (k + 1)); for (const u of [-3, l + 3]) { s.bar("metal #8d9192", X(u, 0, F + 0.9), X(u, 2.4, F - 0.1), 0.06); s.bar("metal #8d9192", X(u, 0, F), X(u, 0, F + 0.9), 0.06); s.bar("metal #8d9192", X(u, 2.4, F - 1), X(u, 2.4, F - 0.1), 0.06); }
-  const at = (u, v) => [a[0] + d[0] * u + n[0] * v, a[1] + d[1] * u + n[1] * v]; for (const t of both) pave(t, ccw([at(-16, 2.4), at(l + 14, 2.4), at(l + 14, 9), at(-16, 9)]), "stone #c79a83", 0.06); for (const u of [-10, 4, l - 2, l + 9]) { bed(s, [at(u, 6), at(u + 5, 6), at(u + 5, 7.6), at(u, 7.6)], "stone #cfc7b8"); clipped(s, light, at(u + 2.5, 6.8), 1.3); }
-  return { s, light, at: midOf(hall) };
-}
-
 /** A low solid parapet along the edge of a roof, closed on every side. */
 const parapet = (ts, r, h, m, high = 0.7) => { for (const q of sidesOf(ccw(r))) if (q.l > 0.8) for (const t of ts) t.bar(m, q.P(0, -0.2, h + high / 2), q.P(q.l, -0.2, h + high / 2), 0.4, high); };
 /** A box of a mall: walls with a parapet, a flat or two-sided roof, and panels along its sides. */
@@ -1708,306 +1188,31 @@ function wing(s, light, [x0, x1, y0, y1], h, { wall = "paint #cbc5ba", ridge = 0
   if (rib) for (const [a, b] of w.map((p, i) => [p, w[(i + 1) % 4]])) { const n = Math.ceil(len(a, b) / rib), o = [(b[1] - a[1]) / len(a, b), -(b[0] - a[0]) / len(a, b)]; for (let k = 0; k <= n; k++) { const p = lerp(a, b, k / n); s.bar("metal #8c8a85", P(p[0] + o[0] * 0.06, p[1] + o[1] * 0.06, base), P(p[0] + o[0] * 0.06, p[1] + o[1] * 0.06, h), 0.16); } }
   if (!ridge) for (let u = x0 + 7; u < x1 - 5; u += 13) for (let v = y0 + 7; v < y1 - 5; v += 12) { if ((floor(u) * 3 + floor(v)) % 3) s.box("metal #a9aeb0", u, -v, 2.6, 1.9, g + h, g + h + 1.4); else s.box("paint #eef2f2", u, -v, 3.4, 1.4, g + h, g + h + 0.35); }
 }
-/** Explanada Culiacán: halls with two-sided roofs around open patios, a tall glass front, colored screens, and the tethered balloon on its lawn. */
-function explanada() {
-  const s = shape(), light = shape(), both = [s, light], g = max(...[[-2600, -5671], [-2553, -5849], [-2204, -5783], [-2213, -5676], [-2400, -5760]].map((p) => ground(...p))), STEEL = "metal #45484c", PANEL = "paint #b9b3a8", SKY = "metal #d2d5d4", P = (u, v, h) => [u, g + h, -v], put = (r, h, o = {}) => wing(s, light, r, h, { g, ...o });
-  put([-2600, -2560, -5738, -5671.5], 21, { wall: "paint #ebe8df" }); put([-2560, -2508, -5712, -5670], 11); put([-2508, -2398, -5713, -5666.5], 8.4); put([-2398, -2365, -5718, -5662], 12.6, { wall: PANEL }); put([-2365, -2346, -5714, -5663], 7);
-  put([-2590, -2508, -5774, -5738], 16.5, { ridge: 5, wall: "metal #6a6f73", roof: SKY, rib: 0 }); put([-2560, -2508, -5738, -5712], 20, { wall: PANEL }); put([-2553, -2508, -5790, -5774], 20, { wall: PANEL });
-  for (const [y0, y1] of [[-5744, -5713], [-5790, -5759]]) put([-2508, -2409, y0, y1], 11, { ridge: 5, wall: "metal #6a6f73", roof: SKY }); // The two halls beside the long patio.
-  put([-2553, -2522, -5848, -5790], 15.5, { wall: "paint #d9d4ca" }); put([-2522, -2506, -5846, -5790], 11); put([-2506, -2422, -5845, -5790], 8); put([-2416, -2384, -5850, -5790], 7.4);
-  put([-2350, -2276, -5736, -5714], 9.5, { ridge: 4.5, wall: "metal #6a6f73", roof: SKY }); put([-2346, -2318, -5714, -5690], 8.6); put([-2318, -2262, -5714, -5698.5], 11.5); put([-2262, -2213.5, -5722, -5675.5], 12.4, { wall: PANEL }); put([-2276, -2210, -5760, -5722], 14.4, { wall: "paint #d9d4ca" }); put([-2258, -2210, -5833, -5760], 12.8, { wall: "paint #8d2f35" }); put([-2348, -2280, -5783, -5752], 8.5, { ridge: 4.2, wall: "metal #6a6f73", roof: SKY }); put([-2360, -2330, -5851, -5785], 7.8); put([-2330, -2258, -5855, -5784], 8.8);
-  // The west front under its gable: glass between dark posts, blue ribbed screens beside it, and a porch.
-  for (const t of both) { block(t, "glass #3f5560", P, -2590.4, -5772, -2589.8, -5740, 0.1, 14.6); block(t, STEEL, P, -2598, -5768, -2589.8, -5744, 5, 5.6); block(t, "paint #2b50a5", P, -2591.4, -5786, -2589, -5774, 0, 15); block(t, "paint #2b50a5", P, -2589, -5786, -2553, -5774, 0, 15); }
-  for (let v = -5772; v <= -5740; v += 3.2) s.bar(STEEL, P(-2590.7, v, 0), P(-2590.7, v, 16.4 + 5 * (1 - Math.abs(v + 5756) / 18)), 0.28); for (const h of [5.6, 10.6, 15.6]) s.bar(STEEL, P(-2590.7, -5772, h), P(-2590.7, -5740, h), 0.3); for (const v of [-5766, -5746]) for (const t of both) t.bar(STEEL, P(-2597.4, v, -0.5), P(-2597.4, v, 5), 0.5); for (let v = -5785.6; v < -5774; v += 0.8) s.bar("paint #24458f", P(-2591.5, v, 0), P(-2591.5, v, 15), 0.2); for (let u = -2588; u < -2553; u += 1) s.bar("paint #24458f", P(u, -5786.1, 0), P(u, -5786.1, 15), 0.2);
-  for (const t of both) { block(t, "paint #c0392f", P, -2600.4, -5736, -2599.8, -5686, 13, 21.8); block(t, "paint #f3f1ea", P, -2600.9, -5724, -2599.8, -5698, 12, 22.6); block(t, "glass #30383d", P, -2600.3, -5734, -2599.9, -5676, 0.1, 4.4); block(t, "paint #c0392f", P, -2604.5, -5735, -2599.9, -5675, 4.6, 5.4); } for (let v = -5734; v <= -5676; v += 7.2) s.bar("paint #bcb3a4", P(-2604, v, -0.4), P(-2604, v, 4.6), 0.45); // Ley, whose name is left out.
-  // The south way in between two wings, and shops along that side.
-  for (const t of both) { block(t, STEEL, P, -2384, -5856, -2360, -5846, 5, 5.8); block(t, "paint #b32c68", P, -2384.6, -5851, -2383.6, -5822, 0, 10); block(t, "paint #d99a2b", P, -2360.4, -5851, -2359.4, -5822, 0, 10); block(t, "glass #3d4d55", P, -2550, -5848.4, -2524, -5847.8, 0.1, 4.6); block(t, "glass #3d4d55", P, -2503, -5845.6, -2425, -5844.9, 0.1, 4); block(t, "paint #8f9fae", P, -2505, -5847.8, -2423, -5845, 4.3, 4.9); block(t, "glass #3d4d55", P, -2326, -5855.6, -2262, -5854.8, 0.1, 4); block(t, "paint #8f9fae", P, -2328, -5857.8, -2260, -5855, 4.3, 4.9); } for (const u of [-2382, -2362]) for (const t of both) t.bar(STEEL, P(u, -5855, -0.5), P(u, -5855, 5), 0.5);
-  // The patios: stone, planted beds, small trees and tilted shades in the colors of the entrance.
-  for (const [r, m] of [[[-2508, -2409, -5759, -5744], 0], [[-2409, -2350, -5790, -5718], 1], [[-2348, -2276, -5752, -5736], 0], [[-2384, -2360, -5850, -5790], 0]]) {
-    const [x0, x1, y0, y1] = r; for (const t of both) pave(t, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "stone #c6bfb1", 0.07); const wide = x1 - x0 > y1 - y0; for (let k = 6, i = 0; k < (wide ? x1 - x0 : y1 - y0) - 5; k += 11, i++) { const c = wide ? [x0 + k, (y0 + y1) / 2] : [(x0 + x1) / 2, y0 + k]; bed(s, [[c[0] - 2.4, c[1] - 1.5], [c[0] + 2.4, c[1] - 1.5], [c[0] + 2.4, c[1] + 1.5], [c[0] - 2.4, c[1] + 1.5]]); clipped(s, light, c, 2); }
-    if (m) for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { const x = x0 + 5 + i * 11.5, y = y0 + 5 + j * 11.5, c = ["paint #c0392f", "paint #b32c68", "paint #d99a2b", "paint #ece8df", "paint #7d3f98"][(i * 2 + j * 3) % 5], h = 7 + ((i + j) % 2) * 0.6; for (const t of both) t.skin(c, [[P(x, y, h), P(x + 9.5, y, h), P(x + 9.5, y + 9.5, h), P(x, y + 9.5, h)], [P(x, y, h + 0.18), P(x + 9.5, y, h + 0.18), P(x + 9.5, y + 9.5, h + 0.18), P(x, y + 9.5, h + 0.18)]], { base: true }); if (i % 2 === 0 && j % 2 === 0) s.bar(STEEL, P(x, y, 0), P(x, y, h), 0.35); }
-  }
-  // The balloon on its cables over a round deck.
-  { const c = [-2683, -5757], b = ground(...c), at = (r, h, n = 16) => round(r, b + h, n, c[0], -c[1]); for (const t of both) { t.skin("concrete #c9c4b8", [at(11, -0.4), at(11, 0.5)]); t.skin("paint #d9d3c6", [at(2.4, 0.5, 10), at(2.4, 1.9, 10)]); }
-    const R = 9, n = t => t === s ? 24 : 10, HUES = ["paint #d8453a", "paint #f1ede3", "paint #e59a2c", "paint #f1ede3"]; for (const t of both) { const N = n(t), M = N / 2, q = (i, j) => { const a = (i / N) * 2 * PI, e = -PI / 2 + (j / M) * PI; return [c[0] + R * cos(e) * cos(a), b + 16.5 + R * sin(e), -c[1] + R * cos(e) * sin(a)]; }; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) away(t, HUES[floor((i * 8) / N) % 4], [c[0], b + 16.5, -c[1]], q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)); }
-    for (let k = 0; k < 12; k++) { const a = (k / 12) * 2 * PI, e = -0.35; s.bar("metal #6a6d70", [c[0] + R * cos(e) * cos(a), b + 16.5 + R * sin(e), -c[1] + R * cos(e) * sin(a)], [c[0] + 2.2 * cos(a), b + 2.8, -c[1] + 2.2 * sin(a)], 0.05); s.bar("metal #6a6d70", [c[0] + 10.8 * cos(a), b + 0.5, -c[1] + 10.8 * sin(a)], [c[0] + 10.8 * cos(a), b + 1.5, -c[1] + 10.8 * sin(a)], 0.07); } s.skin("metal #7a6a52", [at(2.5, 2.1, 12), at(2.5, 3)], { base: true, cap: false }); }
-  return { s, light, at: [-2440, -5760] };
-}
-/** Explanada's car parks west and north of it. */
-function explanadaLots() {
-  const s = shape(), light = shape(), solid = [[[-2694, -5746], [-2672, -5746], [-2672, -5768], [-2694, -5768]].map(back)], shop = [[-2600, -5671], [-2590, -5774], [-2553, -5849], [-2540, -5849], [-2540, -5671]].map(back);
-  for (const l of [{ lot: [[-2690, -5790], [-2616, -5793], [-2612, -5912], [-2636, -5908], [-2652, -5890], [-2664, -5864], [-2686, -5815]], ways: [[[-2684, -5799], [-2618, -5795]], [[-2682, -5822], [-2616, -5821]], [[-2672, -5844], [-2616, -5842]], [[-2662, -5868], [-2616, -5865]]] }, { lot: [[-2654, -5650], [-2424, -5637], [-2424, -5659], [-2614, -5667], [-2618, -5684], [-2654, -5686]], ways: [[[-2618, -5667], [-2520, -5663], [-2426, -5658]], [[-2650, -5684], [-2620, -5683]], [[-2616, -5651], [-2426, -5641]]] }]) { const o = carPark({ lot: l.lot.map(back), ways: l.ways.map((w) => ({ aisle: true, line: w.map(back) })), building: shop }, { cars: 0.4, trees: 12, solid }); merge(s, o.s); merge(light, o.light); }
-  return { s, light, at: [-2580, -5760] };
-}
-/** Plaza Paseo Azahares: the cinema and the store in one tall block, a terrace with white umbrellas, lower shops in terracotta, wine red and stone, and its car park. */
-function azahares() {
-  const s = shape(), light = shape(), both = [s, light], g = max(...[[-3335, -2563], [-3233, -2570], [-3310, -2620], [-3258, -2677]].map((p) => ground(...p))), P = (u, v, h) => [u, g + h, -v], put = (r, h, o = {}) => wing(s, light, r, h, { g, rib: 8, ...o }), WINE = "paint #8d2f42", CLAY2 = "paint #b5623c", STONE = "stone #b9a99a", SAND = "paint #d3c3ab", PALE = "paint #dfe0de";
-  const lot = [[-3318, -2684], [-3310, -2636], [-3297, -2626], [-3290, -2611], [-3236, -2607], [-3231, -2618], [-3231, -2652], [-3250, -2694], [-3284, -2692]], solid = [[[-3297, -2646], [-3275, -2646], [-3275, -2629], [-3297, -2629]], [[-3288, -2678], [-3257, -2678], [-3257, -2659], [-3288, -2659]], [[-3268, -2633], [-3257, -2633], [-3257, -2621], [-3268, -2621]]];
-  { const o = carPark({ lot: lot.map(back), ways: [[[-3238, -2617], [-3266, -2616], [-3268, -2650]], [[-3237, -2617], [-3237, -2652], [-3233, -2655]], [[-3268, -2650], [-3272, -2654], [-3300, -2655]], [[-3301, -2645], [-3302, -2660], [-3306, -2680]]].map((line) => ({ aisle: true, line: line.map(back) })), building: [[-3335, -2562], [-3233, -2570], [-3235, -2602], [-3292, -2609], [-3310, -2626], [-3335, -2622]].map(back) }, { cars: 0.5, trees: 9, solid: solid.map((r) => r.map(back)) }); merge(s, o.s); merge(light, o.light); }
-  put([-3335, -3296, -2606, -2562], 19, { wall: PALE }); put([-3296, -3262, -2606, -2563], 20.5, { wall: "paint #e6e6e2" }); put([-3262, -3234, -2603, -2570], 18, { wall: SAND }); put([-3327, -3300, -2621, -2606], 10.5, { wall: STONE }); put([-3300, -3268, -2612, -2606], 6, { wall: "paint #e9e8e3" });
-  for (const t of both) { block(t, WINE, P, -3238.5, -2606, -3232.5, -2600, -0.5, 22.5); block(t, "paint #8e9193", P, -3241.5, -2606.6, -3238.5, -2601, -0.5, 20.5); block(t, "glass #3c6a80", P, -3298, -2612.4, -3270, -2611.9, 0.1, 5); block(t, "paint #3f5f86", P, -3300, -2615, -3268, -2612, 5, 5.7); block(t, "glass #33424a", P, -3260, -2603.5, -3243, -2602.9, 0.1, 4.4); block(t, "paint #4b5560", P, -3262, -2606, -3242, -2603, 4.6, 7.4); block(t, "glass #4e7e94", P, -3296, -2606.5, -3264, -2605.9, 6.6, 11.6); }
-  for (let u = -3298; u <= -3270; u += 3.5) s.bar("metal #9aa3a8", P(u, -2612.5, 0), P(u, -2612.5, 5), 0.1); for (const u of [-3298, -3284, -3270]) s.bar("paint #dcdcd8", P(u, -2614.6, -0.4), P(u, -2614.6, 5), 0.35); for (let u = -3258; u < -3243; u += 3) s.bar("metal #9aa3a8", P(u, -2603.6, 0), P(u, -2603.6, 4.4), 0.1); for (let u = -3295; u < -3264; u += 2.4) s.bar("metal #aebcc3", P(u, -2606.6, 6.6), P(u, -2606.6, 11.6), 0.08);
-  // White umbrellas over the terrace: each an open square cone on a mast.
-  for (const [u, v] of [[-3321, -2614], [-3312, -2611], [-3304, -2615]]) { const e = [[-3, -3], [3, -3], [3, 3], [-3, 3]]; for (const t of both) for (let i = 0; i < 4; i++) { const a = e[i], b = e[(i + 1) % 4], c = P(u, v, 13), p = P(u + a[0], v + a[1], 14.5), q = P(u + b[0], v + b[1], 14.5); t.tri("paint #f1efe8", c, p, q); t.tri("paint #e3e0d8", c, q, p); } s.bar("metal #dcdcd8", P(u, v, 10.5), P(u, v, 14), 0.2); }
-  put([-3295.5, -3278.5, -2645, -2630.5], 7.2, { wall: WINE }); put([-3278.5, -3276, -2644, -2637.5], 9, { wall: STONE, rib: 0 }); for (const t of both) { block(t, "paint #7c2638", P, -3296.5, -2646.4, -3279, -2645, 3.6, 7.6); block(t, "glass #3f4a4f", P, -3293, -2645.5, -3281, -2644.9, 0.3, 3.2); } put([-3335, -3321, -2670, -2647.5], 12, { wall: STONE }); put([-3319.5, -3302, -2638.5, -2633], 4.2, { wall: PALE, rib: 0 }); put([-3267, -3258, -2631.5, -2623], 5.2, { wall: CLAY2, rib: 0 });
-  // The café by the corner: terracotta walls and a drive-through behind a lattice under a beamed roof.
-  put([-3284, -3265, -2677, -2661], 5.6, { wall: CLAY2, rib: 0 }); put([-3265, -3261, -2676, -2662], 6.8, { wall: "paint #b9b8b6", rib: 0 }); for (const t of both) { block(t, "metal #7a4a36", P, -3261, -2676.5, -3250, -2662, 4.3, 4.6); block(t, "glass #3b4549", P, -3283, -2677.4, -3267, -2676.9, 0.6, 3); } for (let u = -3260.5; u <= -3250; u += 1.7) s.bar("metal #6b3f2d", P(u, -2677, 4.8), P(u, -2661.5, 4.8), 0.16, 0.3); for (let v = -2676; v <= -2662; v += 0.55) s.bar("paint #9a5236", P(-3250.2, v, 0.5), P(-3250.2, v, 4.3), 0.1); for (let h = 0.6; h < 4.3; h += 0.55) s.bar("paint #9a5236", P(-3250.2, -2676.3, h), P(-3250.2, -2662, h), 0.1); for (const v of [-2676.3, -2662]) for (const t of both) t.bar("paint #a5593b", P(-3250.2, v, -0.4), P(-3250.2, v, 4.8), 0.6);
-  // The tall plain slab by the corner, in three colors.
-  for (const t of both) { block(t, "paint #4f6d92", P, -3246, -2697, -3244.6, -2694.4, -0.5, 15); block(t, "paint #a8677b", P, -3244.6, -2696.6, -3243.4, -2694.8, -0.5, 12); block(t, "paint #3c4247", P, -3246.4, -2696.4, -3246, -2695, 6, 16); } for (const [u, v] of [[-3252, -2690], [-3262, -2687], [-3240, -2664], [-3234, -2636], [-3300, -2682]]) fanPalm(s, light, [u, v], 6.5);
-  return { s, light, at: [-3284, -2625] };
-}
-
-/** A white block with rows of small square windows, sunk a little into its walls. */
-function whiteBlock(s, light, ring, h, { floors, gap = 3.6, g, first = 4.6, WALL = "paint #f0efeb", pane = 1.5 }) {
-  const r = ccw(ring), low = min(...r.map((p) => ground(...p))) - 0.8; for (const t of [s, light]) { t.skin(WALL, [r.map((p) => [p[0], low, -p[1]]), r.map((p) => [p[0], g + h, -p[1]])], { cap: false }); lid(t, "concrete #cfcec9", r, g + h); parapet([t], r, g + h, WALL, 0.9); }
-  const rise = (h - first - 0.6) / floors; for (const q of sidesOf(r)) { if (q.l < 5) continue; const n = floor((q.l - 2) / gap), at = (k) => (q.l - (n - 1) * gap) / 2 + k * gap; for (let f = 0; f < floors; f++) { const y = g + first + f * rise + rise * 0.3; for (let k = 0; k < n; k++) { block(s, "glass #2c363c", q.P, at(k) - pane / 2, 0.02, at(k) + pane / 2, 0.07, y, y + 1.4); s.bar("paint #d9d8d3", q.P(at(k) - pane / 2 - 0.05, 0.1, y - 0.04), q.P(at(k) + pane / 2 + 0.05, 0.1, y - 0.04), 0.12, 0.08); } if (n > 0) for (let k = 0; k < n; k += 1) block(light, "glass #2c363c", q.P, at(k) - pane / 2, 0.02, at(k) + pane / 2, 0.06, y, y + 1.4); s.bar("paint #dfded9", q.P(0, 0.03, y - rise * 0.3), q.P(q.l, 0.03, y - rise * 0.3), 0.05); } }
-  s.box("metal #b3b8ba", midOf(r)[0], -midOf(r)[1], 5, 4, g + h, g + h + 2.4);
-}
-/** Hospital Ángeles: the six-floor hospital with long bands of windows, and beside it two white towers joined by a dark half-round shaft. */
-function hospital() {
-  const s = shape(), light = shape(), both = [s, light], g = max(...[[-1325, -349], [-1230, -348], [-1256, -374]].map((p) => ground(...p))), WALL = "paint #efeeea", P = (u, v, h) => [u, g + h, -v];
-  const part = (r, h, floors) => { const q0 = ccw(r), low = min(...q0.map((p) => ground(...p))) - 0.8; for (const t of both) { t.skin(WALL, [q0.map((p) => [p[0], low, -p[1]]), q0.map((p) => [p[0], g + h, -p[1]])], { cap: false }); lid(t, "concrete #cbcac5", q0, g + h); parapet([t], q0, g + h, WALL, 0.9); } for (const q of sidesOf(q0)) if (q.l > 6) for (let f = 0; f < floors; f++) { const y = g + 1.1 + f * (h / floors); for (const t of both) block(t, "glass #3b4a53", q.P, 1, 0.02, q.l - 1, 0.08, y, y + 1.5); for (let k = 1; k < q.l / 2.4 - 1; k++) s.bar(WALL, q.P(k * 2.4, 0.09, y), q.P(k * 2.4, 0.09, y + 1.5), 0.22, 0.08); s.bar("paint #d5d4cf", q.P(0.6, 0.12, y - 0.1), q.P(q.l - 0.6, 0.12, y - 0.1), 0.3, 0.12); } };
-  part([[-1325.5, -349], [-1325.5, -367], [-1286.5, -366.5], [-1287, -347.5]], 24, 6); part([[-1287.5, -341], [-1286.5, -368], [-1255.5, -366], [-1255.5, -342.5]], 26, 6); part([[-1288.5, -325.5], [-1287.5, -341], [-1255.5, -342.5], [-1256, -324.5]], 19, 5); part([[-1286.5, -367], [-1286.5, -374], [-1254, -373], [-1251, -371], [-1248.5, -365], [-1251, -358.5], [-1255.5, -358.5], [-1255.5, -366]], 14, 3);
-  for (const t of both) { t.skin("paint #5b6167", [4.4, 5.6].map((h) => [[-1256, -330.5], [-1241.5, -330.5], [-1231, -342.5], [-1230, -348.5], [-1233.5, -353], [-1239, -355], [-1244.5, -352], [-1239, -347.5], [-1244.5, -342.5], [-1256, -342.5]].reverse().map((p) => P(...p, h))), { cap: false }); lid(t, "concrete #cbcac5", ccw([[-1256, -330.5], [-1241.5, -330.5], [-1231, -342.5], [-1230, -348.5], [-1233.5, -353], [-1239, -355], [-1244.5, -352], [-1239, -347.5], [-1244.5, -342.5], [-1256, -342.5]]), g + 5.6); } for (const p of [[-1243, -332], [-1233, -343.5], [-1232, -349], [-1240, -353], [-1246, -341]]) for (const t of both) t.bar(WALL, P(...p, -0.5), P(...p, 4.4), 0.6);
-  for (const [x, y, h] of [[-1310, -358, 24], [-1276, -354, 26], [-1266, -350, 26], [-1272, -333, 19], [-1298, -358, 24]]) s.box("metal #aab0b2", x, -y, 5, 3.4, g + h, g + h + 2.2);
-  return { s, light, at: [-1280, -350] };
-}
-function hospitalTowers() {
-  const s = shape(), light = shape(), both = [s, light], old = [[-1269.5, -404.5], [-1269, -430], [-1250, -429.5], [-1249.5, -418], [-1238.5, -418], [-1238.5, -403.5]], young = [[-1231, -408], [-1231, -440], [-1202, -440], [-1202, -408]], g = max(...[...old, ...young].map((p) => ground(...p))), GRAY = "paint #54585c", P = (u, v, h) => [u, g + h, -v];
-  whiteBlock(s, light, old, 40, { floors: 9, g }); whiteBlock(s, light, young, 41, { floors: 9, g });
-  // The shaft: a dark half cylinder with a tall slot of glass and thin floors across it, and the recess behind it.
-  const c = [-1243.5, -431], R = 8, arc = (r, n = 20) => Array.from({ length: n + 1 }, (_, i) => [c[0] + r * cos(PI + (i / n) * PI), c[1] + r * sin(PI + (i / n) * PI)]), body = ccw([...arc(R), [-1235.5, -412], [-1251.5, -412]]);
-  for (const t of both) { const low = min(...body.map((p) => ground(...p))) - 0.8; t.skin(GRAY, [body.map((p) => [p[0], low, -p[1]]), body.map((p) => [p[0], g + 45.4, -p[1]])], { cap: false }); lid(t, "concrete #8b8d8f", body, g + 45.4); parapet([t], body, g + 45.4, GRAY, 0.8); t.skin("paint #dcdbd6", [[[-1235.5, -424], [-1231, -424], [-1231, -410], [-1235.5, -410]], [[-1235.5, -424], [-1231, -424], [-1231, -410], [-1235.5, -410]]].map((r, i) => r.map((p) => P(...p, i ? 43 : -0.6)))); t.skin("glass #22383a", [3.2, 38].map((h) => { const a = Array.from({ length: 9 }, (_, i) => PI * 1.36 + (i / 8) * PI * 0.28); return [...a.map((w) => P(c[0] + (R + 0.12) * cos(w), c[1] + (R + 0.12) * sin(w), h)), ...a.reverse().map((w) => P(c[0] + (R - 0.6) * cos(w), c[1] + (R - 0.6) * sin(w), h))]; }), { base: true }); }
-  for (let h = 3.2; h <= 38; h += 3.87) for (let i = 0; i < 8; i++) { const w = PI * (1.36 + 0.035 * i), v = PI * (1.36 + 0.035 * (i + 1)); s.bar("metal #8fa0a3", P(c[0] + (R + 0.18) * cos(w), c[1] + (R + 0.18) * sin(w), h), P(c[0] + (R + 0.18) * cos(v), c[1] + (R + 0.18) * sin(v), h), 0.12, 0.35); } for (let h = 4; h < 45; h += 4.1) for (let i = 0; i < 20; i++) { const [p, q] = [arc(R + 0.02)[i], arc(R + 0.02)[i + 1]]; if (i < 7 || i > 12) s.bar("paint #484c50", P(...p, h), P(...q, h), 0.05); }
-  for (const t of both) block(t, "glass #26353c", P, -1228, -440.2, -1205, -439.8, 0.8, 4); for (let u = -1228; u <= -1205; u += 3.3) s.bar("metal #8d9599", P(u, -440.3, 0.8), P(u, -440.3, 4), 0.1); for (let u = -1229; u < -1203; u += 2.6) s.bar("metal #6d8aa0", P(u, -439, 41.8), P(u, -439, 44), 0.08); s.bar("metal #6d8aa0", P(-1229, -439, 44), P(-1203, -439, 44), 0.08);
-  for (const t of both) pave(t, ccw([[-1262, -452], [-1200, -452], [-1200, -441], [-1233, -441], [-1236, -440], [-1243.5, -442], [-1252, -439], [-1262, -431]]), "plain #5f8a45", 0.09); for (const p of [[-1257, -441], [-1252, -447], [-1229, -447], [-1217, -448], [-1206, -447]]) fanPalm(s, light, p, 5.5); for (const p of [[-1224, -444], [-1211, -444], [-1245, -449]]) clipped(s, light, p, 1.2);
-  return { s, light, at: [-1236, -424] };
-}
-
-// ---------------------------------------------------------------- Cinemas in malls, and the Oxxo shops
-/** A cinema's front on the side of a mall: a tall plain block with a blue band and a yellow line, and a glass lobby under a canopy. */
-const cineFront = (key, at, f, h) => () => {
-  const s = shape(), light = shape(), e = STORES.find((q) => q.key === key), q = sidesOf(meters(e.ring)).filter((v) => v.l > 24 && v.n[0] * f[0] + v.n[1] * f[1] > 0.75).map((v) => ({ ...v, t: (at[0] - v.a[0]) * v.u[0] + (at[1] - v.a[1]) * v.u[1] })).sort((a, b) => Math.abs(a.t - a.l / 2) - a.l / 2 - Math.abs(b.t - b.l / 2) + b.l / 2)[0];
-  const w = min(44, q.l - 3), t0 = min(q.l - w - 1, max(1, q.t - w / 2)), t1 = t0 + w, G = max(ground(...q.flat(t0, 1)), ground(...q.flat(t1, 1))), P = (t, o, k) => q.P(t, o, G + k);
-  for (const t of [s, light]) { block(t, "paint #e9e8e4", P, t0, -14, t1, 0.8, -0.6, h); block(t, "paint #27457e", P, t0 + 3, 0.8, t1 - 3, 1.1, 6.6, h - 1.6); block(t, "paint #e3b23c", P, t0 + 3, 0.8, t1 - 3, 1.2, 6.1, 6.6); block(t, "glass #33454f", P, t0 + 4, 0.8, t1 - 4, 0.95, 0.1, 5.2); block(t, "paint #27457e", P, t0 + 2, 0.8, t1 - 2, 4.6, 5.2, 5.9); block(t, "paint #d5d3cc", P, t0, 0.8, t0 + 2, 1.5, -0.6, h + 0.6); block(t, "paint #d5d3cc", P, t1 - 2, 0.8, t1, 1.5, -0.6, h + 0.6); }
-  for (let t = t0 + 4; t <= t1 - 4; t += 2) s.bar("metal #a5afb4", P(t, 1, 0.1), P(t, 1, 5.2), 0.09); s.bar("metal #a5afb4", P(t0 + 4, 1, 2.7), P(t1 - 4, 1, 2.7), 0.09); for (let t = t0 + 3; t < t1 - 1; t += (w - 6) / 4) s.bar("paint #d5d3cc", P(t, 4.2, -0.4), P(t, 4.2, 5.2), 0.4); for (let k = 1; k < 9; k++) s.bar("paint #223d70", P(t0 + 3 + ((w - 6) * k) / 9, 1.12, 6.7), P(t0 + 3 + ((w - 6) * k) / 9, 1.12, h - 1.7), 0.08);
-  for (let k = 0; k < 4; k++) s.box("metal #a9aeb0", ...((p) => [p[0], -p[1]])(q.flat(t0 + 6 + k * (w - 12) / 3, -7)), 2.4, 2, G + h, G + h + 1.5);
-  return { s, light, at: q.flat((t0 + t1) / 2, 0) };
-};
-const SHOPS = JSON.parse(readFileSync(new URL("./culiacan-shops.json", import.meta.url), "utf8"));
-/** What the chains' shops look like: the band over the glass and the line under it, the walls of a shop of its own, and the widest front on a shared building. */
-const LOOKS = {
-  oxxo: { name: "Oxxo", band: "paint #c4302b", line: "paint #e9b43a", wall: "paint #efe7d6", wide: 13 },
-  coppel: { name: "Coppel", band: "paint #27468f", line: "paint #27468f", upper: "paint #ecc62f", wall: "paint #e6e4dd", wide: 34 },
-  calzzapato: { name: "Calzzapato", band: "paint #cf2b27", line: "paint #f3f1ec", wall: "paint #ecebe6", wide: 16 },
-  panama: { name: "Panamá", band: "paint #b5332d", line: "paint #f0e6cc", wall: "paint #ead9b2", wide: 22 },
-  caffenio: { name: "Caffenio", band: "paint #2b2725", line: "paint #c8322f", wall: "paint #ded6c8", wide: 9 },
-  pizzeta: { name: "Pizzeta", band: "paint #2c2a29", line: "paint #c93a2c", wall: "paint #d9cdb9", wide: 12 },
-};
-/** Which side of a building looks at the nearest street from a spot in it. */
-function facing(r, p) { const near = STREETS.map((q) => ({ q, far: besideLine(p, q.line).far })).sort((a, b) => a.far - b.far)[0], S = (v) => besideLine(v, near.q.line).far; return { near, side: sidesOf(r).filter((e) => e.l > 4.5).map((e) => ({ e, far: S(e.flat(e.l / 2, 3)) - min(e.l, 12) * 0.35 + toSide(p, e) * 0.5 + (BLOCKS.some((b) => holds(e.flat(e.l / 2, 4), b)) ? 40 : 0) })).sort((a, b) => a.far - b.far)[0]?.e }; }
-const toSide = (p, e) => len(p, e.flat(min(e.l, max(0, (p[0] - e.a[0]) * e.u[0] + (p[1] - e.a[1]) * e.u[1])), 0));
-/** One group of a chain's shops. A shop with an outline of its own is drawn whole, and the others get their front on the building that holds them. */
-const chainShops = (key, group) => () => {
-  const s = shape(), light = shape(), both = [s, light], L = LOOKS[key];
-  /** Glass, posts, a door and the colored band along part of a wall. Coppel has its canopy lower and a yellow band above. */
-  const front = (q, t0, t1, G, top, own = false) => {
-    const P = (t, o, h) => q.P(t, o, G + h), low = L.upper ? 3.3 : 3.1, high = L.upper ? 3.9 : 4.2, out = L.upper ? 1.5 : 0.5; for (const t of both) { block(t, "glass #3a474c", P, t0 + 0.4, 0.04, t1 - 0.4, 0.14, 0.5, 2.9); block(t, L.band, P, t0, 0, t1, out, low, high); if (!L.upper) block(t, L.line, P, t0, 0, t1, out + 0.04, low - 0.2, low); }
-    if (L.upper && top > 5.4) { const h = own ? top - 0.6 : min(top - 0.3, 6.4); for (const t of both) { block(t, L.upper, P, t0 + 0.3, 0, t1 - 0.3, 0.22, h - 1.5, h); block(t, L.band, P, t0 + (t1 - t0) * 0.3, 0, t0 + (t1 - t0) * 0.3 + 2.2, 0.34, h - 1.6, h + 0.1); } }
-    // Red awnings over the windows of the upper floor.
-    if (key === "panama" && top > 6) for (let a = t0 + 0.6; a + 2.2 < t1; a += 3) for (const t of both) { block(t, "glass #3d5160", P, a, 0, a + 2.2, 0.12, 4.9, 6.1); block(t, L.band, P, a - 0.1, 0, a + 2.3, 0.75, 5.95, 6.15); }
-    if (key === "oxxo") { block(s, L.line, P, t0, 0, t1, 0.54, 4.2, 4.34); block(s, "paint #f4f1ea", P, t0, 0.5, t1, 0.53, 3.55, 3.68); if (t1 - t0 > 8) block(s, "paint #e8ecec", P, t1 - 2.4, 0.25, t1 - 0.8, 1, 0, 1.6); } else if (!L.upper) block(s, L.line, P, t0, 0, t1, 0.54, 4.2, 4.3);
-    block(s, "paint #d8d2c5", P, t0, 0, t1, 0.18, -0.4, 0.5); for (let t = t0 + 0.4; t <= t1 - 0.3; t += 1.5) s.bar("metal #b7bdbf", P(t, 0.17, 0.5), P(t, 0.17, 2.9), 0.07); const d = (t0 + t1) / 2; block(s, "glass #26323a", P, d - 0.95, 0.1, d + 0.95, 0.2, 0.05, 2.5); for (const k of [-0.95, 0, 0.95]) s.bar("metal #d5d9da", P(d + k, 0.24, 0.05), P(d + k, 0.24, 2.5), 0.06);
-  };
-  const whole = (r, p, top) => {
-    const { side } = facing(r, p), H = L.upper ? min(12, max(6.4, top ?? 7.5)) : 4.3, G = max(...r.map((q) => ground(...q))), low = min(...r.map((q) => ground(...q))) - 0.6, up = (h) => r.map((q) => [q[0], h, -q[1]]); for (const t of both) { t.skin(L.wall, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #d3d0c8", r, G + H); parapet([t], r, G + H, L.wall, 0.45); } if (!side) return;
-    for (const q of sidesOf(r)) if (len(q.a, side.a) + len(q.b, side.b) > 0.1 && q.l > 3) { const P = (t, o, h) => q.P(t, o, G + h), far = q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.5; if (far) for (const t of both) if (L.upper) block(t, L.upper, P, 0, 0, q.l, 0.1, H - 2, H - 0.6); else block(t, L.band, P, 0, 0, q.l, 0.08, 3.1, 4.2); if (far && !L.upper) block(s, L.line, P, 0, 0, q.l, 0.1, 2.9, 3.1); s.bar("paint #cfc6b2", q.P(0, 0.04, G + 0.25), q.P(q.l, 0.04, G + 0.25), 0.1, 0.5); }
-    front(side, 0.2, side.l - 0.2, max(ground(...side.a), ground(...side.b)), H, true); const m = midOf(r); if (holds(m, r)) { s.box("metal #aab0b2", m[0], -m[1], 1.6, 1.2, G + H, G + H + 0.9); s.box("metal #aab0b2", m[0] + 2.4, -m[1], 1.2, 1.2, G + H, G + H + 0.8); }
-  };
-  // The map presses everything below the ground of a model's own spot flat onto the street, so a front far below its shop stands on a spot of its own.
-  let stand = xy(group.at);
-  for (const o of group.shops) {
-    const p = xy(o.at); if (o.ring) { whole(meters(o.ring), p, o.top); continue; }
-    if (o.host) { const { side: q } = facing(meters(o.host), p); if (q) { const w = min(L.wide, q.l - 0.4), t = min(q.l - w - 0.2, max(0.2, (p[0] - q.a[0]) * q.u[0] + (p[1] - q.a[1]) * q.u[1] - w / 2)); const G = max(ground(...q.flat(t, 0.5)), ground(...q.flat(t + w, 0.5))); front(q, t, t + w, G, o.top ?? 4.5); if (group.shops.length === 1 && G + 4.2 < ground(...p)) stand = q.flat(t + w / 2, 0.5); } continue; }
-    // No building on the map around it: a shop of the usual size, clear of the street and turned to it.
-    const { near } = facing([[p[0] - 5, p[1] - 5], [p[0] + 5, p[1] - 5], [p[0] + 5, p[1] + 5], [p[0] - 5, p[1] + 5]], p), l = near.q.line.slice(1).map((b, i) => [near.q.line[i], b]).sort((a, b) => besideLine(p, a).far - besideLine(p, b).far)[0], u = [(l[1][0] - l[0][0]) / len(...l), (l[1][1] - l[0][1]) / len(...l)]; let n = [-u[1], u[0]]; if ((p[0] - l[0][0]) * n[0] + (p[1] - l[0][1]) * n[1] < 0) n = [-n[0], -n[1]]; const c = [0, 1].map((k) => p[k] + n[k] * max(0, near.q.w + 11 - near.far)); whole(ccw([[-6, -4.5], [6, -4.5], [6, 4.5], [-6, 4.5]].map(([a, b]) => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b])), c);
-  }
-  return { s, light, at: stand };
-};
-
-// ---------------------------------------------------------------- Universities, high schools, secondary schools and private schools
-/** Each school's plot, buildings with their heights, courts and front, from OpenStreetMap, Overture Maps and INEGI's business directory. */
-const SCHOOLS = JSON.parse(readFileSync(new URL("./culiacan-schools.json", import.meta.url), "utf8"));
-/** The map's blocks and streets by squares of 60 m, so a spot is compared only with what is near it. */
-const squares = (lines) => { const all = new Map(); lines.forEach((l, i) => { const b = [0, 1].flatMap((k) => [min(...l.map((p) => p[k])), max(...l.map((p) => p[k]))].map((v) => Math.floor(v / 60))); for (let x = b[0]; x <= b[1]; x++) for (let y = b[2]; y <= b[3]; y++) { const k = `${x},${y}`; all.get(k)?.push(i) ?? all.set(k, [i]); } }); return ([x, y], r = 0) => { const out = new Set(); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (const i of all.get(`${Math.floor(x / 60) + a},${Math.floor(y / 60) + b}`) ?? []) out.add(i); return [...out]; }; };
-const blocksAt = squares(BLOCKS), streetsAt = squares(STREETS.map((o) => o.line)), built = (p) => blocksAt(p).some((i) => holds(p, BLOCKS[i])), onStreet = (p, more = 0, least = 0) => streetsAt(p, 1).some((i) => STREETS[i].w > least && besideLine(p, STREETS[i].line).far < STREETS[i].w + more);
-/** Estimated colors: walls, the painted band along the foot of the wall, and the edge of the roof. */
-const SCHEMES = [["#ece7da", "#2f5f8f"], ["#efe9dc", "#8a2f36"], ["#e9e6dc", "#3f7a55"], ["#f0ebe0", "#c07a35"], ["#e6e0d2", "#4a5d74"], ["#f1ede4", "#a8483a"], ["#eae4d4", "#6a7f3f"]].map((p) => p.map((c) => `paint ${c}`));
-/** A classroom hall: rows of windows between posts, a painted foot, and open corridors with railings along its longest side. */
-function classrooms(s, light, r, top, [wall, trim], { side: chosen, plain = false } = {}) {
-  const gs = r.map((q) => ground(...q)), G = max(...gs), low = min(...gs) - 0.6, H = min(max(3.3, top ?? 3.6), 48), floors = max(1, Math.round(H / 3.6)), storey = (H - 0.3) / floors, up = (h) => r.map((q) => [q[0], h, -q[1]]), sides = sidesOf(r), long = max(...sides.map((q) => q.l)), main = chosen ?? sides.find((q) => q.l === long);
-  for (const t of [s, light]) { t.skin(wall, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #aaa59a", r, G + H); parapet([t], r, G + H, trim, 0.4); }
-  for (const q of sides) {
-    if (q.l < 4) continue; const P = (t, o, h) => q.P(t, o, G + h), open = !plain && q.a[0] === main.a[0] && q.a[1] === main.a[1] && q.l > 9, n = max(1, Math.round(q.l / 4.5)), gap = q.l / n;
-    if (q.l > 5) block(s, trim, P, 0, 0, q.l, 0.05, 0.1, 0.95);
-    for (let k = 0; k < floors; k++) {
-      const y = k * storey, h0 = y + 1.15, h1 = y + min(storey - 0.45, 2.75); if (h1 - h0 < 0.5 || q.l < 6) continue; block(light, "glass #46545c", P, 0.6, 0, q.l - 0.6, 0.06, h0, h1);
-      for (let j = 0; j < n; j++) { const a = j * gap + 0.45, b = (j + 1) * gap - 0.45; block(s, "glass #46545c", P, a, 0, b, 0.06, h0, h1); s.bar("metal #dfe2e2", P((a + b) / 2, 0.08, h0), P((a + b) / 2, 0.08, h1), 0.06); if (open && j % 2 === 0) block(s, trim, P, a, 0.02, a + 1, 0.09, y + 0.05, y + min(storey - 0.5, 2.3)); }
-      if (open && k) { for (const t of [s, light]) block(t, "concrete #c9c4b8", P, 0, 0, q.l, 1.9, y - 0.2, y); s.bar(trim, P(0, 1.85, y + 1), P(q.l, 1.85, y + 1), 0.07); s.bar(trim, P(0, 1.85, y + 0.55), P(q.l, 1.85, y + 0.55), 0.05); for (let t = 0; t <= q.l + 0.1; t += max(1.5, q.l / Math.ceil(q.l / 1.5))) s.bar(trim, P(min(t, q.l), 1.85, y), P(min(t, q.l), 1.85, y + 1), 0.05); }
-    }
-    for (let j = 0; j <= n; j++) { const t = min(q.l - 0.15, max(0.15, j * gap)); if (q.l > 6) s.bar("concrete #c9c4b8", P(t, 0.1, 0), P(t, 0.1, H - 0.3), 0.3); if (open && j % 2 === 0) s.bar("concrete #c9c4b8", P(t, 1.8, 0), P(t, 1.8, H - 0.1), 0.25); }
-    if (open) for (const t of [s, light]) block(t, "concrete #d1cdc3", P, 0, 0, q.l, 2.2, H - 0.2, H);
-  }
-  const c = midOf(r); if (area(r) > 90 && holds(c, r)) for (const [d, w, m] of [[-1.6, 1.1, "paint #3a3d40"], [1.6, 1, "metal #aab0b2"]]) { const p = [c[0] + main.u[0] * d * 1.6, c[1] + main.u[1] * d * 1.6]; if (holds(p, r)) s.box(m, p[0], -p[1], w, w, G + H, G + H + 1.1); }
-}
-/** The wall around a plot, with a wide gate under a painted beam on the side of the nearest street. */
-function schoolFence(s, light, plot, [wall, trim], solid) {
-  const { side } = facing(plot, midOf(plot)), gate = side && { a: side.a, t: side.l / 2 };
-  for (const q of sidesOf(plot)) {
-    if (q.l < 1) continue; const own = gate && q.a[0] === gate.a[0] && q.a[1] === gate.a[1] && q.l > 12, runs = own ? [[0, gate.t - 3], [gate.t + 3, q.l]] : [[0, q.l]];
-    for (const [t0, t1] of runs) { const n = max(1, Math.round((t1 - t0) / 12)); for (let i = 0; i < n; i++) {
-      const a = lerp([t0], [t1], i / n)[0], b = lerp([t0], [t1], (i + 1) / n)[0], g = (t) => ground(...q.flat(t, 0)), hi = solid ? 2.3 : 0.7;
-      if (built(q.flat((a + b) / 2, 0.3)) || onStreet(q.flat((a + b) / 2, 0), 0, 1.5)) continue;
-      for (const t of [s, light]) t.bar(solid ? wall : trim, q.P(a, 0, g(a) + hi / 2 - 0.15), q.P(b, 0, g(b) + hi / 2 - 0.15), 0.2, hi + 0.3);
-      if (!solid) { for (const h of [0.95, 2.1]) s.bar("metal #e4e6e6", q.P(a, 0, g(a) + h), q.P(b, 0, g(b) + h), 0.05); for (let t = a; t < b; t += 0.6) s.bar("metal #e4e6e6", q.P(t, 0, g(t) + 0.6), q.P(t, 0, g(t) + 2.15), 0.03); }
-    } }
-    if (own) { const g = max(ground(...q.flat(gate.t - 3, 0)), ground(...q.flat(gate.t + 3, 0))), P = (t, o, h) => q.P(gate.t + t, o, g + h); for (const t of [s, light]) { for (const k of [-1, 1]) t.bar(wall, P(k * 3.3, 0, -0.3), P(k * 3.3, 0, 3.6), 0.7); t.bar(trim, P(-3.7, 0, 3.9), P(3.7, 0, 3.9), 0.8, 0.6); } for (const k of [-1, 1]) for (let i = 0; i <= 6; i++) { const p = k * 2.95, o = -i * 0.45; s.bar("metal #4b5053", P(p, o, 0.1), P(p, o, 2.3), 0.05); } }
-  }
-}
-/** Hospitals keep pale walls, and a band in the color their institution is known for. */
-const CARE = { IMSS: ["paint #ece9e0", "paint #2f6b52"], ISSSTE: ["paint #efebe2", "paint #7c2f3a"], Cruz: ["paint #f3f1ec", "paint #c23a34"], Centro: ["paint #f0ede5", "paint #8a3440"] };
-const school = (e, i) => () => {
-  const s = shape(), light = shape(), care = e.kind === "h", paint = care ? CARE[e.name.split(" ")[0]] ?? ["paint #f0eee8", "paint #4a7fa5"] : SCHEMES[i % SCHEMES.length], rings = e.buildings.map((b) => ({ ...b, r: ccw(meters(b.ring)) })), plot = e.plot && ccw(meters(e.plot)), heart = plot ? midOf(plot) : midOf(rings[0].r);
-  rings.forEach((b, k) => { const alone = !plot && !k, { side } = alone ? facing(b.r, xy(e.at)) : {}; classrooms(s, light, b.r, b.top, paint, alone ? { side, plain: true } : { plain: care });
-    // A school without a plot on the map has its door on the street: a canopy, a wide glass door and steps.
-    if (alone && side) { const g = max(ground(...side.a), ground(...side.b)), m = side.l / 2, w = min(3.2, side.l / 2 - 0.3), P = (t, o, h) => side.P(m + t, o, g + h); for (const t of [s, light]) block(t, paint[1], P, -w, 0, w, 1.8, 2.9, 3.4); block(s, "glass #2c3940", P, -w * 0.6, 0.04, w * 0.6, 0.16, 0.05, 2.6); for (const d of [-0.6, 0, 0.6]) s.bar("metal #dfe2e2", P(d * w, 0.2, 0.05), P(d * w, 0.2, 2.6), 0.08); for (const d of [-1, 1]) s.bar("concrete #c9c4b8", P(d * (w - 0.15), 1.6, -0.2), P(d * (w - 0.15), 1.6, 2.9), 0.2); } });
-  for (const [kind, ring] of e.courts) for (const t of [s, light]) court(t, ring, kind);
-  if (plot) schoolFence(s, light, plot, paint, e.kind === "c");
-  return { s, light, at: heart };
-};
-
-// ---------------------------------------------------------------- Fuel stations and car dealerships
-/** Fuel stations, each group within 430 m as one model, and the showrooms of the dealerships. */
-const [FUEL, DEALERS] = ["fuel", "dealers"].map((f) => JSON.parse(readFileSync(new URL(`./culiacan-${f}.json`, import.meta.url), "utf8")));
-/** The band around a canopy and the line under it. */
-const PUMPS = { pemex: ["#1f7a4a", "#c8322f"], chevron: ["#2b5ea8", "#c8322f"], arco: ["#2a5fb0", "#d9572f"], redpetroil: ["#c4302b", "#f1efe9"], smartgas: ["#3f9b57", "#f1efe9"], quickgas: ["#e08a2c", "#f1efe9"], soriana: ["#c4302b", "#4f8a45"], hidrosina: ["#2f6fb0", "#6aa84f"], rendichicas: ["#c2407a", "#f1efe9"], petroaguila: ["#24477f", "#e3b23c"], fajadeoro: ["#d9a62e", "#2c2c2c"], daka: ["#c4302b", "#2c2c2c"], diamante: ["#3a6ea5", "#f1efe9"], otra: ["#e9e7e1", "#3f7f6a"] };
-/** The narrowest box around an outline along its longest side: its middle, direction and half sizes. */
-function boxOf(r) { const q = sidesOf(r).reduce((a, b) => (b.l > a.l ? b : a)), t = r.map((p) => (p[0] - q.a[0]) * q.u[0] + (p[1] - q.a[1]) * q.u[1]), v = r.map((p) => (p[0] - q.a[0]) * q.n[0] + (p[1] - q.a[1]) * q.n[1]), [t0, t1, v0, v1] = [min(...t), max(...t), min(...v), max(...v)], c = q.flat((t0 + t1) / 2, (v0 + v1) / 2); return { c, u: q.u, n: q.n, L: (t1 - t0) / 2, W: (v1 - v0) / 2, at: (a, b) => [c[0] + q.u[0] * a + q.n[0] * b, c[1] + q.u[1] * a + q.n[1] * b] }; }
-const fuel = (group) => () => {
-  const s = shape(), light = shape(), both = [s, light];
-  for (const o of group.stations) {
-    const [band, line] = (PUMPS[o.brand] ?? PUMPS.otra).map((c) => `paint ${c}`);
-    o.canopies.forEach((ring, first) => {
-      const b = boxOf(ccw(meters(ring))), g = max(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ground(...b.at(x * b.L, y * b.W)))), P = (t, v, h) => { const [x, y] = b.at(t, v); return [x, g + h, -y]; }, H = 5.1, W = b.W, L = b.L;
-      for (const t of both) { t.skin("paint #f1efe9", [H, H + 0.85].map((h) => [[-L, -W], [L, -W], [L, W], [-L, W]].map(([x, y]) => P(x, y, h))), { base: true }); for (const k of [-1, 1]) { t.bar(band, P(-L - 0.05, k * (W + 0.04), H + 0.5), P(L + 0.05, k * (W + 0.04), H + 0.5), 0.12, 0.72); t.bar(band, P(k * (L + 0.04), -W, H + 0.5), P(k * (L + 0.04), W, H + 0.5), 0.12, 0.72); t.bar(line, P(-L, k * (W + 0.09), H + 0.05), P(L, k * (W + 0.09), H + 0.05), 0.1, 0.2); } }
-      pave(s, ccw([[-L, -W], [L, -W], [L, W], [-L, W]].map(([x, y]) => b.at(x, y))), "concrete #b9b5ab", 0.07); const n = max(1, Math.round((2 * L - 2) / 7)), rows = W > 7 ? [-W / 2, W / 2] : [0];
-      for (const v of rows) for (let i = 0; i < n; i++) {
-        const t = -L + ((i + 0.5) * 2 * L) / n; for (const q of both) q.bar("paint #e4e2dc", P(t, v, -0.2), P(t, v, H), 0.4); s.bar("concrete #d9d5ca", P(t - 1.9, v, 0.14), P(t + 1.9, v, 0.14), 1.1, 0.24);
-        for (const d of [-1.1, 1.1]) { s.bar("paint #eceae4", P(t + d - 0.35, v, 1), P(t + d + 0.35, v, 1), 0.5, 1.5); s.bar(band, P(t + d - 0.36, v, 1.95), P(t + d + 0.36, v, 1.95), 0.54, 0.4); s.bar("glass #2b343a", P(t + d - 0.2, v, 1.4), P(t + d + 0.2, v, 1.4), 0.54, 0.32); } for (const d of [-2, 2]) s.bar(line, P(t + d, v, 0), P(t + d, v, 0.8), 0.12);
-        s.bar("lamp #fff4dc", P(t - 1, v, H - 0.05), P(t + 1, v, H - 0.05), 0.6, 0.06);
-      }
-      if (!first) { // The tall price board, left blank, at the corner by the street.
-        const near = STREETS.map((q) => ({ q, far: besideLine(b.c, q.line).far })).sort((x, y) => x.far - y.far)[0].q, spots = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => b.at(x * (L + 1.6), y * (W + 1.6))).map((p) => ({ p, far: besideLine(p, near.line).far })).filter((q) => q.far > near.w + 0.8 && !built(q.p)).sort((x, y) => x.far - y.far)[0];
-        if (spots) { const [x, y] = spots.p, e = ground(x, y), U = (d, h) => [x + b.u[0] * d, e + h, -(y + b.u[1] * d)]; for (const t of both) { t.bar("paint #e4e2dc", U(-0.75, 0), U(-0.75, 6.4), 0.2); t.bar("paint #e4e2dc", U(0.75, 0), U(0.75, 6.4), 0.2); t.bar(band, U(-0.95, 5.7), U(0.95, 5.7), 0.3, 1.5); t.bar("paint #f1efe9", U(-0.85, 4), U(0.85, 4), 0.24, 1.7); } }
-      }
-    });
-    if (o.shop) { const r = ccw(meters(o.shop)), { side } = facing(r, midOf(ccw(meters(o.canopies[0])))); classrooms(s, light, r, 3.8, ["paint #ece9e1", band], { side, plain: true }); }
-  }
-  return { s, light, at: xy(group.at) };
-};
-/** The color of a dealership's band, and of the frame around its door. */
-const MAKES = { ford: "#23508f", audi: "#2a2c2e", bmw: "#2f74b5", mini: "#232527", chrysler: "#2f3336", gmc: "#a8322e", chevrolet: "#c9a13a", cadillac: "#2a2c2e", vw: "#1f3f73", hyundai: "#1f4a7f", jac: "#b8322e", kia: "#24282b", mazda: "#24282b", mg: "#b8322e", mitsubishi: "#c4302b", nissan: "#b52d34", peugeot: "#23344f", renault: "#2b2d2f", suzuki: "#2a56a0", toyota: "#c4302b", honda: "#c23a34", mercedes: "#26292c", acura: "#2f3336", otra: "#56636c" };
-const dealer = (e, i) => () => {
-  const s = shape(), light = shape(), both = [s, light], r = ccw(meters(e.ring)), band = `paint ${MAKES[e.brand] ?? MAKES.otra}`, H = min(12, max(5.2, e.top ?? 6)), gs = r.map((q) => ground(...q)), G = max(...gs), low = min(...gs) - 0.6, up = (h) => r.map((q) => [q[0], h, -q[1]]), { side, near } = facing(r, xy(e.at)), W = "metal #d9dbda";
-  for (const t of both) { t.skin(W, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #aaa59a", r, G + H); parapet([t], r, G + H, W, 0.6); }
-  for (const q of sidesOf(r)) {
-    const main = side && q.a[0] === side.a[0] && q.a[1] === side.a[1], P = (t, o, h) => q.P(t, o, G + h), h1 = min(H - 1.5, 5); if (q.l < 5) continue;
-    if (main || (side && q.l > 6 && q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.3)) { const l0 = main ? 0.5 : q.l * 0.05, l1 = main ? q.l - 0.5 : q.l * 0.95; for (const t of both) block(t, "glass #3d5160", P, l0, 0, l1, 0.08, 0.15, h1); const n = max(1, Math.round((l1 - l0) / 2.4)); for (let k = 0; k <= n; k++) { const t = l0 + ((l1 - l0) * k) / n; s.bar("metal #c9cdce", P(t, 0.12, 0.15), P(t, 0.12, h1), 0.07); } s.bar("metal #c9cdce", P(l0, 0.12, 2.7), P(l1, 0.12, 2.7), 0.07); for (const t of both) block(t, main ? band : "metal #e9eaea", P, 0, 0, q.l, main ? 0.9 : 0.25, h1, min(H - 0.1, h1 + 1.3)); }
-    else for (let t = 2; t + 2.4 < q.l; t += 6) block(s, "glass #46545c", P, t, 0, t + 2.4, 0.06, H * 0.55, H * 0.55 + 1);
-    if (main) { const c = q.l / 2, w = min(3.4, q.l / 3); for (const t of both) { for (const k of [-1, 1]) block(t, band, P, c + k * w - 0.35, 0, c + k * w + 0.35, 2.4, -0.3, H + 0.7); block(t, band, P, c - w - 0.35, 0, c + w + 0.35, 2.4, H, H + 0.7); } block(s, "glass #26323a", P, c - 1.5, 0.08, c + 1.5, 0.2, 0.05, 2.6);
-      // New cars in a row in front, where there is room before the street.
-      for (let t = 2, k = i; t < q.l - 1.5; t += 3.1, k++) { if (Math.abs(t - c) < w + 1) continue; const p = q.flat(t, 5.6); if (besideLine(p, near.q.line).far < near.q.w + 3.4 || onStreet(p, 2.6) || [3, 5.6, 8].some((d) => built(q.flat(t, d)))) continue; car(s, p, q.n, PAINTS[k % PAINTS.length]); } }
-  }
-  return { s, light, at: midOf(r) };
-};
-
-// ---------------------------------------------------------------- Shopping plazas, fire stations, police, prosecutors and courts
-const [PLAZAS, PUBLIC] = ["plazas", "public"].map((f) => JSON.parse(readFileSync(new URL(`./culiacan-${f}.json`, import.meta.url), "utf8")));
-/** The blank bands over the shops of a plaza, and the walls of the plazas. */
-const BANDS = ["#b5443a", "#2f5f8f", "#e0a83a", "#3f7a55", "#4a4d52", "#7a4a6b", "#d8d4ca", "#c07a35", "#2b8a92"].map((c) => `paint ${c}`), FRONTS = ["#ece6d8", "#e3d2b4", "#e9e7e1", "#d9c3a2", "#e6d9c8", "#dcd9d1"].map((c) => `paint ${c}`);
-/** Where the chains' shops already have their front on a wall, so a plaza leaves that part to them. */
-const HOSTED = Object.entries(SHOPS).flatMap(([key, groups]) => groups.flatMap((g) => g.shops.filter((o) => o.host).map((o) => ({ p: xy(o.at), wide: LOOKS[key].wide, host: meters(o.host) }))));
-const plaza = (e, i) => () => {
-  const s = shape(), light = shape(), both = [s, light], wall = FRONTS[i % FRONTS.length];
-  e.buildings.forEach((b, k) => {
-    const r = ccw(meters(b.ring)), H = min(30, max(4.6, b.top ?? 5.5)), gs = r.map((q) => ground(...q)), G = max(...gs), low = min(...gs) - 0.6, up = (h) => r.map((q) => [q[0], h, -q[1]]), { side, near } = facing(r, k ? midOf(r) : xy(e.at)), shops = HOSTED.filter((o) => len(midOf(o.host), midOf(r)) < 4).map((o) => ({ ...o, q: facing(o.host, o.p).side }));
-    for (const t of both) { t.skin(wall, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #aaa59a", r, G + H); parapet([t], r, G + H, wall, 0.7); } if (!side) return;
-    for (const q of sidesOf(r)) {
-      const P = (t, o, h) => q.P(t, o, G + h), main = q.a[0] === side.a[0] && q.a[1] === side.a[1], open = q.l > 6 && (main || (q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.3 && !built(q.flat(q.l / 2, 4)))); if (q.l < 3) continue;
-      if (!open) { for (let t = 4; t + 1.6 < q.l; t += 9) block(s, "metal #9da2a4", P, t, 0, t + 1.6, 0.05, 0, 2.3); continue; }
-      const n = max(1, Math.round(q.l / 5.2)), gap = q.l / n, taken = shops.filter((o) => o.q && len(o.q.a, q.a) + len(o.q.b, q.b) < 0.2).map((o) => { const w = min(o.wide, q.l - 0.4), t = min(q.l - w - 0.2, max(0.2, (o.p[0] - q.a[0]) * q.u[0] + (o.p[1] - q.a[1]) * q.u[1] - w / 2)); return [t, t + w]; }), y1 = min(H - 0.3, 4.35), y0 = 3.1;
-      for (let j = 0; j < n; j++) {
-        const a = j * gap, z = a + gap, off = taken.some(([x, y]) => x < z && y > a), band = BANDS[(i * 3 + k * 2 + j * 5 + (j >> 2)) % BANDS.length];
-        if (!off) { for (const t of both) { block(t, "glass #3d4d55", P, a + 0.3, 0, z - 0.3, 0.08, 0.35, 2.8); block(t, band, P, a + 0.25, 0, z - 0.25, 0.3, y0, y1); } block(s, "glass #26323a", P, a + gap / 2 - 0.55, 0.06, a + gap / 2 + 0.55, 0.14, 0.03, 2.4); for (const d of [-0.55, 0.55]) s.bar("metal #d5d9da", P(a + gap / 2 + d, 0.15, 0.03), P(a + gap / 2 + d, 0.15, 2.8), 0.06); s.bar("metal #c9cdce", P(a + 0.3, 0.1, 2.45), P(z - 0.3, 0.1, 2.45), 0.05); s.bar(wall, P(a, 0.12, 0), P(a, 0.12, y1), 0.36); }
-        for (let y = 4.9; y + 1.7 < H; y += 3.5) { block(s, "glass #46545c", P, a + 0.7, 0, z - 0.7, 0.07, y, y + 1.5); s.bar("metal #dfe2e2", P(a + gap / 2, 0.09, y), P(a + gap / 2, 0.09, y + 1.5), 0.06); }
-        if (j % 2 === 0 && main) { const p = q.flat(a + gap / 2, 5.8); if (besideLine(p, near.q.line).far > near.q.w + 3.2 && !onStreet(p, 2.6) && ![2.5, 5.8, 8.6].some((d) => built(q.flat(a + gap / 2, d)))) car(s, p, q.n, PAINTS[(i + j) % PAINTS.length]); }
-      }
-      for (let y = 4.9; y + 1.7 < H; y += 3.5) block(light, "glass #46545c", P, 0.7, 0, q.l - 0.7, 0.07, y, y + 1.5);
-      if (!taken.length) for (const t of both) block(t, "concrete #cfcbc1", P, 0, 0, q.l, 1.5, 2.88, 3.05); s.bar("concrete #cfcbc1", P(q.l, 0.12, 0), P(q.l, 0.12, y1), 0.36);
-    }
-    const c = midOf(r), n = min(8, 1 + Math.floor(area(r) / 260)); for (let j = 0; j < n; j++) { const p = [c[0] + side.u[0] * (j - (n - 1) / 2) * 7, c[1] + side.u[1] * (j - (n - 1) / 2) * 7]; if (holds(p, r)) s.box("metal #aab0b2", p[0], -p[1], 1.7, 1.3, G + H, G + H + 1); }
-  });
-  return { s, light, at: xy(e.at) };
-};
-/** Fire stations, police, prosecutors and courts: walls and trim. */
-const CIVIC = { b: ["paint #efe9dc", "paint #b8322c"], p: ["paint #eceeee", "paint #23406f"], f: ["paint #e9e7e0", "paint #5a2e3a"], j: ["paint #ece6d8", "paint #6b5138"] };
-const civic = (e) => () => {
-  const s = shape(), light = shape(), both = [s, light], [wall, trim] = CIVIC[e.kind];
-  e.buildings.forEach((b, k) => {
-    const r = ccw(meters(b.ring)), { side: q, near } = facing(r, k ? midOf(r) : xy(e.at)); classrooms(s, light, r, b.top, [wall, trim], { side: q, plain: true }); if (k || !q) return;
-    const g = max(ground(...q.a), ground(...q.b)), m = q.l / 2, w = min(e.kind === "j" ? 6 : 3.6, q.l / 2 - 0.3), top = max(3.3, b.top ?? 3.6), P = (t, o, h) => q.P(t, o, g + h);
-    if (e.kind === "b") { // Wide red doors for the engines, and one engine in front where there is room.
-      const n = max(1, min(4, Math.floor((q.l - 1) / 4.8))), from = m - (n * 4.8) / 2, h = min(3.9, top - 0.3); for (let i = 0; i < n; i++) { const a = from + i * 4.8 + 0.45, z = a + 3.9; for (const t of both) block(t, trim, P, a, 0, z, 0.16, -0.1, h); for (let y = 0.7; y < h - 0.2; y += 0.7) s.bar("paint #8f2621", P(a, 0.18, y), P(z, 0.18, y), 0.05); block(s, "glass #46545c", P, a + 0.4, 0.1, z - 0.4, 0.2, h * 0.55, h * 0.55 + 0.45); s.bar("paint #f1efe9", P(a - 0.2, 0.14, -0.1), P(a - 0.2, 0.14, h), 0.25); }
-      const at = (d) => q.flat(from + 2.4, d); if ([2, 5.5, 9].every((d) => !built(at(d)) && !onStreet(at(d), 0.6))) { const T = (t, o, y) => { const [x, z] = q.flat(from + 2.4 + t, o); return [x, ground(...at(5.5)) + y, -z]; }; for (const t of both) { block(t, "paint #c22f29", T, -1.2, 2.2, 1.2, 7, 0.6, 2.9); block(t, "paint #c22f29", T, -1.2, 7.1, 1.2, 9, 0.6, 2.7); } block(s, "paint #f1efe9", T, -1.23, 2.2, 1.23, 9.02, 1.2, 1.4); block(s, "glass #26323a", T, -1.1, 8.9, 1.1, 9.06, 1.6, 2.5); s.bar("metal #c9cdce", T(-0.4, 2.2, 3.1), T(-0.4, 8, 3.1), 0.1); s.bar("metal #c9cdce", T(0.4, 2.2, 3.1), T(0.4, 8, 3.1), 0.1); for (let o = 2.4; o < 8; o += 0.5) s.bar("metal #c9cdce", T(-0.4, o, 3.1), T(0.4, o, 3.1), 0.06); for (const x of [-1.15, 1.15]) for (const o of [3.4, 8]) block(s, "paint #232527", T, x - 0.15, o - 0.5, x + 0.15, o + 0.5, 0, 1); }
-      return;
-    }
-    for (const t of both) block(t, trim, P, m - w, 0, m + w, 2.4, min(3, top - 0.4), min(3.6, top + 0.2)); block(s, "glass #2c3940", P, m - w * 0.6, 0.06, m + w * 0.6, 0.18, 0.05, 2.6); for (const d of [-0.6, -0.2, 0.2, 0.6]) s.bar("metal #dfe2e2", P(m + d * w, 0.22, 0.05), P(m + d * w, 0.22, 2.6), 0.07);
-    const n = e.kind === "j" ? 5 : 2; for (let i = 0; i < n; i++) { const t = m - w + 0.25 + ((2 * w - 0.5) * i) / (n - 1); for (const v of both) v.bar(e.kind === "j" ? "stone #d8cdb8" : "concrete #c9c4b8", P(t, 2.1, -0.3), P(t, 2.1, min(3, top - 0.4)), e.kind === "j" ? 0.45 : 0.28); } for (let i = 0; i < 3; i++) block(s, "concrete #c9c4b8", P, m - w, 0, m + w, 2.4 + i * 0.35, -0.5, 0.02 - i * 0.12);
-    for (let t = 2.5; t < q.l - 2; t += 3.2) { if (Math.abs(t - m) < w + 1.4) continue; const p = q.flat(t, 6); if (besideLine(p, near.q.line).far < near.q.w + 3.4 || onStreet(p, 2.6) || [3, 6, 8.5].some((d) => built(q.flat(t, d)))) continue; car(s, p, q.n, e.kind === "p" ? "paint #eceeee" : PAINTS[Math.round(t) % PAINTS.length]); }
-  });
-  return { s, light, at: xy(e.at) };
-};
-
-// ---------------------------------------------------------------- Bus stops
-/** The stops that OpenStreetMap has, each group within 430 m as one model. */
-const STOPS = JSON.parse(readFileSync(new URL("./culiacan-bus.json", import.meta.url), "utf8"));
-const busStops = (group) => () => {
-  const s = shape(), light = shape(), GREEN = "paint #2f6b52", M = "metal #8d9396";
-  for (const o of group.stops) {
-    const p = xy(o.at), { near } = facing([[p[0] - 5, p[1] - 5], [p[0] + 5, p[1] - 5], [p[0] + 5, p[1] + 5], [p[0] - 5, p[1] + 5]], p), l = near.q.line.slice(1).map((b, i) => [near.q.line[i], b]).sort((a, b) => besideLine(p, a).far - besideLine(p, b).far)[0], u = [(l[1][0] - l[0][0]) / len(...l), (l[1][1] - l[0][1]) / len(...l)]; let n = [-u[1], u[0]]; if ((p[0] - l[0][0]) * n[0] + (p[1] - l[0][1]) * n[1] < 0) n = [-n[0], -n[1]];
-    const out = max(0, near.q.w + 1.6 - besideLine(p, l).far), c = [p[0] + n[0] * out, p[1] + n[1] * out], g = ground(...c), P = (t, v, h) => [c[0] + u[0] * t + n[0] * v, g + h, -(c[1] + u[1] * t + n[1] * v)];
-    for (const t of [s, light]) { t.bar(M, P(-2.4, -0.4, -0.2), P(-2.4, -0.4, 2.9), 0.09); t.bar(GREEN, P(-2.4, -0.7, 2.55), P(-2.4, -0.1, 2.55), 0.06, 0.6); } s.bar("paint #f1efe9", P(-2.4, -0.6, 2.55), P(-2.4, -0.2, 2.55), 0.08, 0.36);
-    if (o.roof) { for (const t of [s, light]) { block(t, GREEN, P, -2, -0.6, 2, 1.1, 2.55, 2.7); for (const k of [-1.8, 1.8]) t.bar(M, P(k, 0.9, -0.2), P(k, 0.9, 2.55), 0.1); } block(s, "glass #9fb2b8", P, -1.8, 0.92, 1.8, 0.98, 0.5, 2.2); s.bar("metal #6d7276", P(-1.4, 0.5, 0.45), P(1.4, 0.5, 0.45), 0.4, 0.07); for (const k of [-1.1, 1.1]) s.bar(M, P(k, 0.5, 0), P(k, 0.5, 0.42), 0.08); }
-  }
-  return { s, light, at: xy(group.at) };
-};
 
 const S360 = (page) => `https://www.sinaloa360.com/${page}/ (Fotografía: Miguel Angel Victoria / Sinaloa 360, CC BY 4.0)`, FROM = "Outlines and paths are from OpenStreetMap.";
+/** What the files of the five best-known landmarks share with this one. Each has a file of its own: culiacan-catedral.mjs, culiacan-lomita.mjs, culiacan-dorados.mjs, culiacan-constitucion.mjs and culiacan-aeropuerto.mjs. */
+const KIT = { LAT, LON, KX, KY, xy, ground, scene, shape, plain: plainShape, pave, cut, area, ccw, inset, grow, strip, lerp, len, away, turned, frame, slab, tier, bank, railing, floods, block, pipe, bed, bench, bollard, up3: typeof up3 === "undefined" ? undefined : up3, wallAlong, clipped, fanPalm, palmTuft, car, carPark, holds, sidesOf, lid, cross, sub, round };
+/** A model from one of those files, read only when it is drawn. */
+const from = (file, name) => async () => (await import(`./culiacan-${file}.mjs`))[name](KIT);
 const ALL = {
   "plazuela-obregon": { make: square, open: true, building: "w1480969314", name: "Quiosco de la Plazuela Obregón", notes: `${FROM} The bandstand's shape and colors are estimated from ${photo("Kiosko de la Obregon.jpg")}, and the side with its steps is a guess. The paving, planted beds and benches of the square and the paving of Paseo del Ángel are simplified, with estimated widths and colors.` },
   "mia-culiacan": { make: mia, building: "w292374355", name: "Museo y Teatro MIA", notes: `${FROM} The glass front with its slanted braces, the beam and the balcony are drawn from ${photo("Teatro MIA.jpg")}. The height of about 15.5 m is from Google Open Buildings 2.5D Temporal (2023). The other sides are plain.` },
   "parque-revolucion-culiacan": { make: revolution, open: true, building: "w183266131", name: "Parque Revolución", notes: `${FROM} The clock tower is drawn from ${photo("Torre reloj monumental del Parque Revolución.jpg")}. Its height of about 11 m and its place beside the mapped fountain are estimated. The chess tables are from ${photo("Mesas de ajedrez al aire libre.jpg")}, and their places are estimated.` },
-  "la-lomita-culiacan": { make: lomita, building: "w281789881", name: "La Lomita", notes: `${FROM} The folded roof, the entrance and the tall windows are drawn from photos at ${S360("la-lomita")} and ${photo("Vista panorámica de Culiacán.jpg")}. Heights of 19 to 22 m are estimated from its length on the map. The pictures in the stained glass are works of art, so the glass is plain. The low annex at the south end is left out.` },
-  "la-lomita-terraza": { make: terrace, open: true, building: "w281789883", name: "Mirador de La Lomita", notes: `${FROM} The cross, the railing, the clipped trees and the stairs are drawn from photos at ${S360("la-lomita")}. The cross's height of about 33 m, its place and the places of the trees are estimated.` },
-  "estadio-dorados": { make: dorados, open: true, building: "w665630739", name: "Estadio Dorados", notes: `${FROM} The stands, the roof and the colors are drawn from photos at ${S360("estadio-banorte-los-dorados-sinaloa")}. All heights are estimated, with Google Open Buildings 2.5D Temporal (2023) as a guide. Advertising is left out.` },
-  "aeropuerto-terminal": { make: terminal, building: "w27033890", name: "Aeropuerto Internacional de Culiacán", gates: () => { const { flat } = airport(), to = (p) => { const [x, y] = flat(p); return [LAT + y / KY, LON + x / KX].map((v) => Math.round(v * 1e7) / 1e7); }; return [{ width: 20, height: 3.4, ends: [[20, -21], [-30.5, -21]].map(to) }]; }, notes: `${FROM} The porch, its two round glass stairs, the arched roof and the glass front toward the planes are drawn from photos at ${S360("aeropuerto-internacional-de-culiacan")}. The height of about 12.6 m agrees with Google Open Buildings 2.5D Temporal (2023). Lettering, logos and the statue are left out.` },
-  "aeropuerto-plataforma": { make: apron, open: true, building: "w27033880", name: "Plataforma del Aeropuerto de Culiacán", notes: `${FROM} Plain planes without an airline's colors stand at mapped stands. The walkways, the control tower (about 19 m) and the mast are drawn from photos at ${S360("aeropuerto-internacional-de-culiacan")}, and their sizes and places are estimated, as are the carts.` },
+  "catedral-de-culiacan": { make: from("catedral", "cathedral"), building: "w139261069", name: "Catedral de Nuestra Señora del Rosario", notes: `${FROM} The outline is from the map. The heights, windows, towers and dome were measured in photos at ${S360("catedral-de-culiacan")}: the front straight on, with its 25 m on the map as the scale, and an aerial view fitted to the outline. That gives about 52 m to the crosses, give or take 2 m. The north side is drawn like the south one. The statue on the gable, the inscription and the pictures in the stained glass are left out.` },
+  "catedral-atrio": { make: from("catedral", "forecourt"), open: true, building: "w196801460", name: "Atrio de la Catedral de Culiacán", notes: `${FROM} The stairs, the fence and its gates, the lanterns, the red bed and the palms stand where photos at ${S360("catedral-de-culiacan")} show them, measured from one aerial view. The map's ground is higher along the avenue than it really is, so the number of steps you see changes from end to end. The north side of the fence is estimated.` },
+  "la-lomita-culiacan": { make: from("lomita", "church"), building: "w281789881", name: "La Lomita", notes: `${FROM} The rest is drawn from the photos at ${S360("la-lomita")} alone. Six matched to the outline at once give feet 19.5 m apart and 23 m wide, peaks 18 to 20 m high and the side windows, to within about a meter. Estimated: the roof's thickness, the folds of the side walls, doors, steps, the east side and the parish house. The stained glass shows works of art, so its panes are a plain mosaic. Banners and lettering are left out.` },
+  "la-lomita-terraza": { make: from("lomita", "terrace"), open: true, building: "w281789883", name: "Mirador de La Lomita", notes: `${FROM} Everything else is drawn from the photos at ${S360("la-lomita")} alone. The cross, 30.5 m high with arms 13 m wide, its place and the places of the trees and lamp posts were measured in them, to within a meter or two. The terrace is level, as in the photos, so its stone wall is as high as the map's smoother hill lets it be, and lower than the real one. Estimated: how thick the cross is from front to back, the bells, the size of the paving slabs, the planters and the railing.` },
+  "estadio-dorados": { make: from("dorados", "stadium"), open: true, building: "w665630739", name: "Estadio Dorados", notes: `${FROM} Drawn from photos at ${S360("estadio-banorte-los-dorados-sinaloa")}, ${photo("DoradosSinaloa.jpg")} (Arcklp, CC BY-SA 4.0) and ${photo("Estadio Banorte.jpg")} (JonnyMayoral89, CC BY-SA 4.0). Measured in them, scaled by the field's lines: stands, rows, aisles, roof, floodlights. Estimated: rooms and stairs under the stands, ticket windows, parking and the level ground it stands on. Names and ads are left out.` },
+  "aeropuerto-terminal": { make: from("aeropuerto", "terminal"), building: "w27033890", name: "Aeropuerto Internacional de Culiacán", gates: () => { const { flat, on } = airport(), up = (v) => on(-5.3, v, 0)[1], to = (p) => { const [x, y] = flat(p); return [LAT + y / KY, LON + x / KX].map((v) => Math.round(v * 1e7) / 1e7); }; return [{ width: 20, height: Math.round(((up(-21) + up(41)) / 2 + 2.95 - up(-21)) * 10) / 10, ends: [[20, -21], [-30.5, -21]].map(to) }]; }, notes: `Outline: OpenStreetMap. Photos: ${S360("aeropuerto-internacional-de-culiacan")}; https://commons.wikimedia.org/wiki/File:Hpim2154kn4.jpg (CC BY-SA 3.0); https://commons.wikimedia.org/wiki/File:Aeropuerto_Culiacan.jpg (public domain). Sized in them, with heights to within about 1 m: the front of the porch, its window and glass drums. Estimated: the roof's curve, columns, canopy, doors, island and sails. Roof machines are made up. Left out: lettering, logos, the statue.` },
+  "aeropuerto-plataforma": { make: from("aeropuerto", "apron"), open: true, building: "w27033880", replaces: ["w669909600", "w669909601", "w669909602"], name: "Plataforma del Aeropuerto de Culiacán", notes: `Outline, stands and the tower's outline: OpenStreetMap. Photos: ${S360("aeropuerto-internacional-de-culiacan")}; https://commons.wikimedia.org/wiki/File:Hpim2153zd7.jpg and https://commons.wikimedia.org/wiki/File:Hpim2154kn4.jpg (CC BY-SA 3.0). Estimated from them: the tower (16.7 m to its roof), offices, masts, bridges, carts, lines and lawns. Made up: which stands are taken and where carts wait. Planes have no airline's colors.` },
   ...Object.fromEntries(["sur", "centro", "norte"].map((part, i) => [`aeropuerto-pista-${part}`, { make: runway(i), open: true, partly: true, building: "w27033852", name: "Pista del Aeropuerto de Culiacán", notes: `${FROM} Its 45 m of width and 2,300 m between the thresholds are from https://www.airport-technology.com/projects/federal-de-bachigualato-international-airport-culiacn-airport/. The map's line is 124 m longer, and which end those meters belong to is estimated. Markings, lights and the widths of the taxiways are typical ones.` }])),
-  "aeropuerto-estacionamiento": { make: airportParking, open: true, building: "w417053853", name: "Estacionamiento del Aeropuerto de Culiacán", notes: `${FROM} The lines of the bays, the lamps and the sails over the path are estimated.` },
+  "aeropuerto-estacionamiento": { make: from("aeropuerto", "parking"), open: true, building: "w417053853", name: "Estacionamiento del Aeropuerto de Culiacán", notes: `Aisles, roads and crossings: OpenStreetMap. Photos: ${S360("aeropuerto-internacional-de-culiacan")}; https://commons.wikimedia.org/wiki/File:Aeropuerto_Culiacan.jpg (public domain). Lamps, mast, curbs, palms, hedges and trees follow them. Estimated: where those stand, the bays, sails, barriers, fence and plain cars.` },
   "estadio-tomateros": { make: tomateros, open: true, building: "w615782484", name: "Estadio de los Tomateros de Culiacán", notes: `${FROM} The stands, the roof in waves, the screen over the entrance and the scoreboard are drawn from photos at ${S360("estadio-de-los-tomateros-de-culiacan")} and simplified. All heights are estimated, with Google Open Buildings 2.5D Temporal (2023) as a guide. The field is placed by the shape of the outline.` },
   "puente-negro": { make: blackBridge, open: true, building: "w139144821", name: "Puente Negro", notes: `${FROM} The arched trusses, girders and piers are drawn from photos at ${S360("puente-negro-en-culiacan-sinaloa")}. The length of each truss (56 m), its height (11 m) and where the third one stands are estimated.` },
   "asta-monumental": { make: pole, open: true, building: "n1460579476", name: "Asta Monumental", notes: `Its place is from OpenStreetMap. The mast's 75 m, and 77 m with its lightning rod, are from the page below. Wikipedia gives 50 m for the whole program of such flagpoles, not for this one. Its thickness and base are estimated from photos at ${S360("asta-bandera-monumental")}. The flag is left out.` },
-  "parque-constitucion": { make: constitution, open: true, building: "w469328712", name: "Parque Constitución", notes: `${FROM} The courts, fields and pools lie where the map has them. Their colors and lines are typical ones, and the roof over the pools is estimated from the satellites' 10 m.` },
+  "parque-constitucion": { make: from("constitucion", "park"), open: true, building: "w469328712", name: "Parque Constitución", notes: `${FROM} Courts, fields, track, pools, roofs, walks and car park are measured from its outlines. The tennis courts, frontón, pool roof, open-air theater, plaza and Salón de la Fama follow an aerial photo by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0), https://www.sinaloa360.com/parque-las-riberas-de-culiacan/. Estimated: heights, the look and colors of the southern courts and their roofs, gates, fence, lamps, benches, bins, small stands and planted beds.` },
+  "zoologico-culiacan": { make: from("constitucion", "zoo"), open: true, building: "w197322396", name: "Zoológico de Culiacán", notes: `${FROM} The entrance hall's roof, the big aviary, the ribbed roof with skylights, the round basin, the cages, the orange roof and the walls follow an aerial photo by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0), https://www.sinaloa360.com/parque-las-riberas-de-culiacan/. The paths in the southwest are the map's. The way from the entrance to them, the yards for animals between them, their shelters and rocks, everything under the entrance roof, and heights are estimated. No animals, murals or lettering are drawn.` },
+  "estadio-borrego": { make: from("constitucion", "baseball"), open: true, building: "w1482653553", name: "Estadio Gloria Guadalupe Borrego", notes: `${FROM} The field and the bent grandstand lie on their outlines there, and the grandstand's height of about 7 m is the one that the map had. No open photo was found, so its steps and roof, the infield, the nets, dugouts, fence and colors are typical ones.` },
   "parque-87-juegos": { make: fair, open: true, building: "w469330047", name: "Parque Culiacán 87", notes: `The Ferris wheel, the deck on scaffolding and the tables are drawn from ${photo("Parque 87.jpg")} (CC BY-SA 4.0), whose coordinates give the place. Heights and the exact spots are estimated.` },
   "parque-87-tobogan": { make: slide, open: true, building: "w1446639803", name: "Tobogán del Parque 87", notes: `${FROM} The slide's height of about 7.5 m and its colors are estimated.` },
   "parque-87-beisbol": { make: diamonds, open: true, building: "w1481441550", name: "Campos de béisbol del Parque 87", notes: `${FROM} Which corner is home is read from the shape of each field.` },
@@ -2016,15 +1221,9 @@ const ALL = {
   "puente-arcos-tamazula": { make: arches, open: true, building: "w475153307", name: "Puente peatonal del río Tamazula", notes: `${FROM} The arches and the winding ramp are drawn from photos at ${S360("parque-las-riberas-de-culiacan")} and ${photo("Culiacan bridge2019.jpg")} (CC BY-SA 4.0), whose coordinates give the bridge. Heights are estimated.` },
   ...Object.fromEntries(Object.keys(STRETCH).map((k) => [`riberas-${k}`, { make: riverside(k), open: true, partly: true, building: k === "isla" ? "w132768064" : "r12140667", name: k === "isla" ? "Isla de Orabá" : "Parque Las Riberas", notes: `${FROM} The lanes and lines of the cycle path, its lamps, bins, the climbing frame and the painted skate park are drawn from photos at ${S360("parque-las-riberas-de-culiacan")}. The widths of the paths, the distance between lamps, the size of the skate park and the heights of the footbridges are estimated. Walks that no photo shows have plain colors.` }])),
   "puente-humaya": { make: () => bimodal(HUMAYA, DECK2, [[0.09, 13], [0.36, 14.5], [0.64, 14.5], [0.91, 13]]), open: true, building: "w1067696347", name: "Puente peatonal del río Humaya", road: { height: DECK2, width: 4.6, ends: HUMAYA }, notes: `${FROM} The white masts and cables are drawn from aerial photos at ${S360("parque-las-riberas-de-culiacan")}, which show it beside its sister, Puente Bimodal. The number of masts, their height and the deck's are estimated.` },
-  "quintas-acueducto": { make: aqueduct, open: true, building: "w139610113", name: "Arcos de Las Quintas", notes: `The wall of arches on the median of Bulevar Xicoténcatl, whose outline is from INEGI. Only news photos show it (luznoticias.mx, July 22, 2023, and tusbuenasnoticias.com), so they served for its general shape and color, and nothing was copied. They show about 17 arches. The 24 drawn here, the height of about 3.1 m and where the wall starts and ends are estimated.` },
-  "quintas-fuente": { make: archFountain, building: "w139632202", name: "Fuente de los Arcos de Las Quintas", notes: `Outline: Overture Maps. The four arches, the brick and the white basin follow one news photo (luznoticias.mx, July 22, 2023) for their general shape. Nothing was copied. The height of about 5 m is estimated from the cars beside it.` },
-  "quintas-chimenea": { make: chimney, open: true, building: "w139632250", name: "El Pitón de La Aurora", notes: `The round street is from OpenStreetMap. The chimney's foot with eight sides, its shaft and crown follow news photos (luznoticias.mx, July 22, 2023, and tusbuenasnoticias.com, May 25, 2026) for their general shape. Nothing was copied. No source gives its height, so the 19 m are estimated from the width of the island.` },
   "quintas-camellones-sur": { make: xicotencatl(false), open: true, partly: true, building: "w139610113", name: "Bulevar Xicoténcatl", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
   "quintas-camellones-norte": { make: xicotencatl(true), open: true, partly: true, building: "w139632202", name: "Bulevar Xicoténcatl", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
   "aguaruto-penitenciaria": { make: prison, open: true, building: "w1100700995", name: "Centro Penitenciario de Aguaruto", notes: `OpenStreetMap has no outline of the prison yet, so this uses the number of the street beside it. Name and spot: INEGI's DENUE (2026). Blocks: Overture Maps, as high as Google Open Buildings 2.5D Temporal (2023) reads. Which blocks belong to it, the line of the wall and its 5 m are estimated, and colors and windows are typical ones. Watchtowers, gates and everything inside are left out on purpose.` },
-  "costco": { make: costco, building: "w314799262", replaces: ["w615721288"], name: "Costco", notes: `${FROM} The height of about 11 m is from Google Open Buildings 2.5D Temporal (2023). No open photo of it was found, so the panels, their colors, the porch and what stands on the roof are typical ones. Its signs are left out.` },
-  "costco-estacionamiento": { make: () => carPark(ZONES.costco, { solid: [ZONES.costco.porch, ZONES.costco.pumps] }), open: true, building: "w592841643", name: "Estacionamiento de Costco", notes: `${FROM} The aisles are the map's. The bays beside them, the lamps and the plain cars are estimated.` },
-  "costco-gasolinera": { make: pumps, open: true, building: "w1464251250", name: "Gasolinera de Costco", notes: `${FROM} The roof's outline and the lanes are the map's. Its height, posts and pumps are typical ones, and its signs are left out.` },
   "forum-estacionamiento": { make: forumPark, open: true, building: "w139817196", name: "Estacionamiento de Forum Culiacán", notes: `${FROM} The aisles are the map's. The clipped trees in yellow curbs, the palms and the white lamps are drawn from photos at ${S360("forum-culiacan")}. The white parking deck beside the store is from an aerial photo at ${S360("parque-las-riberas-de-culiacan")}, and its outline is read from Google Open Buildings 2.5D Temporal (2023). Their places, the bays and the plain cars are estimated.` },
   "uas-deportes": { make: uasSports, open: true, building: "w291847753", name: "Ciudad Universitaria", notes: `${FROM} The ballparks and their stands, the track, the pool, the blue masts, the clipped trees and the orange gate follow aerial photos at ${S360("universidad-autonoma-de-sinaloa")}. The sizes of the stands, the exact spots of the masts and trees, the parking bays and the cars are estimated. Lettering is left out.` },
   "uas-polideportivo": { make: sportsHall, building: "w268795875", replaces: ["w268795875"], name: "Polideportivo de la UAS", notes: `${FROM} The vault, its white ribs, the blue base and the glass ends follow an aerial photo at ${S360("universidad-autonoma-de-sinaloa")}. The height of about 15 m is from Google Open Buildings 2.5D Temporal (2023). The number of ribs and windows is estimated.` },
@@ -2038,40 +1237,24 @@ const ALL = {
   "palacio-gobierno-explanada": { make: palaceSquare, open: true, building: "w292128694", name: "Explanada del Palacio de Gobierno", notes: `${FROM} The lawns, the walks and the edge of the square are the map's. The dark plates, the low walls and the steps follow an aerial photo at ${S360("palacio-de-gobierno-de-sinaloa")}. The lamps, the clipped trees and the size of the plates are estimated. The flagpole stands bare.` },
   "ayuntamiento-jardin": { make: cityHallGarden, open: true, building: "w292374363", name: "Jardín del Ayuntamiento", notes: `The two fountains, the white fence, the brick walk, the lamps and the paved side under palms follow photos at ${S360("palacio-municipal-de-culiacan")}. Sizes and spacing are estimated. The advertising screen is left out, and the flagpole stands bare.` },
   "hotel-san-luis-lindavista": { make: hillHotel, building: "w292109049", replaces: ["w292109049", "w292109051"], name: "Hotel San Luis Lindavista", notes: `${FROM} The tower with its bands of glass, slanted bays and blue roof, the upper wing with its hanging glass box, and the pool follow aerial photos at ${S360("la-lomita")}, without the lettering. Heights follow Google Open Buildings 2.5D Temporal (2023). The inner courts, the back and the number of windows are estimated.` },
-  "la-lomita-ladera": { make: lomitaHill, open: true, building: "w190387319", name: "Escalinata de La Lomita", notes: `${FROM} The stone wall with its lamps, the wide steps at the street, the lamp posts, the tents and the fence follow photos at ${S360("la-lomita")}. Their sizes and spacing are estimated. The wall looks lower than it is, since the ground here is smoother than the real hill.` },
+  "la-lomita-ladera": { make: from("lomita", "stairs"), open: true, building: "w190387319", name: "Escalinata de La Lomita", notes: `${FROM} Everything else is drawn from the photos at ${S360("la-lomita")} alone: flights with landings between blue-gray side walls, small lamps in them, the gate, eight wide steps at the street, lamp posts, low dry walls and the fence on its stone wall. The stairs have 115 steps in nine flights here. Their number, the landings and the slope are estimated, since they follow the map's smoother hill. So are the places of the trees.` },
   "galerias-san-miguel": { make: galerias, building: "w177421432", name: "Galerías San Miguel", notes: `${FROM} The plain pale boxes, the glass pyramids and the steel shades follow the background of aerial photos at ${S360("la-lomita")}, without signs. The heights of the parts follow Google Open Buildings 2.5D Temporal (2023). No open photo of the front was found, so the way in, the base and the parking deck are estimated.` },
   "puente-peatonal-galerias": { make: () => overpass([[3007.4, -1434.1], [3005.7, -1428.8], [3031.4, -1420.1], [3036, -1418.4]], [0, 63.6, 65.4, 70.8]), open: true, building: "w130718883", name: "Puente peatonal de Galerías", notes: `${FROM} Its height, posts and railings are estimated.` },
   "tecnologico-culiacan-frente": { make: itcFront, open: true, building: "w140045355", name: "Acceso del Tecnológico de Culiacán", notes: `${FROM} The edge of the campus and the service roads are the map's. No openly licensed photo was found, so the fence, the gates, the bays, the trees and the plain cars are estimated.` },
-  "ley-tres-rios-estacionamiento": { make: leyPark, open: true, building: "w190387320", name: "Estacionamiento de Ley Tres Ríos", notes: `${FROM} The aisles are the map's. The shades over the bays follow an aerial photo at ${S360("parque-las-riberas-de-culiacan")}. Their places, the bays, the lamps and the plain cars are estimated.` },
   ...Object.fromEntries(Object.entries(ZONES.underpasses).map(([k, u]) => [`paso-${k}`, { make: underpass(k), open: true, building: u.way, name: u.name, notes: `${FROM} The covered stretch is as long as the map's tunnel. The map gives no depth, so the 7.2 m, the ramps of 62 to 70 m, the walls, the railings and the lamps are estimated.` }])),
   ...Object.fromEntries(Object.entries(ZONES.bridges).map(([k, b]) => [`vial-${k}`, { make: roadBridge(k), open: true, building: b.way, name: b.name, notes: `${FROM} The road's height is the map's estimate. Beams, wall piers and railings follow aerial photos of the city's river bridges at ${S360("parque-las-riberas-de-culiacan")}. The piers' places, the lamps and all sizes are estimated.` }])),
   "explanada-asta": { make: meeting, open: true, building: "w1480977647", name: "Explanada del Asta Bandera", notes: `${FROM} The lawns, the pool and the paving are drawn from an aerial photo at ${S360("parque-las-riberas-de-culiacan")}. Lettering and the flag are left out.` },
   "jardin-botanico-estanque": { make: lilies, open: true, building: "w179930786", name: "Jardín Botánico Culiacán", notes: `${FROM} The lily pond is drawn from photos at ${S360("jardin-botanico-culiacan")}. The garden's artworks are left out.` },
   ...Object.fromEntries(Object.entries(GROUNDS).map(([id, g]) => [id, { make: grounds(g), open: true, building: g.building, name: g.name, notes: `${FROM} Colors and lines are typical ones.` }])),
-  "aguaruto-plazuela": { make: townSquare, open: true, building: "w273009379", name: "Plazuela de Aguaruto", notes: `${FROM} The kiosk's spot and size, the high roof and the town hall are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). No open photo of the kiosk was found, so its shape, the walks, beds and lamps are typical ones. Roof and court from a photo at tvpacifico.mx/noticias/319996, town hall from one at riodoce.mx/2020/01/03 (Amenaza de bomba en Aguaruto). Its signs and pictures are left out.` },
-  "aguaruto-parroquia": { make: parish, open: true, building: "n2778996554", name: "Parroquia de San Bartolomé Apóstol", notes: `OpenStreetMap has no outline of the church yet, so this uses the town's own number there. Outline: Overture Maps. Name and spot: INEGI's DENUE (2026). The front, bell wall, cross and fence are drawn from a photo by the city's culture institute (IMCC) in tusbuenasnoticias.com, "Fiestas Patronales de San Bartolomé 2025". Heights are estimated from it. The sides are plain because no photo shows them.` },
+  "aguaruto-plazuela": { make: townSquare, open: true, building: "w273009379", name: "Plazuela de Aguaruto", notes: `${FROM} The kiosk's spot and size are from Overture Maps. No open photo of it was found, so its shape, the walks, beds and lamps are typical ones.` },
   "aguaruto-panteon": { make: cemetery, open: true, building: "w294293568", name: "Panteón Aguaruto", notes: `${FROM} Each tomb stands where Overture Maps has an outline, as high as Google Open Buildings 2.5D Temporal (2023) reads, within 1.3 to 3.2 m. Their colors and crosses are typical ones. The name is from INEGI's business directory (DENUE, 2026).` },
   "aguaruto-cam-10": { make: schoolYard, open: true, building: "w294293590", name: "Centro de Atención Múltiple 10", notes: `${FROM} Roofs and heights are from Overture Maps and Google Open Buildings 2.5D Temporal (2023). Colors and windows are typical ones. The name is from INEGI's business directory (DENUE, 2026).` },
   "aguaruto-beisbol": { make: townDiamond, open: true, building: "w294293581", name: "Campo de béisbol de Aguaruto", notes: `${FROM} Which corner is home is read from the shape of the field.` },
   "aguaruto-lopez-mateos": { make: avenue, open: true, building: "w765951831", name: "Avenida Adolfo López Mateos", notes: `${FROM} The map has two roadways 6 to 9 m apart. The grass between them is estimated.` },
   "aguaruto-carretera": { make: highway("west"), open: true, building: "w776254366", name: "Carretera Culiacán - Altata", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
   "aguaruto-carretera-oriente": { make: highway("east"), open: true, building: "w129171259", name: "Carretera Culiacán - Altata", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
-  "teatro-pablo-de-villavicencio": { make: theater, building: "w196585090", name: "Teatro Pablo de Villavicencio", notes: `The outline is from OpenStreetMap, and the heights of the hall and the stage are from Google Open Buildings 2.5D Temporal (2023). The closed ribbed block, the concrete eave, the glass and the steps follow a photo by the Instituto Sinaloense de Cultura at isic.gob.mx/con-mas-de-4-millones-de-pesos-remodelaran-camerinos-del-teatro-pablo-de-villavicencio. Its lettering is left out. The other sides and the forecourt are estimated.` },
-  "explanada-culiacan": { make: explanada, open: true, building: "w1455082415", name: "Explanada Culiacán", notes: `The outline is from OpenStreetMap, and every hall's height is from Google Open Buildings 2.5D Temporal (2023), which also shows the open patios and the balloon. The glass front, dark steel and blue ribbed panels follow a news photo at bieninformado.mx/abre-sus-puertas-explanada-culiacan. The balloon is named at centrourbano.com/revista/inmobiliario/gicsa-explanada-culiacan-malltertainment. Its colors, the shades and the other walls are estimated. Signs are left out.` },
-  "explanada-estacionamiento": { make: explanadaLots, open: true, building: "w773555480", name: "Estacionamiento de Explanada Culiacán", notes: `${FROM} The edges, bays, lamps, trees and plain cars are estimated around the aisles.` },
-  "paseo-azahares": { make: azahares, open: true, building: "w1071943819", name: "Plaza Paseo Azahares", notes: `OpenStreetMap has only its aisles, so this uses the number of one of them. The plaza's spot is from Overture Maps' places and its address, Calzada Aeropuerto 7071, from arcomexico.com/arco-mexico-paseo-azahares. Outlines are from Overture Maps and heights from Google Open Buildings 2.5D Temporal (2023). Colors, umbrellas, lattice and the tall slab follow photos on that page. Signs are left out, and the sides that no photo shows are estimated.` },
-  "hospital-angeles": { make: hospital, building: "w290641332", name: "Hospital Ángeles Culiacán", notes: `The outline and its six floors are from OpenStreetMap, and the height of each wing from Google Open Buildings 2.5D Temporal (2023). The white walls with long rows of windows follow a photo at tusbuenasnoticias.com/noticias/sinaloa/2026/10/01/65184-hospital-angeles-culiacan-inaugura-nueva-torre-de-alta-especialidad, where only one side shows. The rest is estimated.` },
-  "hospital-angeles-torres": { make: hospitalTowers, building: "w290641334", name: "Torres de consultorios del Hospital Ángeles", notes: `The older tower's outline is from OpenStreetMap and its height from Google Open Buildings 2.5D Temporal (2023). The second tower opened in October 2026 and no open map has it yet, so its place, size and height are estimated from photos at tusbuenasnoticias.com/noticias/sinaloa/2026/10/01/65184-hospital-angeles-culiacan-inaugura-nueva-torre-de-alta-especialidad and noroeste.com.mx. They also show the dark shaft and the square windows. The sign is left out.` },
-  "cinepolis-sendero": { make: cineFront("casa-ley-2", [-160, 2790], [0.58, -0.81], 14), open: true, building: "n12551976436", name: "Cinépolis Sendero", notes: `The mall's outline and the cinema's spot are from OpenStreetMap, and the height is from Google Open Buildings 2.5D Temporal (2023). Which wall holds its front, and the front itself, are estimated. Signs are left out.` },
-  "cinepolis-san-isidro": { make: cineFront("casa-ley-san-isidro", [2311, -4800], [0.0168, -0.9999], 13), open: true, building: "n13431519158", name: "Cinépolis Paseo San Isidro", notes: `The mall's outline and the cinema's spot are from OpenStreetMap, and the height is from Google Open Buildings 2.5D Temporal (2023). The front is estimated. Signs are left out.` },
   "iglesia-del-carmen": { make: carmen, building: "w131846676", name: "Iglesia del Carmen", notes: `${FROM} The pointed arch, its colors and the screen behind it are drawn from photos at ${S360("parroquia-de-nuestra-senora-del-carmen")}. The height of about 20 m is estimated from its width, and the length of the vault is a guess. The picture over the door is left out.` },
 };
-/** The stores and their car parks, each from its own row of the file. */
-const CHAINS = { walmart: `The tan walls, blue band and gabled porches follow openly licensed photos of other stores of the chain: ${photo("Walmart avila camacho .jpg")} and ${photo("Walmart Valle real.jpg")}.`, soriana: `The cream walls, the gray panel over the doors and the porch follow openly licensed photos of other stores of the chain: ${photo("Soriana San Jose del Cabo.jpg")} and ${photo("SorianaOriente.jpg")}.`, ley: `The red band on pale walls follows an aerial photo of Ley Tres Ríos at ${S360("parque-las-riberas-de-culiacan")}.`, sams: "Its colors are estimated, since no openly licensed photo was found.", homedepot: "The orange band on pale walls is the chain's usual color. No openly licensed photo of a store of the chain in the region was found, so its look is estimated.", cinepolis: "The cinema shares this building with shops. The pale walls and blue band are estimated." };
-for (const e of STORES) {
-  if (e.key !== "ley-explanada") ALL[`tienda-${e.key}`] = { make: () => store(e), building: e.id, name: e.name, notes: `${e.street ? "The outline is from Overture Maps, and the number is that of the street beside it, since the map has only a point for the store." : "The outline is from OpenStreetMap."} ${e.top ? "The height is from Google Open Buildings 2.5D Temporal (2023)." : "It was built after the satellite heights of 2023, so its height is estimated."} ${CHAINS[e.brand]} Signs are left out. The doors, porches, roof and windows of this store are estimated.${e.mall ? " The building holds other shops too, and the store's place in it is approximate." : ""}` };
-  e.lots.forEach((l, i) => { ALL[`tienda-${e.key}-estacionamiento${i ? `-${i + 1}` : ""}`] = { make: () => storeLot(e, l), open: true, building: l.id, name: `Estacionamiento de ${e.name}`, notes: `${l.drawn ? "The aisles are from OpenStreetMap, and the edge of the car park is estimated around them." : "The car park and its aisles are from OpenStreetMap."} ${l.shades.length ? "The shades stand where Overture Maps has long narrow outlines, and their height and colors are estimated. " : ""}The bays, lamps, trees and plain cars are estimated.` }; });
-}
 /** The three river boulevards, in stretches that stay within reach of one model. */
 const RIVERS = {
   viejo: { name: "Malecón Viejo", ids: ["w1357644302", "w130846668", "w286557476", "w130846667"], notes: "The two roadways are from OpenStreetMap. Photos by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0) at https://www.sinaloa360.com/rio-tamazula/ show the walk with trees and lamps along it. The paving, benches, lamps and the size of the trees are estimated." },
@@ -2079,27 +1262,23 @@ const RIVERS = {
   izquierdo: { name: "Malecón Margen Izquierdo", ids: ["w1590607497", "w193020652", "w1592185211", "w1592185213"], notes: "The two roadways are from OpenStreetMap. The state government says its first 4.5 of 6 km opened on December 6, 2026, 32 m wide with a 4 m walk by the river, a cycleway, benches and LED lamps: https://sinaloa.gob.mx/con-el-malecon-margen-izquierdo-no-solo-buscamos-la-materializacion-sino-impulsar-obras-que-reconstruyan-el-tejido-social-gobernadora-graciela-dominguez/. Where each part lies within that width is estimated." },
 };
 for (const [key, r] of Object.entries(RIVERS)) { const l = track(MALECON[key].river.map(xy)).l, n = r.ids.length; r.ids.forEach((id, i) => { ALL[`malecon-${key}-${i + 1}`] = { make: malecon(key, (l * i) / n, (l * (i + 1)) / n), open: true, building: id, name: r.name, notes: r.notes }; }); }
-const SEEN = { caffenio: "Most are small drive-through coffee shops. The dark band with a red line is estimated.", panama: "The cream walls and red awnings follow news photos of other restaurants of the chain, which served for the general look only.", oxxo: "The red and yellow band is the chain's usual color.", coppel: `The pale walls, the yellow band and the blue canopy follow openly licensed photos: ${photo("Coppel Obregón, Culiacán, 14 de julio de 2022.jpg")} and ${photo("Coppel Aviación.jpg")}.`, calzzapato: "No openly licensed photo of a shop was found. Red and white are the colors of its own website.", pizzeta: "No openly licensed photo of a shop was found. Black and red are the colors of its own website." };
-for (const [key, groups] of Object.entries(SHOPS)) groups.forEach((group, i) => { ALL[`${key}-${i + 1}`] = { make: chainShops(key, group), open: true, building: group.id, replaces: group.replaces, name: LOOKS[key].name, notes: `The shops' spots, and the outlines of those that have one, are from OpenStreetMap, and some spots from Overture Maps' places. ${SEEN[key]} Doors and windows are estimated, and so is which wall holds the shop where only a spot is known. Signs are left out.` }; });
-const INEGI = "Its name and spot are from INEGI's business directory, DENUE (November 2026), or from OpenStreetMap, and heights from Google Open Buildings 2.5D Temporal (2023).";
-SCHOOLS.forEach((e, i) => { ALL[`${e.kind === "h" ? "salud" : "escuela"}-${e.key}`] = { make: school(e, i), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} ${e.plot ? "The buildings are the open outlines inside its plot on OpenStreetMap." : "Its plot isn't on the map, so it stands on the nearest large open outlines, and which ones belong to it is estimated."} No openly licensed photo was found, so colors, windows, doors${e.plot ? ", the fence and the gate" : ""} are estimated.${e.courts.length ? " The courts are the map's." : ""} Signs are left out.` }; });
-FUEL.forEach((g, i) => { ALL[`gasolinera-${i + 1}`] = { make: fuel(g), open: true, building: g.id, replaces: g.replaces, name: "Gasolinera", notes: "The stations' spots are from OpenStreetMap or INEGI's business directory, DENUE (November 2026), and so are most canopies' outlines. Where no roof is on any open map, a canopy of the usual size stands beside the street. Pumps, posts, colors and the blank price board are estimated. Signs are left out." }; });
-PLAZAS.forEach((e, i) => { ALL[`plaza-${e.key}`] = { make: plaza(e, i), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} Where the map doesn't say, the building is the open outline that holds most of the plaza's shops in that directory. No openly licensed photo was found, so the shop fronts, colors and parked cars are estimated. Signs are left out.` }; });
-PUBLIC.forEach((e) => { ALL[`publico-${e.key}`] = { make: civic(e), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} Where the map doesn't say, which outline is the building is estimated from that spot. No openly licensed photo was found, so colors, doors and vehicles are estimated. Signs and flags are left out.` }; });
-STOPS.forEach((g, i) => { ALL[`paradas-${i + 1}`] = { make: busStops(g), open: true, building: g.id, name: "Parada de autobús", notes: "The spots, and which stops have a roof, are from OpenStreetMap, which has only a few of the city's stops. The post, the blank sign and the roof are typical ones." }; });
-DEALERS.forEach((e, i) => { ALL[`agencia-${i + 1}`] = { make: dealer(e, i), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} Which outline is the showroom is estimated where the map doesn't say. No openly licensed photo was found, so the glass front, the band and the cars are estimated. Signs are left out.` }; });
 for (const d of ["models", "near"]) mkdirSync(folder + d, { recursive: true });
+/** Terraces and stairs that people can walk on, model by model. The map itself keeps them as one list. */
+const PAVED = new URL("culiacan-floors.json", import.meta.url), FLOORS = existsSync(PAVED) ? JSON.parse(readFileSync(PAVED, "utf8")) : {};
 const chosen = process.argv.slice(2), facts = read("facts.json");
 for (const [id, o] of Object.entries(ALL)) {
   if (chosen.length && !chosen.includes(id)) continue;
-  const { s, light, at: [x, y] } = o.make(), foot = Math.round(smooth([2 * x, 2 * y]) * 10) / 10;
+  const { s, light, at: [x, y], floors } = await o.make(), foot = Math.round(smooth([2 * x, 2 * y]) * 10) / 10;
   const soup = async (t) => { for (const p of t.sets.values()) for (let j = 0; j < p.length; j += 3) { p[j] -= x; p[j + 1] -= foot; p[j + 2] += y; } return readGlb(glb(t)); };
   const { soup: fine, ...pictures } = await soup(s), { full, small, faces, smallFaces } = await packNear(fine, pictures);
   const model = { id, building: o.building, name: o.name, by: "eduardoemb", at: [LAT + y / KY, LON + x / KX].map((v) => Math.round(v * 1e7) / 1e7), near: true, ...(o.open && { open: true }), ...(o.partly && { partly: true }), ...(o.gates && { gates: o.gates() }), ...(o.road && { road: o.road }), replaces: o.replaces ?? [], source: `https://www.openstreetmap.org/${{ n: "node", w: "way", r: "relation" }[o.building[0]]}/${o.building.slice(1)}`, license: "ODbL-1.0", notes: o.notes, ...(await lightShape((await soup(light)).soup)) };
   saveModel(folder, model); writeFileSync(`${folder}near/${id}.bin`, full); writeFileSync(`${folder}near/${id}-small.bin`, small);
   scene = addToScene(scene, model, place.center); facts[o.building] = { ...facts[o.building], name: facts[o.building]?.name ?? o.name };
+  if (floors) FLOORS[id] = floors.map(({ width, line }) => [width, ...line.flatMap(([a, b, h]) => [a, b, h].map((v) => Math.round(v * 200) / 100))]);
   console.log(`${o.name}: ${faces} triangles up close (${Math.round(full.length / 1024)} KB), ${smallFaces} on a phone (${Math.round(small.length / 1024)} KB)`);
 }
+writeFileSync(PAVED, `{\n${Object.entries(FLOORS).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
+const raised = Object.values(FLOORS).flat(); if (raised.length) scene.floors = raised; else delete scene.floors;
 writeFileSync(`${folder}scene.json`, JSON.stringify(scene));
 cuts();
 // The map gives the terminal no name of its own, so a rebuild drops it.
