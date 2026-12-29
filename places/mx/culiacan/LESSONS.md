@@ -48,3 +48,4 @@
 - **A drawn plot needs its outline in `mx-culiacan-plots.json`.** Otherwise Overture's houses come back through the model at the next `npm run new`.
 - **Small models of one kind go in groups.** Fuel stations, bus stops and chain shops within 430 m of each other are one model, because every model is a file of its own to load.
 - **Still missing:** most bus stops, primary schools and the plazas named above. The stops would be a good thing to add to OpenStreetMap.
+- **A shop's front can lie far below its spot.** Everything in a model that is lower than the ground at its own spot is pressed flat onto the street. One front was 5 m below the middle of its plaza and vanished from far away, so it stands on a spot at the front. `node site/scripts/scene-check.mjs --head COMMIT --main COMMIT` found it.
