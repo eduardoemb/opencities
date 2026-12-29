@@ -1,3 +1,4 @@
+import { outlineOf } from "../blocks.mjs";
 import { GEDTM, townGround } from "../gedtm.mjs";
 import { addTops, openTops, withTops } from "../openbuildings.mjs";
 import { overturePieces } from "../overture.mjs";
@@ -56,12 +57,84 @@ const DRAWN = [
 
 // A tower of about 70 m beside Cuatro Ríos, new enough that no map has its outline. The corners are where the satellites' heights of 2023 rise above 30 m.
 const NEW = { ring: [[-107.40135, 24.8218], [-107.40101, 24.82179], [-107.40101, 24.82211], [-107.40134, 24.82212]], main: true };
+/** Meters in a square of the grid below, and how high, in meters, a roof must stand to count as one that every map lacks. */
+const SQUARE = 4, RISES = 4.5;
+const sorted = (list) => [...list].sort((a, b) => a - b), share = (list, k) => list[Math.floor((list.length - 1) * k)];
+const meters = ([lon, lat]) => [(lon + 107.4245) * KX, (lat - 24.799) * KY], degrees = ([x, y]) => [x / KX - 107.4245, y / KY + 24.799];
+/** The squares between the corners of a ring, both in squares. */
+function eachIn(ring, wide, high, seen) {
+  const ys = ring.map((p) => p[1]);
+  for (let j = Math.max(0, Math.floor(Math.min(...ys))); j <= Math.min(high - 1, Math.max(...ys)); j++) {
+    const cuts = [];
+    ring.forEach(([x, y], i) => { const [a, b] = ring.at(i - 1); if (y > j + 0.5 !== b > j + 0.5) cuts.push(x + ((j + 0.5 - y) * (a - x)) / (b - y)); });
+    cuts.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < cuts.length; k += 2) for (let i = Math.max(0, Math.ceil(cuts[k] - 0.5)); i <= Math.min(wide - 1, cuts[k + 1] - 0.5); i++) seen(j * wide + i);
+  }
+}
+/** The turn, from 0 to a quarter, at which the smallest box fits around some spots. */
+function turnOf(spots) {
+  let best = [Infinity, 0];
+  for (let t = 0; t < Math.PI / 2; t += Math.PI / 60) {
+    const c = Math.cos(t), s = Math.sin(t); let a = Infinity, b = -Infinity, d = Infinity, e = -Infinity;
+    for (const [x, y] of spots) { const u = x * c + y * s, v = y * c - x * s; a = Math.min(a, u); b = Math.max(b, u); d = Math.min(d, v); e = Math.max(e, v); }
+    best = (b - a + 3) * (e - d + 3) < best[0] ? [(b - a + 3) * (e - d + 3), t] : best;
+  }
+  return best[1];
+}
+/** Outlines, square to their own walls, around the spots where `solid` holds. Each spot is the middle of a square, in meters. */
+function around(spots, solid) {
+  const t = turnOf(spots), c = Math.cos(t), s = Math.sin(t), cells = new Map(), K = 3;
+  for (const [x, y] of spots) for (const a of [-2, 0, 2]) for (const b of [-2, 0, 2]) { const u = Math.round((x * c + y * s + a) / K), v = Math.round((y * c - x * s + b) / K); cells.set(`${u},${v}`, [u, v]); }
+  const back = (u, v) => [(u * c - v * s) * K, (u * s + v * c) * K], kept = [...cells.values()].filter(([u, v]) => solid(back(u, v)));
+  // The outlines are worked out in half meters.
+  return kept.length ? outlineOf(kept.map(([u, v]) => [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([a, b]) => back(u + a, v + b).map((n) => n * 2))), () => true, true).map((r) => r.map(([x, y]) => degrees([x / 2, y / 2]))) : [];
+}
+/** Spots that lie together, from a set of squares. Those too thin to be a building are only the blur around one, and are left out. */
+function together(set, wide, few) {
+  const out = [], left = new Set(set);
+  for (const first of set) {
+    if (!left.delete(first)) continue;
+    const list = [first];
+    for (let i = 0; i < list.length; i++) for (const d of [1, -1, wide, -wide]) if (left.delete(list[i] + d)) list.push(list[i] + d);
+    if (list.length >= few && list.filter((k) => [1, -1, wide, -wide, wide + 1, wide - 1, 1 - wide, -1 - wide].every((d) => set.has(k + d))).length >= few / 5) out.push(list);
+  }
+  return out;
+}
+/** More of the city's real volume, all from the satellites' heights: large roofs that no map has an outline for, such as stores and warehouses, and the higher parts of large buildings that would otherwise be one plain box. */
+function volumes(pieces, taken, at, [s, w, n, e]) {
+  const [x0, y0] = meters([w, s]), [x1, y1] = meters([e, n]), wide = Math.ceil((x1 - x0) / SQUARE), high = Math.ceil((y1 - y0) / SQUARE), busy = new Uint8Array(wide * high);
+  const grid = (ring) => ring.map((p) => { const [x, y] = meters(p); return [(x - x0) / SQUARE, (y - y0) / SQUARE]; }), spot = (k) => [x0 + ((k % wide) + 0.5) * SQUARE, y0 + (Math.floor(k / wide) + 0.5) * SQUARE], up = (p) => { const [lon, lat] = degrees(p); return at(lat, lon) ?? 0; };
+  for (const ring of [...taken, ...pieces.map((q) => q.ring)]) eachIn(grid(ring), wide, high, (k) => { for (const d of [0, 1, -1, wide, -wide]) busy[k + d] = 1; });
+  const found = new Set(), out = [];
+  for (let k = 0; k < busy.length; k++) if (!busy[k] && up(spot(k)) > RISES) found.add(k);
+  let lacking = 0, stepped = 0;
+  const whole = [...pieces];
+  for (const list of together(found, wide, 14)) {
+    const spots = list.map(spot), m = share(sorted(spots.map(up)), 0.6);
+    for (const ring of around(spots, (p) => up(p) > Math.max(3.5, m / 2))) { whole.push({ ring, main: true, own: true }); lacking++; }
+  }
+  for (const q of whole) {
+    const cells = new Set(); eachIn(grid(q.ring), wide, high, (k) => cells.add(k));
+    const all = cells.size < 30 ? [] : sorted([...cells].map((k) => up(spot(k)))), low = share(all, 0.25), top = share(all, 0.92);
+    if (!all.length || top - low < 4 || top < 7) { out.push(q); continue; }
+    const half = (low + top) / 2, parts = together(new Set([...cells].filter((k) => up(spot(k)) > half)), wide, 9).flatMap((list) => { const spots = list.map(spot), m = share(sorted(spots.map(up)), 0.7); return around(spots, (p) => up(p) > half).map((ring) => ({ ring, main: true, own: true, m: Math.round(m * 10) / 10 })); });
+    if (!parts.length) { out.push(q); continue; }
+    const rest = all.filter((v) => v <= half);
+    out.push({ ...q, own: true, m: Math.max(3.5, Math.round(share(rest, 0.6) * 10) / 10) }, ...parts); stepped++;
+  }
+  return { pieces: out, lacking, stepped };
+}
+/** Meters from which a house keeps its own shape and height, about two floors. Lower ones are joined. */
+const TWO = 6.5;
 /** Houses that the map lacks, and Google's satellite heights of 2023 for every building without a height or floors on the map. */
 async function roofs(buildings, box, { say }) {
-  const pieces = unmapped(await overturePieces(box, say), buildings.map(lineOf).filter((l) => l.length > 3)).filter((q) => !DRAWN.some((plot) => inside(middle(q.ring), plot)));
+  const mapped = buildings.map(lineOf).filter((l) => l.length > 3), pieces = unmapped(await overturePieces(box, say), mapped).filter((q) => !DRAWN.some((plot) => inside(middle(q.ring), plot)));
   say("Reading building heights from Google's Open Buildings 2.5D Temporal...");
   const at = await openTops({ manifest: "87_EPSG_32613_2023_06_30.json", zone: 13 }, box);
-  return { added: addTops(buildings, at), houses: withTops([...pieces, NEW], at) };
+  const more = volumes([...pieces, NEW], [...mapped, ...DRAWN], at, box);
+  say(`${more.lacking} large roofs that no map has, and ${more.stepped} buildings with a higher part.`);
+  const measured = withTops(more.pieces, at).map((q, i) => { const m = more.pieces[i].m ?? q.m; return { ...q, m, ...(m >= TWO && { own: true }) }; });
+  return { added: addTops(buildings, at), houses: measured };
 }
 
 // Culiacán, a low city on the plain where the Humaya and Tamazula rivers meet. The map has under 2,000 of its buildings. No open laser scan that we know of covers it.
