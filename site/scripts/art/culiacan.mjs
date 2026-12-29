@@ -1824,13 +1824,15 @@ const chainShops = (key, group) => () => {
     for (const q of sidesOf(r)) if (len(q.a, side.a) + len(q.b, side.b) > 0.1 && q.l > 3) { const P = (t, o, h) => q.P(t, o, G + h), far = q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.5; if (far) for (const t of both) if (L.upper) block(t, L.upper, P, 0, 0, q.l, 0.1, H - 2, H - 0.6); else block(t, L.band, P, 0, 0, q.l, 0.08, 3.1, 4.2); if (far && !L.upper) block(s, L.line, P, 0, 0, q.l, 0.1, 2.9, 3.1); s.bar("paint #cfc6b2", q.P(0, 0.04, G + 0.25), q.P(q.l, 0.04, G + 0.25), 0.1, 0.5); }
     front(side, 0.2, side.l - 0.2, max(ground(...side.a), ground(...side.b)), H, true); const m = midOf(r); if (holds(m, r)) { s.box("metal #aab0b2", m[0], -m[1], 1.6, 1.2, G + H, G + H + 0.9); s.box("metal #aab0b2", m[0] + 2.4, -m[1], 1.2, 1.2, G + H, G + H + 0.8); }
   };
+  // The map presses everything below the ground of a model's own spot flat onto the street, so a front far below its shop stands on a spot of its own.
+  let stand = xy(group.at);
   for (const o of group.shops) {
     const p = xy(o.at); if (o.ring) { whole(meters(o.ring), p, o.top); continue; }
-    if (o.host) { const { side: q } = facing(meters(o.host), p); if (q) { const w = min(L.wide, q.l - 0.4), t = min(q.l - w - 0.2, max(0.2, (p[0] - q.a[0]) * q.u[0] + (p[1] - q.a[1]) * q.u[1] - w / 2)); front(q, t, t + w, max(ground(...q.flat(t, 0.5)), ground(...q.flat(t + w, 0.5))), o.top ?? 4.5); } continue; }
+    if (o.host) { const { side: q } = facing(meters(o.host), p); if (q) { const w = min(L.wide, q.l - 0.4), t = min(q.l - w - 0.2, max(0.2, (p[0] - q.a[0]) * q.u[0] + (p[1] - q.a[1]) * q.u[1] - w / 2)); const G = max(ground(...q.flat(t, 0.5)), ground(...q.flat(t + w, 0.5))); front(q, t, t + w, G, o.top ?? 4.5); if (group.shops.length === 1 && G + 4.2 < ground(...p)) stand = q.flat(t + w / 2, 0.5); } continue; }
     // No building on the map around it: a shop of the usual size, clear of the street and turned to it.
     const { near } = facing([[p[0] - 5, p[1] - 5], [p[0] + 5, p[1] - 5], [p[0] + 5, p[1] + 5], [p[0] - 5, p[1] + 5]], p), l = near.q.line.slice(1).map((b, i) => [near.q.line[i], b]).sort((a, b) => besideLine(p, a).far - besideLine(p, b).far)[0], u = [(l[1][0] - l[0][0]) / len(...l), (l[1][1] - l[0][1]) / len(...l)]; let n = [-u[1], u[0]]; if ((p[0] - l[0][0]) * n[0] + (p[1] - l[0][1]) * n[1] < 0) n = [-n[0], -n[1]]; const c = [0, 1].map((k) => p[k] + n[k] * max(0, near.q.w + 11 - near.far)); whole(ccw([[-6, -4.5], [6, -4.5], [6, 4.5], [-6, 4.5]].map(([a, b]) => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b])), c);
   }
-  return { s, light, at: xy(group.at) };
+  return { s, light, at: stand };
 };
 
 // ---------------------------------------------------------------- Universities, high schools, secondary schools and private schools
