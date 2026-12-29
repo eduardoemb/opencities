@@ -1,5 +1,17 @@
 {
   "about": "Culiacán, a hot, low city on a river plain: white, cream and sand render with some ocher, pink, terracotta and pale blue fronts, over flat concrete roofs that are often painted white against the sun, among palms and green river banks.",
+  "homes": {
+    "bars": 0.8, "gates": 0.55, "tanks": 0.5, "porches": 0.2, "fences": 0.35,
+    "coping": ["#a9583f", "#f1ece1", "#c9b28c", "#8c8f8d"],
+    "iron": ["#f0efea", "#2f3234", "#5b4032", "#2f3234"],
+    "doors": ["#e9e7e0", "#4a3428", "#33373a", "#7a2f27", "#8b8f90"],
+    "tankColors": ["#2c2d2f", "#c9b48f", "#2c2d2f"],
+    "town": { "at": [24.777, -107.5085], "reach": 1300, "bars": 0.75, "gates": 0.3, "tanks": 0.6, "porches": 0.6, "fences": 0.6 }
+  },
+  "street": {
+    "curb": "#d9a62e", "median": "#64834a", "twinLamps": true,
+    "awnings": ["#e2b32c", "#2b66a8", "#b8322b", "#e07a2c", "#2f7f56", "#f1ede4", "#9c2f5f"]
+  },
   "front": { "bay": 3.4, "inset": 0.3, "sill": 0.32, "frame": 0.1, "brick": 2.6 },
   "walls": ["#eee8da", "#e3d6bc", "#d9c3a0", "#f3efe6", "#cf9f7c", "#d6b36f", "#c4917f", "#d8c9b6", "#dcb6a4", "#b9c7c8", "#c9b8a4"],
   "roofs": ["#c9c4b8", "#b4aea2", "#dcd8ce", "#ebe8e0"],

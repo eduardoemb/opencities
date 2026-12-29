@@ -36,6 +36,7 @@ import type { SignFile, streetSigns } from "./street-signs.ts";
 import { leavesOf } from "./leaves.ts";
 import { streetsOf } from "./streets.ts";
 import { takesTrim, trimOf } from "./trim.ts";
+import { homesOf } from "./homes.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
 
@@ -274,7 +275,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
   } else if (start.high !== undefined) aloft(start.high, start.facing);
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
-  const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
+  const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits, city.look.street), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country, city.look.street?.twinLamps);
   const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
   const leaves = leavesOf(city, renderer), who: Body[] = [];
@@ -282,6 +283,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
   const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
+  const homes = homesOf(city.scene, walls, net, city.look, surface, city.closeUp.small, city.look.homes?.town ? spot(city.look.homes.town.at) : null);
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
   const plated = PLATED[id];
@@ -306,7 +308,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       if (style.post) posts.named(plates.posts);
     }
     if (!f) return;
-    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small, plates?.around);
+    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small, plates?.around, city.look.street?.awnings);
     if (f.paths) {
       streets.paths(f.paths);
       const net = roadsOf([...f.paths.walk, ...f.paths.cycles, ...f.paths.blue]);
@@ -781,6 +783,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       fronts.follow(at.x, at.z, contact, yaw, planted, plates, shops);
+      homes?.follow(at.x, at.z, contact, shops);
       mail?.follow(at.x, at.z, street ? contact : undefined);
       garden?.follow(at.x, at.z, contact);
       names?.follow(renderer, at.x, at.z, contact);
@@ -870,7 +873,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); homes?.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
 }
 

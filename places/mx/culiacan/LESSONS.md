@@ -19,3 +19,5 @@
 - **Name a public place that OpenStreetMap lacks in `businesses/`.** Aguaruto's schools, library and town hall come from INEGI's DENUE. The check asks for a website, so each has the site of whoever runs it. Once they are outlined on OpenStreetMap, remove them there, so no name shows twice.
 - **Photos of a small town are in the news, not on Wikimedia Commons.** Search by event, such as the patron saint's feast. Pages that list Mass times show photos without saying where they are from, so don't draw from those. No photo of Aguaruto's kiosk turned up.
 - **Leave `tiles` out of `style.json` where houses have flat concrete roofs.** With it, the viewer gives every small house a sloped roof, and Aguaruto looked like a village in another climate.
+- **Houses without a map id got no street details at all.** Nearly every house here comes from open outlines, so the viewer's cornices and doors skipped them. `homes` in `style.json` dresses them: iron, gates, tanks, porches and fences, with other shares inside Aguaruto.
+- **The map draws streets wider than they are,** so many fronts stand on the drawn sidewalk. A porch or fence goes up only where the sidewalk stays clear.
