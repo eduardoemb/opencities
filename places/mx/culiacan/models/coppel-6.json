@@ -1,0 +1,18 @@
+{
+  "id": "coppel-6",
+  "building": "n13431519124",
+  "name": "Coppel",
+  "by": "eduardoemb",
+  "at": [
+    24.746891,
+    -107.4267
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/node/13431519124",
+  "license": "ODbL-1.0",
+  "notes": "The shops' spots, and the outlines of those that have one, are from OpenStreetMap, and some spots from Overture Maps' places. The pale walls, the yellow band and the blue canopy follow openly licensed photos: https://commons.wikimedia.org/wiki/File:Coppel_Obreg%C3%B3n%2C_Culiac%C3%A1n%2C_14_de_julio_de_2022.jpg and https://commons.wikimedia.org/wiki/File:Coppel_Aviaci%C3%B3n.jpg. Doors and windows are estimated, and so is which wall holds the shop where only a spot is known. Signs are left out.",
+  "corners": [-252,-17,79,121,0,-309,0,24,0,-121,0,309,122,-24,-308,0,24,0,-121,-24,309,0,24,0,-15,4,-2,124,0,-316,0,6,0,-124,0,316,138,-6,-311,0,6,0,-124,-6,317,0,6,0,34,9,-97,8,0,-20,0,17,0,-8,0,20,11,-17,-19,0,17,0,-8,-17,21,0,17,0,-38,-16,91,122,0,-311,0,15,0,-122,0,311,124,-15,-310,0,15,0,-122,-15,311,0,15,0],
+  "faces": [["#3a474c","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6],["#27468f","plain",8,9,10,8,10,11,9,12,13,9,13,10,12,14,15,12,15,13,14,8,11,14,11,15,10,13,15,10,15,11,9,14,12,9,8,14,16,17,18,16,18,19,17,20,21,17,21,18,20,22,23,20,23,21,22,16,19,22,19,23,18,21,23,18,23,19,22,17,16,22,20,17],["#ecc62f","plain",24,25,26,24,26,27,25,28,29,25,29,26,28,30,31,28,31,29,30,24,27,30,27,31,27,26,29,27,29,31,25,30,28,25,24,30]]
+}

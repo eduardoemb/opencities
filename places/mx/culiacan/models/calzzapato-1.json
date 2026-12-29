@@ -1,0 +1,18 @@
+{
+  "id": "calzzapato-1",
+  "building": "n5684238638",
+  "name": "Calzzapato",
+  "by": "eduardoemb",
+  "at": [
+    24.833428,
+    -107.400495
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/node/5684238638",
+  "license": "ODbL-1.0",
+  "notes": "The shops' spots, and the outlines of those that have one, are from OpenStreetMap, and some spots from Overture Maps' places. No openly licensed photo of a shop was found. Red and white are the colors of its own website. Doors and windows are estimated, and so is which wall holds the shop where only a spot is known. Signs are left out.",
+  "corners": [2,8,94,-141,0,-58,0,24,0,141,0,58,-140,-24,-59,0,24,0,140,-24,58,0,24,0,2,2,5,-148,0,-60,0,11,0,148,0,60,-146,-11,-65,0,11,0,148,-11,61,0,11,0,-2,-13,5,-148,0,-61,148,2,61,-146,-2,-66,148,0,61],
+  "faces": [["#3a474c","glass",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,2,5,7,2,7,3,1,6,4,1,0,6],["#cf2b27","plain",8,9,10,8,10,11,9,12,13,9,13,10,12,14,15,12,15,13,14,8,11,14,11,15,11,10,13,11,13,15,9,14,12,9,8,14],["#f3f1ec","plain",16,17,9,16,9,18,17,19,12,17,12,9,19,20,14,19,14,12,20,16,18,20,18,14,18,9,12,18,12,14,17,20,19,17,16,20]]
+}

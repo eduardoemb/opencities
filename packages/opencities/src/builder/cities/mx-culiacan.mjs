@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { outlineOf } from "../blocks.mjs";
 import { GEDTM, townGround } from "../gedtm.mjs";
 import { addTops, openTops, withTops } from "../openbuildings.mjs";
@@ -76,6 +77,8 @@ const trees = {
 
 // Plots, as [longitude, latitude] corners, where a landmark's own 3D model stands and the satellites' outlines would show through it: the slide of Parque 87, Iglesia del Carmen, the terrace of La Lomita, the airport, the car parks of Tres Ríos, and the square, the cemetery, a school and the prison of Aguaruto.
 const DRAWN = [
+  // The plots of schools and hospitals, showrooms, fuel stations, plazas and public offices, stores without an outline on OpenStreetMap, the shades over their car parks, the hotel and mall beside La Lomita, the Tecnológico's car parks, Explanada, Paseo Azahares and the hospital's new tower.
+  ...JSON.parse(readFileSync(new URL("./data/mx-culiacan-plots.json", import.meta.url), "utf8")),
   // The stands, the pool, the sports hall and the car parks of the campuses, the mound of the botanical garden, and the squares before the state palace and the city hall.
   [[-107.38353, 24.82285], [-107.383016, 24.82285], [-107.383006, 24.82329], [-107.382323, 24.82329], [-107.382323, 24.823452], [-107.383075, 24.823452], [-107.38353, 24.823398]],
   [[-107.38353, 24.824153], [-107.383303, 24.824153], [-107.383431, 24.825015], [-107.382442, 24.825141], [-107.382442, 24.825321], [-107.38353, 24.825231]],
@@ -196,9 +199,11 @@ function volumes(pieces, taken, at, [s, w, n, e]) {
 const TWO = 6.5;
 const SINGLE = 17600;
 const inTown = ([lon, lat]) => Math.hypot((lon - TOWN[0]) * KX, (lat - TOWN[1]) * KY) < TOWN[2];
+const FRAMES = DRAWN.map((r) => [0, 1].flatMap((k) => [Math.min(...r.map((p) => p[k])), Math.max(...r.map((p) => p[k]))]));
+const drawnAt = (p) => DRAWN.some((plot, i) => { const [w, e, s, n] = FRAMES[i]; return p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n && inside(p, plot); });
 /** Houses that the map lacks, and Google's satellite heights of 2023 for every building without a height or floors on the map. */
 async function roofs(buildings, box, { say }) {
-  const mapped = buildings.map(lineOf).filter((l) => l.length > 3), pieces = unmapped(await overturePieces(box, say), mapped).filter((q) => !DRAWN.some((plot) => inside(middle(q.ring), plot)));
+  const mapped = buildings.map(lineOf).filter((l) => l.length > 3), pieces = unmapped(await overturePieces(box, say), mapped).filter((q) => !drawnAt(middle(q.ring)));
   say("Reading building heights from Google's Open Buildings 2.5D Temporal...");
   const at = await openTops({ manifest: "87_EPSG_32613_2023_06_30.json", zone: 13 }, box);
   const more = volumes([...pieces, NEW], [...mapped, ...DRAWN], at, box);

@@ -1494,6 +1494,502 @@ function cityHallGarden() {
   return { s, light, at: flat(-10, 8) };
 }
 
+// ---------------------------------------------------------------- Supermarkets
+/** Every Walmart, Soriana and Ley: outlines, car parks and aisles from OpenStreetMap or Overture Maps, heights from the satellites, and the side with the car park as the front. */
+const STORES = JSON.parse(readFileSync(new URL("./culiacan-stores.json", import.meta.url), "utf8"));
+const CHAIN = {
+  walmart: { wall: "paint #cfb08a", low: "paint #a98c6b", band: "paint #56799a", porch: "paint #d8bd99", rim: "paint #e4d3b8", shade: ["paint #b8473d", "paint #35598c"] },
+  sams: { wall: "paint #d9dad6", low: "paint #a9adad", band: "paint #2f5f93", porch: "paint #e9e9e4", rim: "paint #6f9a4c", shade: ["metal #c3c7c7", "metal #c3c7c7"] },
+  soriana: { wall: "paint #e2d6bd", low: "paint #b3a184", band: "paint #b7b8b6", porch: "paint #ece6d8", rim: "paint #bf4a3d", shade: ["metal #c9cac5", "metal #c9cac5"] },
+  homedepot: { wall: "paint #d9cfbd", low: "paint #a99f8f", band: "paint #d9712a", porch: "paint #d9712a", rim: "paint #e9e2d4", shade: ["metal #c3c5c1", "metal #c3c5c1"] },
+  cinepolis: { wall: "paint #dcdad4", low: "paint #aeb0b0", band: "paint #27457e", porch: "paint #d5d3cc", rim: "paint #f0efea", shade: ["metal #c3c5c1", "metal #c3c5c1"] },
+  ley: { wall: "paint #ebe8df", low: "paint #bcb3a4", band: "paint #c0392f", porch: "paint #c0392f", rim: "paint #f3f1ea", shade: ["metal #c3c5c1", "metal #c3c5c1"] },
+};
+const meters = (ring) => ccw(ring.map(xy));
+/** A ring's straight sides: length, direction, the way outward, and places on it as (along, outward, height). */
+const sidesOf = (r) => r.map((a, i) => { const b = r[(i + 1) % r.length], l = len(a, b), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]]; return { a, b, l, u, n, flat: (t, o) => [a[0] + u[0] * t + n[0] * o, a[1] + u[1] * t + n[1] * o], P: (t, o, h) => [a[0] + u[0] * t + n[0] * o, h, -(a[1] + u[1] * t + n[1] * o)] }; });
+/** A roof shaped like a tent over a box: its ridge runs outward from the wall. */
+function gable(t, m, P, t0, t1, o0, o1, h, up) { const c = (t0 + t1) / 2, from = P(c, (o0 + o1) / 2, h - 3), q = [P(t0, o0, h), P(t0, o1, h), P(t1, o1, h), P(t1, o0, h)], r = [P(c, o0, h + up), P(c, o1, h + up)]; away(t, m, from, q[0], q[1], r[1], r[0]); away(t, m, from, q[3], q[2], r[1], r[0]); away(t, m, from, q[1], q[2], r[1], r[1]); away(t, m, from, q[0], q[3], r[0], r[0]); }
+function store(e) {
+  const s = shape(), light = shape(), both = [s, light], C = CHAIN[e.brand], r = meters(e.ring), all = r.map((p) => ground(...p)), low = min(...all) - 0.6, mean = all.reduce((a, b) => a + b, 0) / all.length, sides = sidesOf(r), at = xy(e.at), f = e.front;
+  const fronts = sides.filter((q) => q.l > 8 && q.n[0] * f[0] + q.n[1] * f[1] > 0.85), across = (q) => (at[0] - q.a[0]) * q.u[0] + (at[1] - q.a[1]) * q.u[1], main = [...(fronts.length ? fronts : sides)].sort((a, b) => (e.mall ? Math.abs(across(a) - a.l / 2) - a.l / 2 - Math.abs(across(b) - b.l / 2) + b.l / 2 : b.l - a.l))[0];
+  const G = max(ground(...main.a), ground(...main.b), ground(...lerp(main.a, main.b, 0.5))), H = max(mean + (e.top ?? 8.5), G + 5.2, max(...all) + 3), K = min(1.2, max(0.72, (H - G) / 9.5)), ring = (h) => r.map((p) => [p[0], h, -p[1]]);
+  for (const t of both) { t.skin(C.wall, [ring(low), ring(H + 0.5)], { cap: false }); lid(t, "concrete #cfccc4", r, H); for (const q of sides) if (q.l > 1.5) t.bar(C.rim, q.P(0, 0, H + 0.4), q.P(q.l, 0, H + 0.4), 0.4, 0.8); }
+  for (const q of sides) {
+    if (q.l < 3) continue; const g = max(ground(...q.a), ground(...q.b)), front = fronts.includes(q);
+    s.quad(C.low, ...((w) => w)([q.P(0, 0.06, low), q.P(q.l, 0.06, low), q.P(q.l, 0.06, g + 1.1), q.P(0, 0.06, g + 1.1)]));
+    for (let k = 1; k < q.l / 7; k++) if (H - g > 2) s.bar(C.low, q.P((k * q.l) / Math.ceil(q.l / 7), 0.04, g + 1), q.P((k * q.l) / Math.ceil(q.l / 7), 0.04, H), 0.14, 0.12);
+    if (front && q !== main && q.l > 14) { // Shops beside the store: glass under a canopy, with plain panels above.
+      for (const t of both) { block(t, "glass #46525a", q.P, 1, 0.05, q.l - 1, 0.14, g, g + 3.1); block(t, C.porch === C.band ? "paint #d9d4c8" : C.porch, q.P, 0.4, 0, q.l - 0.4, 2.4, g + 3.4, g + 3.9); }
+      const n = Math.floor(q.l / 11), hues = ["paint #8f9fae", "paint #b88f6c", "paint #d8d3c6", "paint #7f8c7a", "paint #c7a35a"]; for (let k = 0; k < n; k++) block(s, hues[(k * 3 + e.key.length) % 5], q.P, (k + 0.12) * (q.l / n), 0.05, (k + 0.88) * (q.l / n), 0.3, g + 4.2, min(H - 0.3, g + 6)); for (let k = 0; k <= n; k++) s.bar(C.low, q.P(min(q.l - 0.5, max(0.5, (k * q.l) / n)), 2.1, g - 0.3), q.P(min(q.l - 0.5, max(0.5, (k * q.l) / n)), 2.1, g + 3.4), 0.3);
+    }
+    if (q.n[0] * f[0] + q.n[1] * f[1] < -0.85 && q.l > 24) for (let k = 0; k < 3; k++) { block(s, "metal #8b9092", q.P, q.l * 0.3 + k * 5.4, 0.05, q.l * 0.3 + k * 5.4 + 3.4, 0.2, g + 0.9, g + 4.3); block(s, "paint #3a3d3f", q.P, q.l * 0.3 + k * 5.4 - 0.3, 0.05, q.l * 0.3 + k * 5.4 + 3.7, 0.7, g + 0.2, g + 0.9); }
+  }
+  // The front: a deep porch with doors behind it, the chain's color above, and a tall porch over each way in. A mall gives the store part of its side.
+  const mid = e.mall ? min(main.l - 20, max(20, across(main))) : main.l / 2, span = e.mall ? min(76, main.l - 4) : min(main.l - 2, 120), t0 = max(1, mid - span / 2), t1 = min(main.l - 1, t0 + span), P = (t, o, h) => main.P(t, o, G + h * K), w = t1 - t0, top = (H - G) / K;
+  for (const t of both) {
+    block(t, "glass #30383d", P, t0 + 0.6, 0.06, t1 - 0.6, 0.16, 0, 3.9); block(t, "paint #dcd7cc", P, t0, 0, t1, 3.6, 4, 4.5); block(t, C.rim, P, t0 - 0.05, 3.5, t1 + 0.05, 3.75, 3.9, 4.7);
+    const a = t0 + w * (e.brand === "soriana" ? 0.3 : 0.16), b = t1 - w * (e.brand === "soriana" ? 0.3 : 0.16); if (e.brand === "ley") { block(t, C.band, P, t0, 0, t1, 0.35, top - 1.9, top + 0.9); block(t, "paint #f3f1ea", P, a + w * 0.12, 0, b - w * 0.12, 0.8, 4.6, top + 1.7); block(t, C.band, P, a + w * 0.12 - 0.3, 0, b - w * 0.12 + 0.3, 1, top + 1.5, top + 2); } else block(t, C.band, P, a, 0, b, 0.9, 4.7, top + (e.brand === "soriana" ? 2.6 : 1.5));
+    if (e.brand === "sams") block(t, C.rim, P, a, 0, b, 1, 4.7, 5.3);
+    const wide = min(12, max(6, w * 0.13)), ways = w < 40 ? [mid] : e.brand === "soriana" ? [t0 + w * 0.2, t0 + w * 0.8] : [t0 + w * 0.12, t0 + w * 0.88];
+    for (const c of ways) { const h = min(top + 0.4, 7.6), x0 = max(t0, c - wide / 2), x1 = min(t1, c + wide / 2); for (const [q0, q1] of [[x0, x0 + 1.3], [x1 - 1.3, x1]]) block(t, C.porch, P, q0, 0, q1, 5.4, -0.4 / K, h); block(t, C.porch, P, x0, 0, x1, 5.4, 4.4, h); if (e.brand === "walmart" || e.brand === "soriana") gable(t, e.brand === "soriana" ? "metal #cfd2d1" : C.wall, P, x0 - 0.4, x1 + 0.4, 0, 5.8, h, 2.1); }
+  }
+  for (let t = t0 + 3; t < t1; t += 6.8) s.bar(C.low, P(t, 3.2, -0.3), P(t, 3.2, 4), 0.42); for (let t = t0 + 2; t < t1 - 1; t += 2.4) s.bar("metal #9aa2a5", P(t, 0.2, 0), P(t, 0.2, 3.9), 0.08); s.bar("metal #9aa2a5", P(t0 + 0.6, 0.2, 2.6), P(t1 - 0.6, 0.2, 2.6), 0.08);
+  for (let t = t0 + w * 0.3; t < t0 + w * 0.7; t += 0.95) s.bar("metal #8f979a", P(t, 2.2, 0.55), P(t + 0.4, 2.2, 0.55), 0.5, 0.7); // Rows of trolleys.
+  // The roof: skylights in rows, and machines.
+  { const U = main.u, N = [-main.n[0], -main.n[1]], inner = (p) => [[4, 0], [-4, 0], [0, 4], [0, -4]].every(([x, y]) => holds([p[0] + x, p[1] + y], r)); let n = 0; const big = Math.sqrt(area(r)) / 7, gap = max(9, big); for (let v = 8; v < 260; v += gap) for (let t = -120; t < main.l + 120; t += gap) { const p = [main.a[0] + U[0] * t + N[0] * v, main.a[1] + U[1] * t + N[1] * v]; if (!inner(p)) continue; n++; const Q = (a, b, h) => [p[0] + U[0] * a + N[0] * b, H + h, -(p[1] + U[1] * a + N[1] * b)]; if (n % 3) block(s, "paint #eef2f2", Q, -1.6, -0.7, 1.6, 0.7, 0.02, 0.35); else { block(s, "metal #a9aeb0", Q, -1.5, -1.1, 1.5, 1.1, 0.02, 1.5); block(s, "metal #5c6163", Q, -0.6, -0.6, 0.6, 0.6, 1.5, 1.62); } } }
+  return { s, light, at: midOf(r) };
+}
+/** A store's car park with the flat shades the satellites show over its bays. */
+function storeLot(e, l) {
+  const lot = openRing(l.ring), m = meters(lot), C = CHAIN[e.brand], ways = l.ways.length ? l.ways : aisles(m).map((q) => q.map(back)), o = carPark({ lot, ways: ways.map((line) => ({ aisle: true, line })), building: e.ring }, { cars: 0.45, trees: 12, solid: l.solid });
+  l.shades.forEach((ring, k) => { const q = meters(ring), g = max(...q.map((p) => ground(...p))), long = sidesOf(q).sort((a, b) => b.l - a.l)[0], at = (h) => q.map((p) => [p[0], g + h, -p[1]]); for (const t of [o.s, o.light]) t.skin(C.shade[k % 2], [at(3), at(3.14)], { base: true }); const deep = area(q) / long.l; for (let t = 1; t < long.l; t += 7.5) for (const v of [-0.6, -deep + 0.6]) { const p = long.flat(t, v); if (holds(p, q)) o.s.bar("metal #8d9294", up3(p), [p[0], g + 3, -p[1]], 0.16); } });
+  return { ...o, at: midOf(m) };
+}
+
+// ---------------------------------------------------------------- Hotel San Luis, Galerías San Miguel and the front of the Tecnológico
+const HOTEL = "paint #d9a565", HOTEL2 = "paint #cf9658", SMOKED = "glass #3b3230", FRAMES = "metal #8a6038";
+/** The hotel on the hill's slope: a tower with bands of dark glass and slanted bays, the low house at its foot, and the long wing above the pool, which ends in a hanging box of glass. */
+function hillHotel() {
+  const s = shape(), light = shape(), both = [s, light];
+  const A = [3145.6, -918], U = [0.2234, -0.9747], V = [0.9747, 0.2234], F = (u, v) => [A[0] + U[0] * u + V[0] * v, A[1] + U[1] * u + V[1] * v], P = (u, v, h) => { const p = F(u, v); return [p[0], h, -p[1]]; }, g = ground(...F(-3, 6)), roof = g + 25;
+  for (const t of both) {
+    // The tower: seven floors, dark bands between pale ones, a blue metal roof, and the shaft of the stairs.
+    block(t, HOTEL2, P, 0, 0, 45, 12.4, g - 4, roof); block(t, "metal #41607c", P, 0.6, 0.6, 44.4, 11.8, roof, roof + 0.25); block(t, HOTEL, P, 31, 12.2, 45, 17.8, g - 2, roof + 3.4); block(t, "concrete #b9b2a6", P, 31.4, 12.6, 44.6, 17.4, roof + 3.4, roof + 3.5);
+    for (let k = 0; k < 6; k++) { const h = g + 6.4 + k * 3.1; block(t, SMOKED, P, -0.12, 0.7, 0.1, 11.8, h, h + 1.55); block(t, SMOKED, P, 1, 12.3, 30.4, 12.55, h, h + 1.55); }
+    block(t, HOTEL, P, -0.35, -0.2, 0.3, 12.6, roof - 1.6, roof + 0.7);
+    // Eight slanted bays along the western side.
+    for (let k = 0; k < 8; k++) { const u = 3 + k * 5.1, from = P(u + 2.5, 2, g + 12), q = [[u, 0], [u + 4.4, 0], [u + 0.5, -1.9]], a = q.map(([x, v]) => P(x, v, g + 5.4)), b = q.map(([x, v]) => P(x, v, roof - 0.4)); for (const [i, j] of [[0, 2], [2, 1]]) away(t, i ? HOTEL : SMOKED, from, a[i], a[j], b[j], b[i]); t.tri("metal #41607c", ...((n) => (n[1] > 0 ? b : [b[0], b[2], b[1]]))(cross(sub(b[1], b[0]), sub(b[2], b[0])))); }
+    // The low house in front and beside it, with the door, the way down for cars and steps from the pavement.
+    block(t, HOTEL, P, -4.5, -11, 26, 12.6, g - 3, g + 5.2); block(t, "concrete #a39c90", P, -4.2, -10.7, 25.7, 0, g + 5.2, g + 5.3); block(t, "glass #ffd9a0", P, -4.7, 7.2, -4.4, 11.8, g, g + 3.4); block(t, "dull #2f2a27", P, -4.72, 0.4, -4.4, 6.2, g - 0.4, g + 3); block(t, "glass #4a3d35", P, -4.7, -9.5, -4.4, -1.2, g + 0.6, g + 3.6); block(t, HOTEL2, P, -6.4, 6.8, -4.5, 12.4, g + 3.6, g + 4.2);
+  }
+  for (let k = 0; k < 5; k++) block(s, "stone #cfc6b6", P, -8.6 + k * 0.45, 6.6, -4.5, 12.4, g - 0.5, g - 0.35 + k * 0.14); for (let k = 0; k < 6; k++) for (let v = 2.2; v < 11.6; v += 1.9) s.bar(FRAMES, P(-0.16, v, g + 6.4 + k * 3.1), P(-0.16, v, g + 7.95 + k * 3.1), 0.07); for (let k = 0; k < 6; k++) for (let u = 2.6; u < 30; u += 2.4) s.bar(FRAMES, P(u, 12.6, g + 6.4 + k * 3.1), P(u, 12.6, g + 7.95 + k * 3.1), 0.07); for (let u = 4; u < 44; u += 5.4) block(s, "metal #b9bdbe", P, u, 9.4, u + 1.8, 11, roof + 0.25, roof + 1.4);
+  // The upper wing, from the glass box beside the stairs to its eastern end.
+  const W0 = [3143, -999], w = turned(back(W0), 0), Q = (x, y, h) => [x, h, -y], top = 88.4, box = (t, m, ring, h0, h1) => { const c = ccw(ring); t.skin(m, [h0, h1].map((h) => c.map((p) => Q(...p, h))), { base: h0 > 80 }); }; void w;
+  const glass = [[3142.5, -999], [3157, -999], [3157, -979.5], [3142.5, -979.5]], wing = [[3157, -988.8], [3178.6, -985.3], [3201.4, -976.3], [3196.3, -963.2], [3158.9, -974.5], [3157, -975.5]], deck = [[3141.5, -979.5], [3158.5, -979.5], [3158.5, -963.5], [3150, -960.5], [3141.5, -963.5]], D = 78.6;
+  for (const t of both) {
+    box(t, HOTEL2, wing, 70, top - 0.6); box(t, HOTEL, grown(wing, 0.35), top - 2, top); lid(t, "concrete #b3aca0", ccw(grown(wing, 0.35)), top + 0.01);
+    box(t, "dull #4c423c", grown(glass, -1.6), 74, 82.1); box(t, SMOKED, glass, 81.9, 86.5); box(t, HOTEL, grown(glass, 0.5), 86.5, top + 0.5); lid(t, "concrete #a9a298", ccw(grown(glass, 0.5)), top + 0.51); box(t, HOTEL2, [[3142.5, -1011], [3150, -1011], [3150, -999], [3142.5, -999]], 78, 87);
+    box(t, HOTEL2, deck, 70, D + 0.5); lid(t, "stone #d8c9ae", ccw(grown(deck, -0.5)), D + 0.52); lid(t, "paint #2a9fc4", ccw(Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * PI; return [3150.4 + 5.6 * cos(a) + 0.9 * sin(2 * a), -972.4 + 3.3 * sin(a)]; })), D + 0.6);
+  }
+  for (const q of sidesOf(ccw(glass))) { const P2 = (t, o, h) => q.P(t, o, h); for (let t = 0; t <= q.l + 0.01; t += q.l / Math.round(q.l / 1.8)) s.bar(FRAMES, P2(t, 0.08, 81.9), P2(t, 0.08, 86.5), 0.1); for (const h of [81.95, 83.4, 84.4, 85.4]) s.bar(FRAMES, P2(0, 0.08, h), P2(q.l, 0.08, h), h < 82 ? 0.35 : 0.09); for (let t = 0.4; t < q.l; t += (q.l - 0.8) / 3) s.bar(HOTEL2, P2(t, -0.5, 74), P2(t, -0.5, 82), 0.7); }
+  for (const q of sidesOf(ccw(wing))) if (q.l > 12) for (const t of both) for (const h of [76.4, 79.6, 82.8]) for (let x = 1.2; x < q.l - 2.6; x += 4) if (ground(...q.flat(x + 1.4, 0.4)) < h + 0.3) block(t, SMOKED, q.P, x, 0.02, x + 2.9, 0.14, h, h + 1.6);
+  for (const q of sidesOf(ccw(deck))) if (q.l > 5 && q.n[1] > -0.5) { block(s, "dull #55803a", q.P, 0.3, -0.7, q.l - 0.3, -0.1, D + 0.5, D + 1.2); for (let x = 1; x < q.l - 2; x += 3.2) block(s, SMOKED, q.P, x, 0.02, x + 2.2, 0.12, D - 2.6, D - 1); }
+  for (const [x, y] of [[3145, -966.4], [3154.6, -966.2]]) { for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]]) s.bar("dull #3d2f29", [x + a, D + 0.5, -(y + b)], [x + a, D + 2.8, -(y + b)], 0.1); const c = [x, D + 3.9, -y], e = [[-1.8, -1.8], [1.8, -1.8], [1.8, 1.8], [-1.8, 1.8]].map(([a, b]) => [x + a, D + 2.7, -(y + b)]); for (let i = 0; i < 4; i++) away(s, "dull #55392f", [x, D + 1, -y], e[i], e[(i + 1) % 4], c, c); }
+  for (const [x, y] of [[3164, -980], [3172, -977.5], [3181, -975.5], [3149, -990], [3153, -985]]) s.box("metal #b5babb", x, -y, 2, 1.6, top + (x < 3157 ? 0.5 : 0), top + 1.8);
+  return { s, light, at: [3160, -958] };
+}
+/** The hill below La Lomita: the stone wall around the terrace with its row of warm lamps, a parapet, steps with landings at the street, lamp posts beside the stairs, white tents, and the fence along the avenue. */
+function lomitaHill() {
+  const s = shape(), light = shape(), both = [s, light], STONE = ["stone #8d7a69", "stone #7e6c5d", "stone #998675"], IRON = "metal #2e3033", CAP = "stone #cfc4b2";
+  const rim = [[3131, -1010], [3096.2, -1014.2], [3092, -1032.7], [3089.4, -1079.6], [3118, -1078.6]], out = (i, a, b) => { const l = len(a, b); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
+  for (let i = 0; i + 1 < rim.length; i++) {
+    const [a, b] = [rim[i], rim[i + 1]], l = len(a, b), m = out(i, a, b), side = holds([(a[0] + b[0]) / 2 + m[0], (a[1] + b[1]) / 2 + m[1]], rim) ? -1 : 1, n = Math.max(1, Math.round(l / 3)), o = (p, d) => [p[0] + m[0] * d * side, p[1] + m[1] * d * side];
+    for (let k = 0; k < n; k++) {
+      const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n), [hp, hq] = [p, q].map((v) => ground(...v) + 0.12), [P0, Q0, P1, Q1] = [o(p, 3), o(q, 3), o(p, 3.5), o(q, 3.5)], [lp, lq] = [P1, Q1].map((v) => ground(...v) - 0.6), mid = [(p[0] + q[0]) / 2, 60, -(p[1] + q[1]) / 2], X = (v, h) => [v[0], h, -v[1]];
+      for (const t of both) { away(t, STONE[(k * 7 + i) % 3], mid, X(P1, lp), X(Q1, lq), X(Q1, hq + 0.7), X(P1, hp + 0.7)); const top = [X(p, hp), X(q, hq), X(Q0, hq), X(P0, hp)], c = cross(sub(top[1], top[0]), sub(top[2], top[0])); t.quad("stone #b5aca3", ...(c[1] > 0 ? top : top.reverse())); t.bar(CAP, X(o(p, 3.25), hp + 0.75), X(o(q, 3.25), hq + 0.75), 0.6, 0.25); }
+      s.bar("lamp #ffd48a", X(o(lerp(p, q, 0.5), 3.56), (hp + hq) / 2 + 0.35), X(o(lerp(p, q, 0.62), 3.56), (hp + hq) / 2 + 0.35), 0.12, 0.3);
+    }
+  }
+  // The landing at the foot of the stairs: wide steps up from the pavement, two walls and an iron gate.
+  { const a = [3126.2, -922.3], d = [-0.077, 0.997], u = [0.997, 0.077], g = ground(...a), X = (p, q, h) => [a[0] + u[0] * p + d[0] * q, h, -(a[1] + u[1] * p + d[1] * q)], f = ground(a[0], a[1] + 11); for (const t of both) { for (let k = 0; k < 8; k++) block(t, k % 2 ? "stone #c6bdae" : "stone #d6cebf", X, -9 + k * 0.35, 1, 9 - k * 0.35, 10.5 - k * 1.1, min(f, g) - 1.5, f + ((g - f) * (k + 1)) / 8); for (const e of [-1, 1]) block(t, "stone #d9cfbd", X, e * 9.4 - 0.4, 0, e * 9.4 + 0.4, 10, min(f, g) - 1.5, g + 0.9); } for (let p = -8.8; p <= 8.8; p += 0.45) s.bar(IRON, X(p, 0.6, g), X(p, 0.6, g + 2.3), 0.05); for (const h of [0.3, 2.2]) s.bar(IRON, X(-9, 0.6, g + h), X(9, 0.6, g + h), 0.07); }
+  const way = [[3126.2, -922.3], [3130.5, -977.8], [3132.2, -1011.2]]; for (let i = 0; i < 2; i++) { const [a, b] = [way[i], way[i + 1]], l = len(a, b), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; for (let t = 6; t < l; t += 13) for (const e of [-1, 1]) { const p = [lerp(a, b, t / l)[0] + n[0] * e * 4.6, lerp(a, b, t / l)[1] + n[1] * e * 4.6]; s.bar(IRON, up3(p, -0.2), up3(p, 4), 0.1); s.skin("lamp #fff0d0", [[0.12, 3.95], [0.24, 4.1], [0.2, 4.55], [0.05, 4.7]].map(([r, h]) => round(r, ground(...p) + h, 6, p[0], -p[1])), { base: true }); s.bar("lamp #ffd48a", up3([p[0] - n[0] * e * 1.55, p[1] - n[1] * e * 1.55], 0.5), up3([p[0] - n[0] * e * 1.52, p[1] - n[1] * e * 1.52], 0.52), 0.18, 0.12); } }
+  // The iron fence on its low wall, along the avenue's bend.
+  const curb = [[3115, -917], [3102, -935], [3091, -957], [3079, -978], [3070, -1000], [3063, -1022], [3062, -1040]]; for (let i = 0; i + 1 < curb.length; i++) { wallAlong(both, curb[i], curb[i + 1], "stone #9b8a78", 0.9, 0.35); const n = Math.round(len(curb[i], curb[i + 1]) / 0.55); for (let k = 0; k < n; k++) { const p = lerp(curb[i], curb[i + 1], k / n); s.bar(IRON, up3(p, 0.8), up3(p, 2.4), 0.05); } for (let k = 0; k < 4; k++) for (const h of [1, 2.3]) s.bar(IRON, up3(lerp(curb[i], curb[i + 1], k / 4), h), up3(lerp(curb[i], curb[i + 1], (k + 1) / 4), h), 0.06); }
+  // White tents east of the church, where the photos show stalls.
+  for (const [x, y] of [[3158, -1016], [3165, -1015]]) { const g = ground(x, y), c = [x, g + 4.4, -y], e = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => [x + a, g + 2.6, -(y + b)]); for (const t of both) for (let i = 0; i < 4; i++) { away(t, "cloth #f1efe8", [x, g, -y], e[i], e[(i + 1) % 4], c, c); away(t, "cloth #dddacf", [x, g + 9, -y], e[i], e[(i + 1) % 4], c, c); } for (const q of e) s.bar("metal #d5d7d6", [q[0], g, q[2]], q, 0.08); }
+  return { s, light, at: [3115, -985] };
+}
+/** Galerías San Miguel: big plain boxes of pale gray and blue-gray with a rose base, small glass pyramids on the roof, a parking deck under steel shades, and two footbridges over the avenue. */
+function galerias() {
+  const s = shape(), light = shape(), both = [s, light], PALE = "paint #d9dbdc", BLUE = "paint #9dabb8", ROSE = "paint #cfb3a8", WHITE = "paint #ecebe7", STEEL = "metal #8fb0bd";
+  const north = [[3006.3, -1361.2], [3039, -1348.6], [3034.1, -1336], [3066.6, -1325.3], [3065, -1318.3], [3075, -1384], [3062, -1402], [3027.5, -1411.5]], main = [[3065, -1318.3], [3100.3, -1302.5], [3135, -1317.4], [3148.4, -1357.6], [3156.9, -1382], [3164, -1384.5], [3178, -1412], [3075, -1384]], south = [[3075, -1384], [3178, -1412], [3191.2, -1438.8], [3137, -1473.2], [3111, -1494.9], [3096.8, -1483.7], [3072, -1435], [3062, -1402]], deck = [[3027.5, -1411.5], [3062, -1402], [3072, -1435], [3096.8, -1483.7], [3064.5, -1499.5]];
+  const box = (t, m, ring, h0, h1) => { const r = ccw(ring); t.skin(m, [h0, h1].map((h) => r.map((p) => [p[0], h, -p[1]])), { cap: false }); };
+  for (const [ring, top, wall] of [[north, 79.5, PALE], [main, 86, BLUE], [south, 84.5, PALE]]) {
+    const r = ccw(ring), low = min(...r.map((p) => ground(...p))) - 0.8; for (const t of both) { box(t, wall, r, low, top + 0.6); lid(t, "concrete #cfcdc7", r, top); for (const q of sidesOf(r)) t.bar(WHITE, q.P(0, 0, top + 0.5), q.P(q.l, 0, top + 0.5), 0.4, 0.8); }
+    for (const q of sidesOf(r)) { if (q.l < 8) continue; const g = max(ground(...q.a), ground(...q.b)), n = Math.ceil(q.l / 9); if (g + 3.6 < top) for (const t of both) { const c = [q.P(0, 0.08, low), q.P(q.l, 0.08, low), q.P(q.l, 0.08, g + 3.4), q.P(0, 0.08, g + 3.4)]; t.quad(ROSE, ...c); } for (let k = 0; k <= n; k++) s.bar("paint #b9bec2", q.P((k * q.l) / n, 0.05, g), q.P((k * q.l) / n, 0.05, top), 0.18, 0.14); if (g + 9 < top) s.bar("paint #b9bec2", q.P(0, 0.05, (g + top) / 2 + 1.5), q.P(q.l, 0.05, (g + top) / 2 + 1.5), 0.14, 0.18); }
+  }
+  // The way in from the avenue, all glass under a deep white frame.
+  { const q = sidesOf(ccw(north)).find((e) => e.n[0] < -0.8 && e.l > 40), g = max(ground(...q.a), ground(...q.b)); if (q) for (const t of both) { block(t, WHITE, q.P, q.l * 0.3, 0, q.l * 0.7, 2.2, g - 3, g + 13); block(t, "glass #5f8796", q.P, q.l * 0.33, 2.15, q.l * 0.67, 2.35, g + 0.1, g + 11.6); block(t, WHITE, q.P, q.l * 0.27, 0, q.l * 0.73, 6, g + 4.4, g + 5.1); } if (q) for (let k = 0; k <= 9; k++) { const t = q.l * (0.33 + 0.34 * (k / 9)); s.bar("metal #dfe3e3", q.P(t, 2.4, g + 0.1), q.P(t, 2.4, g + 11.6), 0.1); } }
+  for (const [x, y, h, w] of [[3100, -1345, 86, 5], [3118, -1362, 86, 4], [3088, -1362, 86, 4], [3110, -1432, 84.5, 5], [3130, -1440, 84.5, 4]]) for (const t of both) { const e = [[-w, -w], [w, -w], [w, w], [-w, w]].map(([a, b]) => [x + a, h + 0.05, -(y + b)]), c = [x, h + w * 0.75, -y]; for (let i = 0; i < 4; i++) away(t, "glass #7ba3b5", [x, h - 3, -y], e[i], e[(i + 1) % 4], c, c); }
+  for (let k = 0; k < 26; k++) { const x = 3020 + ((k * 47) % 150), y = -1335 - ((k * 31) % 135), ring = [[north, 79.5], [main, 86], [south, 84.5]].find(([r]) => [[3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => holds([x + a, y + b], ccw(r)))); if (ring) s.box("metal #b5babb", x, -y, 2.6, 2, ring[1], ring[1] + 1.6); }
+  // The parking deck: a slab on the slope, with bays, cars and shades on light trusses.
+  { const r = ccw(deck), D = max(...r.map((p) => ground(...p))) + 0.4, low = min(...r.map((p) => ground(...p))) - 0.8; for (const t of both) { box(t, "concrete #b8b2a7", r, low, D + 0.9); lid(t, "concrete #7b7c7e", r, D); } for (const q of sidesOf(r)) if (q.n[0] < -0.5) for (let t = 2; t < q.l - 4; t += 5.4) if (ground(...q.flat(t + 2, 0.5)) < D - 3.4) block(s, "dull #2b2d2f", q.P, t, 0.02, t + 3.8, 0.12, D - 2.6, D - 0.9);
+    const u = [0.388, -0.922], v = [0.922, 0.388], o = [3033, -1412], X = (a, b, h) => [o[0] + u[0] * a + v[0] * b, D + h, -(o[1] + u[1] * a + v[1] * b)]; for (const [b0, b1, a0, a1] of [[5, 13, 6, 82], [20, 28, 8, 74]]) { for (const t of both) block(t, "metal #69757c", X, a0, b0, a1, b1, 4.6, 4.75); for (let a = a0; a < a1; a += 6.3) { for (const b of [b0 + 1, b1 - 1]) s.bar(STEEL, X(a, b, 0), X(a, b, 4.6), 0.18); s.bar(STEEL, X(a, b0, 5.7), X(a, b1, 5.7), 0.14); for (let b = b0; b < b1; b += 2) { s.bar(STEEL, X(a, b, 4.7), X(a, b + 1, 5.7), 0.08); s.bar(STEEL, X(a, b + 1, 5.7), X(a, b + 2, 4.7), 0.08); } } for (let a = a0 + 1; a < a1 - 2; a += 2.7) { s.bar("paint #eceae2", X(a, b0 + 1, 0.05), X(a, b0 + 6, 0.05), 0.1, 0.04); if ((a * 7) % 5 > 1.7) { const p = X(a + 1.35, b0 + 3.4, 0); block(s, ["paint #c9ccce", "paint #7b2f2c", "paint #2f3b4a", "paint #efefec"][Math.floor(a) % 4], (x, y, h) => [p[0] + v[0] * x + u[0] * y, p[1] + h, p[2] - v[1] * x - u[1] * y], -2.1, -0.85, 2.1, 0.85, 0.3, 0.95); block(s, "glass #2d3438", (x, y, h) => [p[0] + v[0] * x + u[0] * y, p[1] + h, p[2] - v[1] * x - u[1] * y], -1.2, -0.75, 1.1, 0.75, 0.95, 1.45); } } } }
+  return { s, light, at: [3098, -1400] };
+}
+/** A footbridge: a deck between two parapets on round posts, and ramps or stairs down at both ends. */
+function overpass(line, high) {
+  const s = shape(), light = shape(), both = [s, light], q = line, n = q.length, hs = q.map((p, i) => max(ground(...p) + (i === 0 || i === n - 1 ? 0.15 : 0), high[i])), C = "concrete #c3beb3", RED = "metal #5c7f95";
+  for (let i = 0; i + 1 < n; i++) { const l = len(q[i], q[i + 1]), k = Math.max(1, Math.round(l / 6)), d = [(q[i + 1][0] - q[i][0]) / l, (q[i + 1][1] - q[i][1]) / l], m = [-d[1], d[0]], X = (t, o, h) => { const p = lerp(q[i], q[i + 1], t); return [p[0] + m[0] * o, hs[i] + (hs[i + 1] - hs[i]) * t + h, -(p[1] + m[1] * o)]; }; for (const t of both) { t.bar(C, X(0, 0, -0.2), X(1, 0, -0.2), 2.3, 0.4); for (const e of [-1.1, 1.1]) t.bar(RED, X(0, e, 1.1), X(1, e, 1.1), 0.08, 0.1); } for (let j = 0; j <= l / 1.5; j++) for (const e of [-1.1, 1.1]) s.bar(RED, X((j * 1.5) / l, e, 0), X((j * 1.5) / l, e, 1.1), 0.05); void k; }
+  for (let i = 1; i + 1 < n; i++) if (hs[i] - ground(...q[i]) > 2) for (const t of both) t.bar(C, up3(q[i], -0.4), [q[i][0], hs[i] - 0.3, -q[i][1]], 0.7);
+  return { s, light, at: midOf(q) };
+}
+/** The Tecnológico toward the avenue: its fence of bars between posts, gates, two car parks, trees in rows and lamps. */
+function itcFront() {
+  const s = shape(), light = shape(), both = [s, light], POST = "paint #e4e0d5", BAR = "metal #51707f", LOW = "paint #c9c3b5", c = Object.values(CAMPUS.itc.buildings), lots = [
+    { lot: [[2618, -1364], [2671, -1374], [2673, -1412], [2614, -1401]], ways: [[[2624, -1370], [2664, -1379]], [[2622, -1382], [2670, -1393]], [[2621, -1399], [2666, -1410]]] },
+    { lot: [[2888, -1158], [2905, -1152], [2957, -1306], [2938, -1311], [2925, -1262], [2902, -1204]], ways: [[[2896, -1157], [2899, -1169], [2909, -1194], [2918, -1217], [2931, -1247], [2938, -1266], [2941, -1275], [2944, -1292], [2948, -1310]]] }];
+  for (const l of lots) { const o = carPark({ lot: l.lot.map(back), ways: l.ways.map((w) => ({ aisle: true, line: w.map(back) })), building: c[0].ring }, { cars: 0.6, trees: 12, solid: c.slice(1).map((b) => b.ring) }); merge(s, o.s); merge(light, o.light); }
+  const edge = [[2586, -1082], [2709, -1075], [2871, -1062], [2890, -1084], [2894, -1134], [2963, -1328], [3000, -1428], [3031, -1522], [3016, -1550], [2928, -1559]], gates = [[2880, -1072], [2966, -1300], [2700, -1076]];
+  for (let i = 0; i + 1 < edge.length; i++) { const [a, b] = [edge[i], edge[i + 1]], l = len(a, b), n = Math.round(l / 3); for (let k = 0; k < n; k++) { const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n); if (gates.some((v) => len(v, lerp(p, q, 0.5)) < 6)) continue; for (const t of both) t.bar(LOW, up3(p, 0.35), up3(q, 0.35), 0.25, 0.8); s.bar(POST, up3(p, -0.2), up3(p, 2.7), 0.3); light.bar(BAR, up3(p, 2.4), up3(q, 2.4), 0.06, 0.1); for (const h of [0.95, 2.4]) s.bar(BAR, up3(p, h), up3(q, h), 0.06); for (let j = 1; j < 10; j++) s.bar(BAR, up3(lerp(p, q, j / 10), 0.75), up3(lerp(p, q, j / 10), 2.5), 0.04); } }
+  for (const [v, d] of [[gates[0], [0.65, -0.76]], [gates[1], [0.336, -0.942]]]) { const X = (a, o, h) => [v[0] + d[0] * a - d[1] * o, ground(...v) + h, -(v[1] + d[1] * a + d[0] * o)]; for (const t of both) { for (const a of [-6.5, 6.5]) block(t, POST, X, a - 0.7, -0.7, a + 0.7, 0.7, -0.5, 5.4); block(t, "paint #4d7288", X, -7.6, -1.1, 7.6, 1.1, 4.6, 5.8); block(t, POST, X, -1.3, 2, 1.3, 5.4, -0.4, 2.8); block(t, "paint #4d7288", X, -1.7, 1.6, 1.7, 5.8, 2.8, 3.1); } block(s, "glass #46545c", X, -1.35, 2.5, 1.35, 4.9, 1.1, 2.2); s.bar("paint #c0392f", X(-5.6, 0.6, 1), X(-1.6, 0.6, 1), 0.1); s.bar("paint #c0392f", X(5.6, 0.6, 1), X(1.6, 0.6, 1), 0.1); }
+  for (let i = 4; i < 7; i++) { const [a, b] = [edge[i], edge[i + 1]], l = len(a, b), m = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; for (let t = 5; t < l; t += 15) { const p = lerp(a, b, t / l); if (!gates.some((v) => len(v, p) < 12)) clipped(s, light, [p[0] + m[0] * 3.2, p[1] + m[1] * 3.2], 1.9); } }
+  return { s, light, at: [2850, -1310] };
+}
+
+// ---------------------------------------------------------------- The three river boulevards, the theater, two malls and the hospital
+const MALECON = JSON.parse(readFileSync(new URL("./culiacan-malecones.json", import.meta.url), "utf8"));
+/** What each boulevard has beside its two roadways: how far the curbs are from their middles, the walk by the river, a cycleway, and its palms, benches and lamps. */
+const WALKS = {
+  viejo: { curb: 4, walk: [4.4, 7.4], top: "stone #c79a83", edge: "stone #a8a196", palms: 0, trees: 15, bench: 30, lamp: 34 },
+  nuevo: { curb: 4, walk: [4.4, 7.2], top: "stone #cbb9a0", edge: "stone #a8a196", palms: 13, trees: 0, bench: 32, lamp: 36 },
+  izquierdo: { curb: 4.6, walk: [9, 13], ride: [5.9, 8.3], top: "concrete #cfcac0", edge: "concrete #dedad1", palms: 0, trees: 0, bench: 40, lamp: 36 },
+};
+const BLOCKS = scene.buildings.map((b) => Array.from({ length: (b.length - 2) / 2 }, (_, i) => [b[2 + i * 2] / 2, b[3 + i * 2] / 2])), STREETS = scene.roads.map((r) => ({ w: Math.abs(r[0]) / 4, line: Array.from({ length: (r.length - 1) / 2 }, (_, i) => [r[1 + i * 2] / 2, r[2 + i * 2] / 2]) }));
+/** One stretch of a river boulevard, from `from` to `to` meters along it. */
+const malecon = (key, from, to) => () => {
+  const s = shape(), light = shape(), W = WALKS[key], r = track(MALECON[key].river.map(xy)), inland = MALECON[key].inland.map(xy), mid = r.at((from + to) / 2), end = min(to, r.l - 1);
+  const nearby = (q) => q.some((p) => len(p, mid) < (end - from) * 0.75 + 80), walls = BLOCKS.filter(nearby), own = [MALECON[key].river.map(xy), inland], streets = STREETS.filter((q) => nearby(q.line) && !own.some((o) => besideLine(q.line[floor(q.line.length / 2)], o).far < 2.5)), dug = Object.values(ZONES.underpasses).map((u) => [xy(u.ramps[0]), ...u.tunnel.map(xy), xy(u.ramps[1])]);
+  const clear = (p, room = 0.4) => !walls.some((q) => holds(p, q)) && !streets.some((q) => besideLine(p, q.line).far < q.w + 1.2 + room) && !dug.some((q) => besideLine(p, q).far < 7.5) && besideLine(p, inland).far > 3.6;
+  const lay = (ts, t0, t1, a, b, m, h) => { for (const t of ts) pave(t, ccw([r.at(t0, a), r.at(t1, a), r.at(t1, b), r.at(t0, b)]), m, h); }, both = [s, light], [w0, w1] = W.walk, STEP = 6;
+  /** A lamp with an arm to each side given. */
+  const lamp = (t, o, arms) => { const p = r.at(t, o), q = r.at(t, o + 1), n = [q[0] - p[0], q[1] - p[1]], P = (k, h) => { const b = up3(p); return [b[0] + n[0] * k, b[1] + h, b[2] - n[1] * k]; }; s.bar("concrete #c9c5bb", P(0, 0), P(0, 0.5), 0.45); for (const g of both) g.bar("metal #d5d8d8", P(0, 0.3), P(0, 8.8), 0.17); for (const e of arms) { s.bar("metal #d5d8d8", P(0, 8.6), P(e * 1.5, 9), 0.09); s.bar("lamp #fff1d2", P(e * 1.2, 8.97), P(e * 2, 9.03), 0.32, 0.1); } };
+  for (let t = from; t < end - 1; t += STEP) {
+    const t1 = min(end, t + STEP), c = (t + t1) / 2, ok = (a, b) => [t, c, t1].every((k) => [a, (a + b) / 2, b].every((o) => clear(r.at(k, o)))), sound = ok(w0, w1);
+    if (sound) { lay(both, t, t1, w0, w1, W.top, 0.13); lay([s], t, t1, w0 - 0.25, w0, W.edge, 0.17); lay([s], t, t1, w1, w1 + 0.2, W.edge, 0.17); for (let k = 0; k < 2; k++) lay([s], t + k * 3, min(t1, t + k * 3 + 0.12), w0, w1, W.edge, 0.135); }
+    if (W.ride && ok(...W.ride)) { const [a, b] = W.ride; lay(both, t, t1, a, b, "concrete #8d8f8c", 0.1); lay([s], t, t1, a - 0.2, a, W.edge, 0.16); lay([s], c - 1, c + 1, (a + b) / 2 - 0.06, (a + b) / 2 + 0.06, "paint #ecebe4", 0.12); if (Math.round(t / STEP) % 14 === 0) for (let k = 0; k < 5; k++) lay([s], t + k * 1.1, t + k * 1.1 + 0.6, a, b, "paint #4f8d62", 0.125); lay(both, t, t1, b, w0 - 0.25, "plain #6d8a4c", 0.07); lay(both, t, t1, W.curb, a - 0.2, "plain #6d8a4c", 0.07); }
+    // The strip between the two roadways, where the map leaves room for one.
+    const across = [t, t1].map((k) => { const p = r.at(k), far = besideLine(p, inland).far; return besideLine(r.at(k, -far), inland).far < far * 0.25 ? far - W.curb : 0; }), a = -W.curb;
+    if (min(...across) - W.curb > 0.7 && max(...across) < 26 && [t, c, t1].every((k) => { const p = r.at(k, -(W.curb + min(...across)) / 2); return !streets.some((q) => besideLine(p, q.line).far < q.w + 1.4) && !dug.some((q) => besideLine(p, q).far < 7.5); })) {
+      const ring = ccw([r.at(t, a), r.at(t1, a), r.at(t1, -across[1]), r.at(t, -across[0])]), wide = min(...across) - W.curb; for (const g of both) pave(g, ring, wide > 1.6 ? "plain #648a48" : "concrete #cbc6bb", 0.16);
+      for (const [p, q] of [[r.at(t, a), r.at(t1, a)], [r.at(t, -across[0]), r.at(t1, -across[1])]]) s.bar("concrete #d8d4c9", up3(p, 0.1), up3(q, 0.1), 0.22, 0.24);
+      if (W.palms && wide > 1.6 && floor(t / W.palms) !== floor(t1 / W.palms)) fanPalm(s, light, r.at(c, -(W.curb + (across[0] + across[1]) / 2) / 2), 7.5 + (floor(t / 6) * 7) % 5 * 0.5);
+      if (floor(t / W.lamp) !== floor(t1 / W.lamp)) lamp(t1 - 1.5, -(W.curb + (across[0] + across[1]) / 2) / 2, [-1, 1]);
+    } else if (sound && floor(t / W.lamp) !== floor(t1 / W.lamp)) lamp(c, w0 + 0.4, [-1]);
+    if (sound && floor(t / W.bench) !== floor(t1 / W.bench)) { const p = r.at(c, w1 - 0.55), u = r.at(c + 1, w1 - 0.55); bench(s, p, [p[0] - u[0], p[1] - u[1]], "concrete #bdb6a9"); s.bar("metal #4a5a55", up3(r.at(c + 1.8, w1 - 0.5), 0.05), up3(r.at(c + 1.8, w1 - 0.5), 0.95), 0.42); }
+    // Square openings in the walk, each with a small tree.
+    if (sound && W.trees && floor(t / W.trees) !== floor(t1 / W.trees)) { lay([s], t + 0.9, t + 2.1, w0 + 0.2, w0 + 1.4, "dull #6f5b45", 0.14); clipped(s, light, r.at(t + 1.5, w0 + 0.8), 1.5); }
+  }
+  return { s, light, at: r.at((from + end) / 2) };
+};
+
+/** Teatro Pablo de Villavicencio: a closed block of ribbed concrete over a deep concrete eave, with glass and steps under it toward the river. */
+function theater() {
+  const s = shape(), light = shape(), both = [s, light], HULL = "concrete #b9b0a8", RIB = "concrete #aba29a", EAVE = "concrete #99948c", DARK = "glass #2a2b2c";
+  const hall = ccw([[3160.5, 1437], [3143, 1435], [3136, 1418.5], [3145.5, 1407], [3166, 1408], [3171.5, 1422.5]]), stage = ccw([[3145.5, 1407], [3144, 1404.5], [3146, 1389], [3171, 1392.5], [3168, 1407], [3166, 1408]]), G = max(...hall.map((p) => ground(...p))), low = min(...[...hall, ...stage].map((p) => ground(...p))) - 0.8, c = [3154, 1420];
+  const lift = (r, h) => r.map((p) => [p[0], h, -p[1]]), pull = (r, k, o = c) => r.map((p) => lerp(o, p, k)), out = pull(hall, 1.24), F = G + 0.95;
+  for (const t of both) {
+    t.skin("concrete #a9a49b", [lift(pull(hall, 1.18), low), lift(pull(hall, 1.18), F)], { cap: true });
+    t.skin(DARK, [lift(pull(hall, 0.92), F), lift(pull(hall, 0.92), F + 3.6)], { cap: false });
+    t.skin(EAVE, [lift(out, F + 3.5), lift(out, F + 6.1)], { base: true });
+    t.skin(HULL, [lift(pull(hall, 0.99), F + 6), lift(pull(hall, 0.9), F + 18.6)]); t.skin(HULL, [lift(stage, low), lift(pull(stage, 0.97, midOf(stage)), F + 20)]);
+  }
+  hall.forEach((p, i) => { const q = hall[(i + 1) % hall.length], a = [lerp(c, p, 0.99), lerp(c, q, 0.99)], b = [lerp(c, p, 0.9), lerp(c, q, 0.9)], n = Math.round(len(p, q) / 2.2), at = (v, k, h) => { const m = lerp(v[0], v[1], k), l = len(c, m) || 1; return [m[0] + ((m[0] - c[0]) / l) * 0.05, h, -(m[1] + ((m[1] - c[1]) / l) * 0.05)]; };
+    for (let k = 1; k < n; k++) s.bar(RIB, at(a, k / n, F + 6.1), at(b, k / n, F + 18.5), 0.12); for (let k = 0; k <= 1; k += 0.5) { const m = lerp(lerp(c, p, 1.06), lerp(c, q, 1.06), k); if (k < 1) s.bar("concrete #7f7870", [m[0], F, -m[1]], [m[0], F + 3.6, -m[1]], 1.1, 0.7); }
+    const g = [lerp(c, p, 0.925), lerp(c, q, 0.925)], m = Math.round(len(...g) / 1.8); for (let k = 0; k <= m; k++) { const v = lerp(g[0], g[1], k / m); s.bar("metal #4b4b4a", [v[0], F, -v[1]], [v[0], F + 3.5, -v[1]], 0.07); } });
+  { const q = sidesOf(ccw(stage)); for (const e of q) if (e.l > 6) for (let k = 1; k < e.l / 2.6; k++) s.bar(RIB, e.P(k * 2.6, 0.04, low + 0.4), e.P(k * 2.6, -0.3, F + 19.8), 0.1); }
+  // Six wide steps toward the boulevard, two railings and the paved forecourt with its beds.
+  const [a, b] = [lerp(c, [3143, 1435], 1.18), lerp(c, [3160.5, 1437], 1.18)], d = [(b[0] - a[0]) / len(a, b), (b[1] - a[1]) / len(a, b)], n = [-d[1], d[0]], X = (u, v, h) => [a[0] + d[0] * u + n[0] * v, h, -(a[1] + d[1] * u + n[1] * v)], l = len(a, b);
+  for (let k = 0; k < 6; k++) for (const t of both) if (t === s || k % 2 === 0) block(t, "concrete #b5b0a7", (u, v, h) => X(u, v, h), -5, -0.3, l + 5, 0.4 * (k + 1), low, F - 0.16 * (k + 1)); for (const u of [-3, l + 3]) { s.bar("metal #8d9192", X(u, 0, F + 0.9), X(u, 2.4, F - 0.1), 0.06); s.bar("metal #8d9192", X(u, 0, F), X(u, 0, F + 0.9), 0.06); s.bar("metal #8d9192", X(u, 2.4, F - 1), X(u, 2.4, F - 0.1), 0.06); }
+  const at = (u, v) => [a[0] + d[0] * u + n[0] * v, a[1] + d[1] * u + n[1] * v]; for (const t of both) pave(t, ccw([at(-16, 2.4), at(l + 14, 2.4), at(l + 14, 9), at(-16, 9)]), "stone #c79a83", 0.06); for (const u of [-10, 4, l - 2, l + 9]) { bed(s, [at(u, 6), at(u + 5, 6), at(u + 5, 7.6), at(u, 7.6)], "stone #cfc7b8"); clipped(s, light, at(u + 2.5, 6.8), 1.3); }
+  return { s, light, at: midOf(hall) };
+}
+
+/** A low solid parapet along the edge of a roof, closed on every side. */
+const parapet = (ts, r, h, m, high = 0.7) => { for (const q of sidesOf(ccw(r))) if (q.l > 0.8) for (const t of ts) t.bar(m, q.P(0, -0.2, h + high / 2), q.P(q.l, -0.2, h + high / 2), 0.4, high); };
+/** A box of a mall: walls with a parapet, a flat or two-sided roof, and panels along its sides. */
+function wing(s, light, [x0, x1, y0, y1], h, { wall = "paint #cbc5ba", ridge = 0, along = "x", roof = "concrete #cbc8c0", base = 0, g, rib = 5 }) {
+  const P = (u, v, k) => [u, g + k, -v], w = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  for (const t of [s, light]) {
+    t.skin(wall, [w.map(([u, v]) => P(u, v, base ? base : -1)), w.map(([u, v]) => P(u, v, h))], { cap: false, base: base > 0 });
+    if (ridge) { const c = [(x0 + x1) / 2, (y0 + y1) / 2], from = P(...c, h - 6), e = 0.8, q = along === "x" ? [[P(x0 - e, c[1], h + ridge), P(x1 + e, c[1], h + ridge)], [P(x0 - e, y0 - e, h), P(x1 + e, y0 - e, h)], [P(x0 - e, y1 + e, h), P(x1 + e, y1 + e, h)]] : [[P(c[0], y0 - e, h + ridge), P(c[0], y1 + e, h + ridge)], [P(x0 - e, y0 - e, h), P(x0 - e, y1 + e, h)], [P(x1 + e, y0 - e, h), P(x1 + e, y1 + e, h)]]; for (const k of [1, 2]) away(t, roof, from, q[k][0], q[k][1], q[0][1], q[0][0]); for (const k of [0, 1]) away(t, "glass #5d7480", from, q[1][k], q[2][k], q[0][k], q[0][k]); } else { lid(t, roof, ccw(w), g + h); parapet([t], w, g + h, wall); }
+  }
+  if (rib) for (const [a, b] of w.map((p, i) => [p, w[(i + 1) % 4]])) { const n = Math.ceil(len(a, b) / rib), o = [(b[1] - a[1]) / len(a, b), -(b[0] - a[0]) / len(a, b)]; for (let k = 0; k <= n; k++) { const p = lerp(a, b, k / n); s.bar("metal #8c8a85", P(p[0] + o[0] * 0.06, p[1] + o[1] * 0.06, base), P(p[0] + o[0] * 0.06, p[1] + o[1] * 0.06, h), 0.16); } }
+  if (!ridge) for (let u = x0 + 7; u < x1 - 5; u += 13) for (let v = y0 + 7; v < y1 - 5; v += 12) { if ((floor(u) * 3 + floor(v)) % 3) s.box("metal #a9aeb0", u, -v, 2.6, 1.9, g + h, g + h + 1.4); else s.box("paint #eef2f2", u, -v, 3.4, 1.4, g + h, g + h + 0.35); }
+}
+/** Explanada Culiacán: halls with two-sided roofs around open patios, a tall glass front, colored screens, and the tethered balloon on its lawn. */
+function explanada() {
+  const s = shape(), light = shape(), both = [s, light], g = max(...[[-2600, -5671], [-2553, -5849], [-2204, -5783], [-2213, -5676], [-2400, -5760]].map((p) => ground(...p))), STEEL = "metal #45484c", PANEL = "paint #b9b3a8", SKY = "metal #d2d5d4", P = (u, v, h) => [u, g + h, -v], put = (r, h, o = {}) => wing(s, light, r, h, { g, ...o });
+  put([-2600, -2560, -5738, -5671.5], 21, { wall: "paint #ebe8df" }); put([-2560, -2508, -5712, -5670], 11); put([-2508, -2398, -5713, -5666.5], 8.4); put([-2398, -2365, -5718, -5662], 12.6, { wall: PANEL }); put([-2365, -2346, -5714, -5663], 7);
+  put([-2590, -2508, -5774, -5738], 16.5, { ridge: 5, wall: "metal #6a6f73", roof: SKY, rib: 0 }); put([-2560, -2508, -5738, -5712], 20, { wall: PANEL }); put([-2553, -2508, -5790, -5774], 20, { wall: PANEL });
+  for (const [y0, y1] of [[-5744, -5713], [-5790, -5759]]) put([-2508, -2409, y0, y1], 11, { ridge: 5, wall: "metal #6a6f73", roof: SKY }); // The two halls beside the long patio.
+  put([-2553, -2522, -5848, -5790], 15.5, { wall: "paint #d9d4ca" }); put([-2522, -2506, -5846, -5790], 11); put([-2506, -2422, -5845, -5790], 8); put([-2416, -2384, -5850, -5790], 7.4);
+  put([-2350, -2276, -5736, -5714], 9.5, { ridge: 4.5, wall: "metal #6a6f73", roof: SKY }); put([-2346, -2318, -5714, -5690], 8.6); put([-2318, -2262, -5714, -5698.5], 11.5); put([-2262, -2213.5, -5722, -5675.5], 12.4, { wall: PANEL }); put([-2276, -2210, -5760, -5722], 14.4, { wall: "paint #d9d4ca" }); put([-2258, -2210, -5833, -5760], 12.8, { wall: "paint #8d2f35" }); put([-2348, -2280, -5783, -5752], 8.5, { ridge: 4.2, wall: "metal #6a6f73", roof: SKY }); put([-2360, -2330, -5851, -5785], 7.8); put([-2330, -2258, -5855, -5784], 8.8);
+  // The west front under its gable: glass between dark posts, blue ribbed screens beside it, and a porch.
+  for (const t of both) { block(t, "glass #3f5560", P, -2590.4, -5772, -2589.8, -5740, 0.1, 14.6); block(t, STEEL, P, -2598, -5768, -2589.8, -5744, 5, 5.6); block(t, "paint #2b50a5", P, -2591.4, -5786, -2589, -5774, 0, 15); block(t, "paint #2b50a5", P, -2589, -5786, -2553, -5774, 0, 15); }
+  for (let v = -5772; v <= -5740; v += 3.2) s.bar(STEEL, P(-2590.7, v, 0), P(-2590.7, v, 16.4 + 5 * (1 - Math.abs(v + 5756) / 18)), 0.28); for (const h of [5.6, 10.6, 15.6]) s.bar(STEEL, P(-2590.7, -5772, h), P(-2590.7, -5740, h), 0.3); for (const v of [-5766, -5746]) for (const t of both) t.bar(STEEL, P(-2597.4, v, -0.5), P(-2597.4, v, 5), 0.5); for (let v = -5785.6; v < -5774; v += 0.8) s.bar("paint #24458f", P(-2591.5, v, 0), P(-2591.5, v, 15), 0.2); for (let u = -2588; u < -2553; u += 1) s.bar("paint #24458f", P(u, -5786.1, 0), P(u, -5786.1, 15), 0.2);
+  for (const t of both) { block(t, "paint #c0392f", P, -2600.4, -5736, -2599.8, -5686, 13, 21.8); block(t, "paint #f3f1ea", P, -2600.9, -5724, -2599.8, -5698, 12, 22.6); block(t, "glass #30383d", P, -2600.3, -5734, -2599.9, -5676, 0.1, 4.4); block(t, "paint #c0392f", P, -2604.5, -5735, -2599.9, -5675, 4.6, 5.4); } for (let v = -5734; v <= -5676; v += 7.2) s.bar("paint #bcb3a4", P(-2604, v, -0.4), P(-2604, v, 4.6), 0.45); // Ley, whose name is left out.
+  // The south way in between two wings, and shops along that side.
+  for (const t of both) { block(t, STEEL, P, -2384, -5856, -2360, -5846, 5, 5.8); block(t, "paint #b32c68", P, -2384.6, -5851, -2383.6, -5822, 0, 10); block(t, "paint #d99a2b", P, -2360.4, -5851, -2359.4, -5822, 0, 10); block(t, "glass #3d4d55", P, -2550, -5848.4, -2524, -5847.8, 0.1, 4.6); block(t, "glass #3d4d55", P, -2503, -5845.6, -2425, -5844.9, 0.1, 4); block(t, "paint #8f9fae", P, -2505, -5847.8, -2423, -5845, 4.3, 4.9); block(t, "glass #3d4d55", P, -2326, -5855.6, -2262, -5854.8, 0.1, 4); block(t, "paint #8f9fae", P, -2328, -5857.8, -2260, -5855, 4.3, 4.9); } for (const u of [-2382, -2362]) for (const t of both) t.bar(STEEL, P(u, -5855, -0.5), P(u, -5855, 5), 0.5);
+  // The patios: stone, planted beds, small trees and tilted shades in the colors of the entrance.
+  for (const [r, m] of [[[-2508, -2409, -5759, -5744], 0], [[-2409, -2350, -5790, -5718], 1], [[-2348, -2276, -5752, -5736], 0], [[-2384, -2360, -5850, -5790], 0]]) {
+    const [x0, x1, y0, y1] = r; for (const t of both) pave(t, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "stone #c6bfb1", 0.07); const wide = x1 - x0 > y1 - y0; for (let k = 6, i = 0; k < (wide ? x1 - x0 : y1 - y0) - 5; k += 11, i++) { const c = wide ? [x0 + k, (y0 + y1) / 2] : [(x0 + x1) / 2, y0 + k]; bed(s, [[c[0] - 2.4, c[1] - 1.5], [c[0] + 2.4, c[1] - 1.5], [c[0] + 2.4, c[1] + 1.5], [c[0] - 2.4, c[1] + 1.5]]); clipped(s, light, c, 2); }
+    if (m) for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { const x = x0 + 5 + i * 11.5, y = y0 + 5 + j * 11.5, c = ["paint #c0392f", "paint #b32c68", "paint #d99a2b", "paint #ece8df", "paint #7d3f98"][(i * 2 + j * 3) % 5], h = 7 + ((i + j) % 2) * 0.6; for (const t of both) t.skin(c, [[P(x, y, h), P(x + 9.5, y, h), P(x + 9.5, y + 9.5, h), P(x, y + 9.5, h)], [P(x, y, h + 0.18), P(x + 9.5, y, h + 0.18), P(x + 9.5, y + 9.5, h + 0.18), P(x, y + 9.5, h + 0.18)]], { base: true }); if (i % 2 === 0 && j % 2 === 0) s.bar(STEEL, P(x, y, 0), P(x, y, h), 0.35); }
+  }
+  // The balloon on its cables over a round deck.
+  { const c = [-2683, -5757], b = ground(...c), at = (r, h, n = 16) => round(r, b + h, n, c[0], -c[1]); for (const t of both) { t.skin("concrete #c9c4b8", [at(11, -0.4), at(11, 0.5)]); t.skin("paint #d9d3c6", [at(2.4, 0.5, 10), at(2.4, 1.9, 10)]); }
+    const R = 9, n = t => t === s ? 24 : 10, HUES = ["paint #d8453a", "paint #f1ede3", "paint #e59a2c", "paint #f1ede3"]; for (const t of both) { const N = n(t), M = N / 2, q = (i, j) => { const a = (i / N) * 2 * PI, e = -PI / 2 + (j / M) * PI; return [c[0] + R * cos(e) * cos(a), b + 16.5 + R * sin(e), -c[1] + R * cos(e) * sin(a)]; }; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) away(t, HUES[floor((i * 8) / N) % 4], [c[0], b + 16.5, -c[1]], q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)); }
+    for (let k = 0; k < 12; k++) { const a = (k / 12) * 2 * PI, e = -0.35; s.bar("metal #6a6d70", [c[0] + R * cos(e) * cos(a), b + 16.5 + R * sin(e), -c[1] + R * cos(e) * sin(a)], [c[0] + 2.2 * cos(a), b + 2.8, -c[1] + 2.2 * sin(a)], 0.05); s.bar("metal #6a6d70", [c[0] + 10.8 * cos(a), b + 0.5, -c[1] + 10.8 * sin(a)], [c[0] + 10.8 * cos(a), b + 1.5, -c[1] + 10.8 * sin(a)], 0.07); } s.skin("metal #7a6a52", [at(2.5, 2.1, 12), at(2.5, 3)], { base: true, cap: false }); }
+  return { s, light, at: [-2440, -5760] };
+}
+/** Explanada's car parks west and north of it. */
+function explanadaLots() {
+  const s = shape(), light = shape(), solid = [[[-2694, -5746], [-2672, -5746], [-2672, -5768], [-2694, -5768]].map(back)], shop = [[-2600, -5671], [-2590, -5774], [-2553, -5849], [-2540, -5849], [-2540, -5671]].map(back);
+  for (const l of [{ lot: [[-2690, -5790], [-2616, -5793], [-2612, -5912], [-2636, -5908], [-2652, -5890], [-2664, -5864], [-2686, -5815]], ways: [[[-2684, -5799], [-2618, -5795]], [[-2682, -5822], [-2616, -5821]], [[-2672, -5844], [-2616, -5842]], [[-2662, -5868], [-2616, -5865]]] }, { lot: [[-2654, -5650], [-2424, -5637], [-2424, -5659], [-2614, -5667], [-2618, -5684], [-2654, -5686]], ways: [[[-2618, -5667], [-2520, -5663], [-2426, -5658]], [[-2650, -5684], [-2620, -5683]], [[-2616, -5651], [-2426, -5641]]] }]) { const o = carPark({ lot: l.lot.map(back), ways: l.ways.map((w) => ({ aisle: true, line: w.map(back) })), building: shop }, { cars: 0.4, trees: 12, solid }); merge(s, o.s); merge(light, o.light); }
+  return { s, light, at: [-2580, -5760] };
+}
+/** Plaza Paseo Azahares: the cinema and the store in one tall block, a terrace with white umbrellas, lower shops in terracotta, wine red and stone, and its car park. */
+function azahares() {
+  const s = shape(), light = shape(), both = [s, light], g = max(...[[-3335, -2563], [-3233, -2570], [-3310, -2620], [-3258, -2677]].map((p) => ground(...p))), P = (u, v, h) => [u, g + h, -v], put = (r, h, o = {}) => wing(s, light, r, h, { g, rib: 8, ...o }), WINE = "paint #8d2f42", CLAY2 = "paint #b5623c", STONE = "stone #b9a99a", SAND = "paint #d3c3ab", PALE = "paint #dfe0de";
+  const lot = [[-3318, -2684], [-3310, -2636], [-3297, -2626], [-3290, -2611], [-3236, -2607], [-3231, -2618], [-3231, -2652], [-3250, -2694], [-3284, -2692]], solid = [[[-3297, -2646], [-3275, -2646], [-3275, -2629], [-3297, -2629]], [[-3288, -2678], [-3257, -2678], [-3257, -2659], [-3288, -2659]], [[-3268, -2633], [-3257, -2633], [-3257, -2621], [-3268, -2621]]];
+  { const o = carPark({ lot: lot.map(back), ways: [[[-3238, -2617], [-3266, -2616], [-3268, -2650]], [[-3237, -2617], [-3237, -2652], [-3233, -2655]], [[-3268, -2650], [-3272, -2654], [-3300, -2655]], [[-3301, -2645], [-3302, -2660], [-3306, -2680]]].map((line) => ({ aisle: true, line: line.map(back) })), building: [[-3335, -2562], [-3233, -2570], [-3235, -2602], [-3292, -2609], [-3310, -2626], [-3335, -2622]].map(back) }, { cars: 0.5, trees: 9, solid: solid.map((r) => r.map(back)) }); merge(s, o.s); merge(light, o.light); }
+  put([-3335, -3296, -2606, -2562], 19, { wall: PALE }); put([-3296, -3262, -2606, -2563], 20.5, { wall: "paint #e6e6e2" }); put([-3262, -3234, -2603, -2570], 18, { wall: SAND }); put([-3327, -3300, -2621, -2606], 10.5, { wall: STONE }); put([-3300, -3268, -2612, -2606], 6, { wall: "paint #e9e8e3" });
+  for (const t of both) { block(t, WINE, P, -3238.5, -2606, -3232.5, -2600, -0.5, 22.5); block(t, "paint #8e9193", P, -3241.5, -2606.6, -3238.5, -2601, -0.5, 20.5); block(t, "glass #3c6a80", P, -3298, -2612.4, -3270, -2611.9, 0.1, 5); block(t, "paint #3f5f86", P, -3300, -2615, -3268, -2612, 5, 5.7); block(t, "glass #33424a", P, -3260, -2603.5, -3243, -2602.9, 0.1, 4.4); block(t, "paint #4b5560", P, -3262, -2606, -3242, -2603, 4.6, 7.4); block(t, "glass #4e7e94", P, -3296, -2606.5, -3264, -2605.9, 6.6, 11.6); }
+  for (let u = -3298; u <= -3270; u += 3.5) s.bar("metal #9aa3a8", P(u, -2612.5, 0), P(u, -2612.5, 5), 0.1); for (const u of [-3298, -3284, -3270]) s.bar("paint #dcdcd8", P(u, -2614.6, -0.4), P(u, -2614.6, 5), 0.35); for (let u = -3258; u < -3243; u += 3) s.bar("metal #9aa3a8", P(u, -2603.6, 0), P(u, -2603.6, 4.4), 0.1); for (let u = -3295; u < -3264; u += 2.4) s.bar("metal #aebcc3", P(u, -2606.6, 6.6), P(u, -2606.6, 11.6), 0.08);
+  // White umbrellas over the terrace: each an open square cone on a mast.
+  for (const [u, v] of [[-3321, -2614], [-3312, -2611], [-3304, -2615]]) { const e = [[-3, -3], [3, -3], [3, 3], [-3, 3]]; for (const t of both) for (let i = 0; i < 4; i++) { const a = e[i], b = e[(i + 1) % 4], c = P(u, v, 13), p = P(u + a[0], v + a[1], 14.5), q = P(u + b[0], v + b[1], 14.5); t.tri("paint #f1efe8", c, p, q); t.tri("paint #e3e0d8", c, q, p); } s.bar("metal #dcdcd8", P(u, v, 10.5), P(u, v, 14), 0.2); }
+  put([-3295.5, -3278.5, -2645, -2630.5], 7.2, { wall: WINE }); put([-3278.5, -3276, -2644, -2637.5], 9, { wall: STONE, rib: 0 }); for (const t of both) { block(t, "paint #7c2638", P, -3296.5, -2646.4, -3279, -2645, 3.6, 7.6); block(t, "glass #3f4a4f", P, -3293, -2645.5, -3281, -2644.9, 0.3, 3.2); } put([-3335, -3321, -2670, -2647.5], 12, { wall: STONE }); put([-3319.5, -3302, -2638.5, -2633], 4.2, { wall: PALE, rib: 0 }); put([-3267, -3258, -2631.5, -2623], 5.2, { wall: CLAY2, rib: 0 });
+  // The café by the corner: terracotta walls and a drive-through behind a lattice under a beamed roof.
+  put([-3284, -3265, -2677, -2661], 5.6, { wall: CLAY2, rib: 0 }); put([-3265, -3261, -2676, -2662], 6.8, { wall: "paint #b9b8b6", rib: 0 }); for (const t of both) { block(t, "metal #7a4a36", P, -3261, -2676.5, -3250, -2662, 4.3, 4.6); block(t, "glass #3b4549", P, -3283, -2677.4, -3267, -2676.9, 0.6, 3); } for (let u = -3260.5; u <= -3250; u += 1.7) s.bar("metal #6b3f2d", P(u, -2677, 4.8), P(u, -2661.5, 4.8), 0.16, 0.3); for (let v = -2676; v <= -2662; v += 0.55) s.bar("paint #9a5236", P(-3250.2, v, 0.5), P(-3250.2, v, 4.3), 0.1); for (let h = 0.6; h < 4.3; h += 0.55) s.bar("paint #9a5236", P(-3250.2, -2676.3, h), P(-3250.2, -2662, h), 0.1); for (const v of [-2676.3, -2662]) for (const t of both) t.bar("paint #a5593b", P(-3250.2, v, -0.4), P(-3250.2, v, 4.8), 0.6);
+  // The tall plain slab by the corner, in three colors.
+  for (const t of both) { block(t, "paint #4f6d92", P, -3246, -2697, -3244.6, -2694.4, -0.5, 15); block(t, "paint #a8677b", P, -3244.6, -2696.6, -3243.4, -2694.8, -0.5, 12); block(t, "paint #3c4247", P, -3246.4, -2696.4, -3246, -2695, 6, 16); } for (const [u, v] of [[-3252, -2690], [-3262, -2687], [-3240, -2664], [-3234, -2636], [-3300, -2682]]) fanPalm(s, light, [u, v], 6.5);
+  return { s, light, at: [-3284, -2625] };
+}
+
+/** A white block with rows of small square windows, sunk a little into its walls. */
+function whiteBlock(s, light, ring, h, { floors, gap = 3.6, g, first = 4.6, WALL = "paint #f0efeb", pane = 1.5 }) {
+  const r = ccw(ring), low = min(...r.map((p) => ground(...p))) - 0.8; for (const t of [s, light]) { t.skin(WALL, [r.map((p) => [p[0], low, -p[1]]), r.map((p) => [p[0], g + h, -p[1]])], { cap: false }); lid(t, "concrete #cfcec9", r, g + h); parapet([t], r, g + h, WALL, 0.9); }
+  const rise = (h - first - 0.6) / floors; for (const q of sidesOf(r)) { if (q.l < 5) continue; const n = floor((q.l - 2) / gap), at = (k) => (q.l - (n - 1) * gap) / 2 + k * gap; for (let f = 0; f < floors; f++) { const y = g + first + f * rise + rise * 0.3; for (let k = 0; k < n; k++) { block(s, "glass #2c363c", q.P, at(k) - pane / 2, 0.02, at(k) + pane / 2, 0.07, y, y + 1.4); s.bar("paint #d9d8d3", q.P(at(k) - pane / 2 - 0.05, 0.1, y - 0.04), q.P(at(k) + pane / 2 + 0.05, 0.1, y - 0.04), 0.12, 0.08); } if (n > 0) for (let k = 0; k < n; k += 1) block(light, "glass #2c363c", q.P, at(k) - pane / 2, 0.02, at(k) + pane / 2, 0.06, y, y + 1.4); s.bar("paint #dfded9", q.P(0, 0.03, y - rise * 0.3), q.P(q.l, 0.03, y - rise * 0.3), 0.05); } }
+  s.box("metal #b3b8ba", midOf(r)[0], -midOf(r)[1], 5, 4, g + h, g + h + 2.4);
+}
+/** Hospital Ángeles: the six-floor hospital with long bands of windows, and beside it two white towers joined by a dark half-round shaft. */
+function hospital() {
+  const s = shape(), light = shape(), both = [s, light], g = max(...[[-1325, -349], [-1230, -348], [-1256, -374]].map((p) => ground(...p))), WALL = "paint #efeeea", P = (u, v, h) => [u, g + h, -v];
+  const part = (r, h, floors) => { const q0 = ccw(r), low = min(...q0.map((p) => ground(...p))) - 0.8; for (const t of both) { t.skin(WALL, [q0.map((p) => [p[0], low, -p[1]]), q0.map((p) => [p[0], g + h, -p[1]])], { cap: false }); lid(t, "concrete #cbcac5", q0, g + h); parapet([t], q0, g + h, WALL, 0.9); } for (const q of sidesOf(q0)) if (q.l > 6) for (let f = 0; f < floors; f++) { const y = g + 1.1 + f * (h / floors); for (const t of both) block(t, "glass #3b4a53", q.P, 1, 0.02, q.l - 1, 0.08, y, y + 1.5); for (let k = 1; k < q.l / 2.4 - 1; k++) s.bar(WALL, q.P(k * 2.4, 0.09, y), q.P(k * 2.4, 0.09, y + 1.5), 0.22, 0.08); s.bar("paint #d5d4cf", q.P(0.6, 0.12, y - 0.1), q.P(q.l - 0.6, 0.12, y - 0.1), 0.3, 0.12); } };
+  part([[-1325.5, -349], [-1325.5, -367], [-1286.5, -366.5], [-1287, -347.5]], 24, 6); part([[-1287.5, -341], [-1286.5, -368], [-1255.5, -366], [-1255.5, -342.5]], 26, 6); part([[-1288.5, -325.5], [-1287.5, -341], [-1255.5, -342.5], [-1256, -324.5]], 19, 5); part([[-1286.5, -367], [-1286.5, -374], [-1254, -373], [-1251, -371], [-1248.5, -365], [-1251, -358.5], [-1255.5, -358.5], [-1255.5, -366]], 14, 3);
+  for (const t of both) { t.skin("paint #5b6167", [4.4, 5.6].map((h) => [[-1256, -330.5], [-1241.5, -330.5], [-1231, -342.5], [-1230, -348.5], [-1233.5, -353], [-1239, -355], [-1244.5, -352], [-1239, -347.5], [-1244.5, -342.5], [-1256, -342.5]].reverse().map((p) => P(...p, h))), { cap: false }); lid(t, "concrete #cbcac5", ccw([[-1256, -330.5], [-1241.5, -330.5], [-1231, -342.5], [-1230, -348.5], [-1233.5, -353], [-1239, -355], [-1244.5, -352], [-1239, -347.5], [-1244.5, -342.5], [-1256, -342.5]]), g + 5.6); } for (const p of [[-1243, -332], [-1233, -343.5], [-1232, -349], [-1240, -353], [-1246, -341]]) for (const t of both) t.bar(WALL, P(...p, -0.5), P(...p, 4.4), 0.6);
+  for (const [x, y, h] of [[-1310, -358, 24], [-1276, -354, 26], [-1266, -350, 26], [-1272, -333, 19], [-1298, -358, 24]]) s.box("metal #aab0b2", x, -y, 5, 3.4, g + h, g + h + 2.2);
+  return { s, light, at: [-1280, -350] };
+}
+function hospitalTowers() {
+  const s = shape(), light = shape(), both = [s, light], old = [[-1269.5, -404.5], [-1269, -430], [-1250, -429.5], [-1249.5, -418], [-1238.5, -418], [-1238.5, -403.5]], young = [[-1231, -408], [-1231, -440], [-1202, -440], [-1202, -408]], g = max(...[...old, ...young].map((p) => ground(...p))), GRAY = "paint #54585c", P = (u, v, h) => [u, g + h, -v];
+  whiteBlock(s, light, old, 40, { floors: 9, g }); whiteBlock(s, light, young, 41, { floors: 9, g });
+  // The shaft: a dark half cylinder with a tall slot of glass and thin floors across it, and the recess behind it.
+  const c = [-1243.5, -431], R = 8, arc = (r, n = 20) => Array.from({ length: n + 1 }, (_, i) => [c[0] + r * cos(PI + (i / n) * PI), c[1] + r * sin(PI + (i / n) * PI)]), body = ccw([...arc(R), [-1235.5, -412], [-1251.5, -412]]);
+  for (const t of both) { const low = min(...body.map((p) => ground(...p))) - 0.8; t.skin(GRAY, [body.map((p) => [p[0], low, -p[1]]), body.map((p) => [p[0], g + 45.4, -p[1]])], { cap: false }); lid(t, "concrete #8b8d8f", body, g + 45.4); parapet([t], body, g + 45.4, GRAY, 0.8); t.skin("paint #dcdbd6", [[[-1235.5, -424], [-1231, -424], [-1231, -410], [-1235.5, -410]], [[-1235.5, -424], [-1231, -424], [-1231, -410], [-1235.5, -410]]].map((r, i) => r.map((p) => P(...p, i ? 43 : -0.6)))); t.skin("glass #22383a", [3.2, 38].map((h) => { const a = Array.from({ length: 9 }, (_, i) => PI * 1.36 + (i / 8) * PI * 0.28); return [...a.map((w) => P(c[0] + (R + 0.12) * cos(w), c[1] + (R + 0.12) * sin(w), h)), ...a.reverse().map((w) => P(c[0] + (R - 0.6) * cos(w), c[1] + (R - 0.6) * sin(w), h))]; }), { base: true }); }
+  for (let h = 3.2; h <= 38; h += 3.87) for (let i = 0; i < 8; i++) { const w = PI * (1.36 + 0.035 * i), v = PI * (1.36 + 0.035 * (i + 1)); s.bar("metal #8fa0a3", P(c[0] + (R + 0.18) * cos(w), c[1] + (R + 0.18) * sin(w), h), P(c[0] + (R + 0.18) * cos(v), c[1] + (R + 0.18) * sin(v), h), 0.12, 0.35); } for (let h = 4; h < 45; h += 4.1) for (let i = 0; i < 20; i++) { const [p, q] = [arc(R + 0.02)[i], arc(R + 0.02)[i + 1]]; if (i < 7 || i > 12) s.bar("paint #484c50", P(...p, h), P(...q, h), 0.05); }
+  for (const t of both) block(t, "glass #26353c", P, -1228, -440.2, -1205, -439.8, 0.8, 4); for (let u = -1228; u <= -1205; u += 3.3) s.bar("metal #8d9599", P(u, -440.3, 0.8), P(u, -440.3, 4), 0.1); for (let u = -1229; u < -1203; u += 2.6) s.bar("metal #6d8aa0", P(u, -439, 41.8), P(u, -439, 44), 0.08); s.bar("metal #6d8aa0", P(-1229, -439, 44), P(-1203, -439, 44), 0.08);
+  for (const t of both) pave(t, ccw([[-1262, -452], [-1200, -452], [-1200, -441], [-1233, -441], [-1236, -440], [-1243.5, -442], [-1252, -439], [-1262, -431]]), "plain #5f8a45", 0.09); for (const p of [[-1257, -441], [-1252, -447], [-1229, -447], [-1217, -448], [-1206, -447]]) fanPalm(s, light, p, 5.5); for (const p of [[-1224, -444], [-1211, -444], [-1245, -449]]) clipped(s, light, p, 1.2);
+  return { s, light, at: [-1236, -424] };
+}
+
+// ---------------------------------------------------------------- Cinemas in malls, and the Oxxo shops
+/** A cinema's front on the side of a mall: a tall plain block with a blue band and a yellow line, and a glass lobby under a canopy. */
+const cineFront = (key, at, f, h) => () => {
+  const s = shape(), light = shape(), e = STORES.find((q) => q.key === key), q = sidesOf(meters(e.ring)).filter((v) => v.l > 24 && v.n[0] * f[0] + v.n[1] * f[1] > 0.75).map((v) => ({ ...v, t: (at[0] - v.a[0]) * v.u[0] + (at[1] - v.a[1]) * v.u[1] })).sort((a, b) => Math.abs(a.t - a.l / 2) - a.l / 2 - Math.abs(b.t - b.l / 2) + b.l / 2)[0];
+  const w = min(44, q.l - 3), t0 = min(q.l - w - 1, max(1, q.t - w / 2)), t1 = t0 + w, G = max(ground(...q.flat(t0, 1)), ground(...q.flat(t1, 1))), P = (t, o, k) => q.P(t, o, G + k);
+  for (const t of [s, light]) { block(t, "paint #e9e8e4", P, t0, -14, t1, 0.8, -0.6, h); block(t, "paint #27457e", P, t0 + 3, 0.8, t1 - 3, 1.1, 6.6, h - 1.6); block(t, "paint #e3b23c", P, t0 + 3, 0.8, t1 - 3, 1.2, 6.1, 6.6); block(t, "glass #33454f", P, t0 + 4, 0.8, t1 - 4, 0.95, 0.1, 5.2); block(t, "paint #27457e", P, t0 + 2, 0.8, t1 - 2, 4.6, 5.2, 5.9); block(t, "paint #d5d3cc", P, t0, 0.8, t0 + 2, 1.5, -0.6, h + 0.6); block(t, "paint #d5d3cc", P, t1 - 2, 0.8, t1, 1.5, -0.6, h + 0.6); }
+  for (let t = t0 + 4; t <= t1 - 4; t += 2) s.bar("metal #a5afb4", P(t, 1, 0.1), P(t, 1, 5.2), 0.09); s.bar("metal #a5afb4", P(t0 + 4, 1, 2.7), P(t1 - 4, 1, 2.7), 0.09); for (let t = t0 + 3; t < t1 - 1; t += (w - 6) / 4) s.bar("paint #d5d3cc", P(t, 4.2, -0.4), P(t, 4.2, 5.2), 0.4); for (let k = 1; k < 9; k++) s.bar("paint #223d70", P(t0 + 3 + ((w - 6) * k) / 9, 1.12, 6.7), P(t0 + 3 + ((w - 6) * k) / 9, 1.12, h - 1.7), 0.08);
+  for (let k = 0; k < 4; k++) s.box("metal #a9aeb0", ...((p) => [p[0], -p[1]])(q.flat(t0 + 6 + k * (w - 12) / 3, -7)), 2.4, 2, G + h, G + h + 1.5);
+  return { s, light, at: q.flat((t0 + t1) / 2, 0) };
+};
+const SHOPS = JSON.parse(readFileSync(new URL("./culiacan-shops.json", import.meta.url), "utf8"));
+/** What the chains' shops look like: the band over the glass and the line under it, the walls of a shop of its own, and the widest front on a shared building. */
+const LOOKS = {
+  oxxo: { name: "Oxxo", band: "paint #c4302b", line: "paint #e9b43a", wall: "paint #efe7d6", wide: 13 },
+  coppel: { name: "Coppel", band: "paint #27468f", line: "paint #27468f", upper: "paint #ecc62f", wall: "paint #e6e4dd", wide: 34 },
+  calzzapato: { name: "Calzzapato", band: "paint #cf2b27", line: "paint #f3f1ec", wall: "paint #ecebe6", wide: 16 },
+  panama: { name: "Panamá", band: "paint #b5332d", line: "paint #f0e6cc", wall: "paint #ead9b2", wide: 22 },
+  caffenio: { name: "Caffenio", band: "paint #2b2725", line: "paint #c8322f", wall: "paint #ded6c8", wide: 9 },
+  pizzeta: { name: "Pizzeta", band: "paint #2c2a29", line: "paint #c93a2c", wall: "paint #d9cdb9", wide: 12 },
+};
+/** Which side of a building looks at the nearest street from a spot in it. */
+function facing(r, p) { const near = STREETS.map((q) => ({ q, far: besideLine(p, q.line).far })).sort((a, b) => a.far - b.far)[0], S = (v) => besideLine(v, near.q.line).far; return { near, side: sidesOf(r).filter((e) => e.l > 4.5).map((e) => ({ e, far: S(e.flat(e.l / 2, 3)) - min(e.l, 12) * 0.35 + toSide(p, e) * 0.5 + (BLOCKS.some((b) => holds(e.flat(e.l / 2, 4), b)) ? 40 : 0) })).sort((a, b) => a.far - b.far)[0]?.e }; }
+const toSide = (p, e) => len(p, e.flat(min(e.l, max(0, (p[0] - e.a[0]) * e.u[0] + (p[1] - e.a[1]) * e.u[1])), 0));
+/** One group of a chain's shops. A shop with an outline of its own is drawn whole, and the others get their front on the building that holds them. */
+const chainShops = (key, group) => () => {
+  const s = shape(), light = shape(), both = [s, light], L = LOOKS[key];
+  /** Glass, posts, a door and the colored band along part of a wall. Coppel has its canopy lower and a yellow band above. */
+  const front = (q, t0, t1, G, top, own = false) => {
+    const P = (t, o, h) => q.P(t, o, G + h), low = L.upper ? 3.3 : 3.1, high = L.upper ? 3.9 : 4.2, out = L.upper ? 1.5 : 0.5; for (const t of both) { block(t, "glass #3a474c", P, t0 + 0.4, 0.04, t1 - 0.4, 0.14, 0.5, 2.9); block(t, L.band, P, t0, 0, t1, out, low, high); if (!L.upper) block(t, L.line, P, t0, 0, t1, out + 0.04, low - 0.2, low); }
+    if (L.upper && top > 5.4) { const h = own ? top - 0.6 : min(top - 0.3, 6.4); for (const t of both) { block(t, L.upper, P, t0 + 0.3, 0, t1 - 0.3, 0.22, h - 1.5, h); block(t, L.band, P, t0 + (t1 - t0) * 0.3, 0, t0 + (t1 - t0) * 0.3 + 2.2, 0.34, h - 1.6, h + 0.1); } }
+    // Red awnings over the windows of the upper floor.
+    if (key === "panama" && top > 6) for (let a = t0 + 0.6; a + 2.2 < t1; a += 3) for (const t of both) { block(t, "glass #3d5160", P, a, 0, a + 2.2, 0.12, 4.9, 6.1); block(t, L.band, P, a - 0.1, 0, a + 2.3, 0.75, 5.95, 6.15); }
+    if (key === "oxxo") { block(s, L.line, P, t0, 0, t1, 0.54, 4.2, 4.34); block(s, "paint #f4f1ea", P, t0, 0.5, t1, 0.53, 3.55, 3.68); if (t1 - t0 > 8) block(s, "paint #e8ecec", P, t1 - 2.4, 0.25, t1 - 0.8, 1, 0, 1.6); } else if (!L.upper) block(s, L.line, P, t0, 0, t1, 0.54, 4.2, 4.3);
+    block(s, "paint #d8d2c5", P, t0, 0, t1, 0.18, -0.4, 0.5); for (let t = t0 + 0.4; t <= t1 - 0.3; t += 1.5) s.bar("metal #b7bdbf", P(t, 0.17, 0.5), P(t, 0.17, 2.9), 0.07); const d = (t0 + t1) / 2; block(s, "glass #26323a", P, d - 0.95, 0.1, d + 0.95, 0.2, 0.05, 2.5); for (const k of [-0.95, 0, 0.95]) s.bar("metal #d5d9da", P(d + k, 0.24, 0.05), P(d + k, 0.24, 2.5), 0.06);
+  };
+  const whole = (r, p, top) => {
+    const { side } = facing(r, p), H = L.upper ? min(12, max(6.4, top ?? 7.5)) : 4.3, G = max(...r.map((q) => ground(...q))), low = min(...r.map((q) => ground(...q))) - 0.6, up = (h) => r.map((q) => [q[0], h, -q[1]]); for (const t of both) { t.skin(L.wall, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #d3d0c8", r, G + H); parapet([t], r, G + H, L.wall, 0.45); } if (!side) return;
+    for (const q of sidesOf(r)) if (len(q.a, side.a) + len(q.b, side.b) > 0.1 && q.l > 3) { const P = (t, o, h) => q.P(t, o, G + h), far = q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.5; if (far) for (const t of both) if (L.upper) block(t, L.upper, P, 0, 0, q.l, 0.1, H - 2, H - 0.6); else block(t, L.band, P, 0, 0, q.l, 0.08, 3.1, 4.2); if (far && !L.upper) block(s, L.line, P, 0, 0, q.l, 0.1, 2.9, 3.1); s.bar("paint #cfc6b2", q.P(0, 0.04, G + 0.25), q.P(q.l, 0.04, G + 0.25), 0.1, 0.5); }
+    front(side, 0.2, side.l - 0.2, max(ground(...side.a), ground(...side.b)), H, true); const m = midOf(r); if (holds(m, r)) { s.box("metal #aab0b2", m[0], -m[1], 1.6, 1.2, G + H, G + H + 0.9); s.box("metal #aab0b2", m[0] + 2.4, -m[1], 1.2, 1.2, G + H, G + H + 0.8); }
+  };
+  for (const o of group.shops) {
+    const p = xy(o.at); if (o.ring) { whole(meters(o.ring), p, o.top); continue; }
+    if (o.host) { const { side: q } = facing(meters(o.host), p); if (q) { const w = min(L.wide, q.l - 0.4), t = min(q.l - w - 0.2, max(0.2, (p[0] - q.a[0]) * q.u[0] + (p[1] - q.a[1]) * q.u[1] - w / 2)); front(q, t, t + w, max(ground(...q.flat(t, 0.5)), ground(...q.flat(t + w, 0.5))), o.top ?? 4.5); } continue; }
+    // No building on the map around it: a shop of the usual size, clear of the street and turned to it.
+    const { near } = facing([[p[0] - 5, p[1] - 5], [p[0] + 5, p[1] - 5], [p[0] + 5, p[1] + 5], [p[0] - 5, p[1] + 5]], p), l = near.q.line.slice(1).map((b, i) => [near.q.line[i], b]).sort((a, b) => besideLine(p, a).far - besideLine(p, b).far)[0], u = [(l[1][0] - l[0][0]) / len(...l), (l[1][1] - l[0][1]) / len(...l)]; let n = [-u[1], u[0]]; if ((p[0] - l[0][0]) * n[0] + (p[1] - l[0][1]) * n[1] < 0) n = [-n[0], -n[1]]; const c = [0, 1].map((k) => p[k] + n[k] * max(0, near.q.w + 11 - near.far)); whole(ccw([[-6, -4.5], [6, -4.5], [6, 4.5], [-6, 4.5]].map(([a, b]) => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b])), c);
+  }
+  return { s, light, at: xy(group.at) };
+};
+
+// ---------------------------------------------------------------- Universities, high schools, secondary schools and private schools
+/** Each school's plot, buildings with their heights, courts and front, from OpenStreetMap, Overture Maps and INEGI's business directory. */
+const SCHOOLS = JSON.parse(readFileSync(new URL("./culiacan-schools.json", import.meta.url), "utf8"));
+/** The map's blocks and streets by squares of 60 m, so a spot is compared only with what is near it. */
+const squares = (lines) => { const all = new Map(); lines.forEach((l, i) => { const b = [0, 1].flatMap((k) => [min(...l.map((p) => p[k])), max(...l.map((p) => p[k]))].map((v) => Math.floor(v / 60))); for (let x = b[0]; x <= b[1]; x++) for (let y = b[2]; y <= b[3]; y++) { const k = `${x},${y}`; all.get(k)?.push(i) ?? all.set(k, [i]); } }); return ([x, y], r = 0) => { const out = new Set(); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (const i of all.get(`${Math.floor(x / 60) + a},${Math.floor(y / 60) + b}`) ?? []) out.add(i); return [...out]; }; };
+const blocksAt = squares(BLOCKS), streetsAt = squares(STREETS.map((o) => o.line)), built = (p) => blocksAt(p).some((i) => holds(p, BLOCKS[i])), onStreet = (p, more = 0, least = 0) => streetsAt(p, 1).some((i) => STREETS[i].w > least && besideLine(p, STREETS[i].line).far < STREETS[i].w + more);
+/** Estimated colors: walls, the painted band along the foot of the wall, and the edge of the roof. */
+const SCHEMES = [["#ece7da", "#2f5f8f"], ["#efe9dc", "#8a2f36"], ["#e9e6dc", "#3f7a55"], ["#f0ebe0", "#c07a35"], ["#e6e0d2", "#4a5d74"], ["#f1ede4", "#a8483a"], ["#eae4d4", "#6a7f3f"]].map((p) => p.map((c) => `paint ${c}`));
+/** A classroom hall: rows of windows between posts, a painted foot, and open corridors with railings along its longest side. */
+function classrooms(s, light, r, top, [wall, trim], { side: chosen, plain = false } = {}) {
+  const gs = r.map((q) => ground(...q)), G = max(...gs), low = min(...gs) - 0.6, H = min(max(3.3, top ?? 3.6), 48), floors = max(1, Math.round(H / 3.6)), storey = (H - 0.3) / floors, up = (h) => r.map((q) => [q[0], h, -q[1]]), sides = sidesOf(r), long = max(...sides.map((q) => q.l)), main = chosen ?? sides.find((q) => q.l === long);
+  for (const t of [s, light]) { t.skin(wall, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #aaa59a", r, G + H); parapet([t], r, G + H, trim, 0.4); }
+  for (const q of sides) {
+    if (q.l < 4) continue; const P = (t, o, h) => q.P(t, o, G + h), open = !plain && q.a[0] === main.a[0] && q.a[1] === main.a[1] && q.l > 9, n = max(1, Math.round(q.l / 4.5)), gap = q.l / n;
+    if (q.l > 5) block(s, trim, P, 0, 0, q.l, 0.05, 0.1, 0.95);
+    for (let k = 0; k < floors; k++) {
+      const y = k * storey, h0 = y + 1.15, h1 = y + min(storey - 0.45, 2.75); if (h1 - h0 < 0.5 || q.l < 6) continue; block(light, "glass #46545c", P, 0.6, 0, q.l - 0.6, 0.06, h0, h1);
+      for (let j = 0; j < n; j++) { const a = j * gap + 0.45, b = (j + 1) * gap - 0.45; block(s, "glass #46545c", P, a, 0, b, 0.06, h0, h1); s.bar("metal #dfe2e2", P((a + b) / 2, 0.08, h0), P((a + b) / 2, 0.08, h1), 0.06); if (open && j % 2 === 0) block(s, trim, P, a, 0.02, a + 1, 0.09, y + 0.05, y + min(storey - 0.5, 2.3)); }
+      if (open && k) { for (const t of [s, light]) block(t, "concrete #c9c4b8", P, 0, 0, q.l, 1.9, y - 0.2, y); s.bar(trim, P(0, 1.85, y + 1), P(q.l, 1.85, y + 1), 0.07); s.bar(trim, P(0, 1.85, y + 0.55), P(q.l, 1.85, y + 0.55), 0.05); for (let t = 0; t <= q.l + 0.1; t += max(1.5, q.l / Math.ceil(q.l / 1.5))) s.bar(trim, P(min(t, q.l), 1.85, y), P(min(t, q.l), 1.85, y + 1), 0.05); }
+    }
+    for (let j = 0; j <= n; j++) { const t = min(q.l - 0.15, max(0.15, j * gap)); if (q.l > 6) s.bar("concrete #c9c4b8", P(t, 0.1, 0), P(t, 0.1, H - 0.3), 0.3); if (open && j % 2 === 0) s.bar("concrete #c9c4b8", P(t, 1.8, 0), P(t, 1.8, H - 0.1), 0.25); }
+    if (open) for (const t of [s, light]) block(t, "concrete #d1cdc3", P, 0, 0, q.l, 2.2, H - 0.2, H);
+  }
+  const c = midOf(r); if (area(r) > 90 && holds(c, r)) for (const [d, w, m] of [[-1.6, 1.1, "paint #3a3d40"], [1.6, 1, "metal #aab0b2"]]) { const p = [c[0] + main.u[0] * d * 1.6, c[1] + main.u[1] * d * 1.6]; if (holds(p, r)) s.box(m, p[0], -p[1], w, w, G + H, G + H + 1.1); }
+}
+/** The wall around a plot, with a wide gate under a painted beam on the side of the nearest street. */
+function schoolFence(s, light, plot, [wall, trim], solid) {
+  const { side } = facing(plot, midOf(plot)), gate = side && { a: side.a, t: side.l / 2 };
+  for (const q of sidesOf(plot)) {
+    if (q.l < 1) continue; const own = gate && q.a[0] === gate.a[0] && q.a[1] === gate.a[1] && q.l > 12, runs = own ? [[0, gate.t - 3], [gate.t + 3, q.l]] : [[0, q.l]];
+    for (const [t0, t1] of runs) { const n = max(1, Math.round((t1 - t0) / 12)); for (let i = 0; i < n; i++) {
+      const a = lerp([t0], [t1], i / n)[0], b = lerp([t0], [t1], (i + 1) / n)[0], g = (t) => ground(...q.flat(t, 0)), hi = solid ? 2.3 : 0.7;
+      if (built(q.flat((a + b) / 2, 0.3)) || onStreet(q.flat((a + b) / 2, 0), 0, 1.5)) continue;
+      for (const t of [s, light]) t.bar(solid ? wall : trim, q.P(a, 0, g(a) + hi / 2 - 0.15), q.P(b, 0, g(b) + hi / 2 - 0.15), 0.2, hi + 0.3);
+      if (!solid) { for (const h of [0.95, 2.1]) s.bar("metal #e4e6e6", q.P(a, 0, g(a) + h), q.P(b, 0, g(b) + h), 0.05); for (let t = a; t < b; t += 0.6) s.bar("metal #e4e6e6", q.P(t, 0, g(t) + 0.6), q.P(t, 0, g(t) + 2.15), 0.03); }
+    } }
+    if (own) { const g = max(ground(...q.flat(gate.t - 3, 0)), ground(...q.flat(gate.t + 3, 0))), P = (t, o, h) => q.P(gate.t + t, o, g + h); for (const t of [s, light]) { for (const k of [-1, 1]) t.bar(wall, P(k * 3.3, 0, -0.3), P(k * 3.3, 0, 3.6), 0.7); t.bar(trim, P(-3.7, 0, 3.9), P(3.7, 0, 3.9), 0.8, 0.6); } for (const k of [-1, 1]) for (let i = 0; i <= 6; i++) { const p = k * 2.95, o = -i * 0.45; s.bar("metal #4b5053", P(p, o, 0.1), P(p, o, 2.3), 0.05); } }
+  }
+}
+/** Hospitals keep pale walls, and a band in the color their institution is known for. */
+const CARE = { IMSS: ["paint #ece9e0", "paint #2f6b52"], ISSSTE: ["paint #efebe2", "paint #7c2f3a"], Cruz: ["paint #f3f1ec", "paint #c23a34"], Centro: ["paint #f0ede5", "paint #8a3440"] };
+const school = (e, i) => () => {
+  const s = shape(), light = shape(), care = e.kind === "h", paint = care ? CARE[e.name.split(" ")[0]] ?? ["paint #f0eee8", "paint #4a7fa5"] : SCHEMES[i % SCHEMES.length], rings = e.buildings.map((b) => ({ ...b, r: ccw(meters(b.ring)) })), plot = e.plot && ccw(meters(e.plot)), heart = plot ? midOf(plot) : midOf(rings[0].r);
+  rings.forEach((b, k) => { const alone = !plot && !k, { side } = alone ? facing(b.r, xy(e.at)) : {}; classrooms(s, light, b.r, b.top, paint, alone ? { side, plain: true } : { plain: care });
+    // A school without a plot on the map has its door on the street: a canopy, a wide glass door and steps.
+    if (alone && side) { const g = max(ground(...side.a), ground(...side.b)), m = side.l / 2, w = min(3.2, side.l / 2 - 0.3), P = (t, o, h) => side.P(m + t, o, g + h); for (const t of [s, light]) block(t, paint[1], P, -w, 0, w, 1.8, 2.9, 3.4); block(s, "glass #2c3940", P, -w * 0.6, 0.04, w * 0.6, 0.16, 0.05, 2.6); for (const d of [-0.6, 0, 0.6]) s.bar("metal #dfe2e2", P(d * w, 0.2, 0.05), P(d * w, 0.2, 2.6), 0.08); for (const d of [-1, 1]) s.bar("concrete #c9c4b8", P(d * (w - 0.15), 1.6, -0.2), P(d * (w - 0.15), 1.6, 2.9), 0.2); } });
+  for (const [kind, ring] of e.courts) for (const t of [s, light]) court(t, ring, kind);
+  if (plot) schoolFence(s, light, plot, paint, e.kind === "c");
+  return { s, light, at: heart };
+};
+
+// ---------------------------------------------------------------- Fuel stations and car dealerships
+/** Fuel stations, each group within 430 m as one model, and the showrooms of the dealerships. */
+const [FUEL, DEALERS] = ["fuel", "dealers"].map((f) => JSON.parse(readFileSync(new URL(`./culiacan-${f}.json`, import.meta.url), "utf8")));
+/** The band around a canopy and the line under it. */
+const PUMPS = { pemex: ["#1f7a4a", "#c8322f"], chevron: ["#2b5ea8", "#c8322f"], arco: ["#2a5fb0", "#d9572f"], redpetroil: ["#c4302b", "#f1efe9"], smartgas: ["#3f9b57", "#f1efe9"], quickgas: ["#e08a2c", "#f1efe9"], soriana: ["#c4302b", "#4f8a45"], hidrosina: ["#2f6fb0", "#6aa84f"], rendichicas: ["#c2407a", "#f1efe9"], petroaguila: ["#24477f", "#e3b23c"], fajadeoro: ["#d9a62e", "#2c2c2c"], daka: ["#c4302b", "#2c2c2c"], diamante: ["#3a6ea5", "#f1efe9"], otra: ["#e9e7e1", "#3f7f6a"] };
+/** The narrowest box around an outline along its longest side: its middle, direction and half sizes. */
+function boxOf(r) { const q = sidesOf(r).reduce((a, b) => (b.l > a.l ? b : a)), t = r.map((p) => (p[0] - q.a[0]) * q.u[0] + (p[1] - q.a[1]) * q.u[1]), v = r.map((p) => (p[0] - q.a[0]) * q.n[0] + (p[1] - q.a[1]) * q.n[1]), [t0, t1, v0, v1] = [min(...t), max(...t), min(...v), max(...v)], c = q.flat((t0 + t1) / 2, (v0 + v1) / 2); return { c, u: q.u, n: q.n, L: (t1 - t0) / 2, W: (v1 - v0) / 2, at: (a, b) => [c[0] + q.u[0] * a + q.n[0] * b, c[1] + q.u[1] * a + q.n[1] * b] }; }
+const fuel = (group) => () => {
+  const s = shape(), light = shape(), both = [s, light];
+  for (const o of group.stations) {
+    const [band, line] = (PUMPS[o.brand] ?? PUMPS.otra).map((c) => `paint ${c}`);
+    o.canopies.forEach((ring, first) => {
+      const b = boxOf(ccw(meters(ring))), g = max(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ground(...b.at(x * b.L, y * b.W)))), P = (t, v, h) => { const [x, y] = b.at(t, v); return [x, g + h, -y]; }, H = 5.1, W = b.W, L = b.L;
+      for (const t of both) { t.skin("paint #f1efe9", [H, H + 0.85].map((h) => [[-L, -W], [L, -W], [L, W], [-L, W]].map(([x, y]) => P(x, y, h))), { base: true }); for (const k of [-1, 1]) { t.bar(band, P(-L - 0.05, k * (W + 0.04), H + 0.5), P(L + 0.05, k * (W + 0.04), H + 0.5), 0.12, 0.72); t.bar(band, P(k * (L + 0.04), -W, H + 0.5), P(k * (L + 0.04), W, H + 0.5), 0.12, 0.72); t.bar(line, P(-L, k * (W + 0.09), H + 0.05), P(L, k * (W + 0.09), H + 0.05), 0.1, 0.2); } }
+      pave(s, ccw([[-L, -W], [L, -W], [L, W], [-L, W]].map(([x, y]) => b.at(x, y))), "concrete #b9b5ab", 0.07); const n = max(1, Math.round((2 * L - 2) / 7)), rows = W > 7 ? [-W / 2, W / 2] : [0];
+      for (const v of rows) for (let i = 0; i < n; i++) {
+        const t = -L + ((i + 0.5) * 2 * L) / n; for (const q of both) q.bar("paint #e4e2dc", P(t, v, -0.2), P(t, v, H), 0.4); s.bar("concrete #d9d5ca", P(t - 1.9, v, 0.14), P(t + 1.9, v, 0.14), 1.1, 0.24);
+        for (const d of [-1.1, 1.1]) { s.bar("paint #eceae4", P(t + d - 0.35, v, 1), P(t + d + 0.35, v, 1), 0.5, 1.5); s.bar(band, P(t + d - 0.36, v, 1.95), P(t + d + 0.36, v, 1.95), 0.54, 0.4); s.bar("glass #2b343a", P(t + d - 0.2, v, 1.4), P(t + d + 0.2, v, 1.4), 0.54, 0.32); } for (const d of [-2, 2]) s.bar(line, P(t + d, v, 0), P(t + d, v, 0.8), 0.12);
+        s.bar("lamp #fff4dc", P(t - 1, v, H - 0.05), P(t + 1, v, H - 0.05), 0.6, 0.06);
+      }
+      if (!first) { // The tall price board, left blank, at the corner by the street.
+        const near = STREETS.map((q) => ({ q, far: besideLine(b.c, q.line).far })).sort((x, y) => x.far - y.far)[0].q, spots = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => b.at(x * (L + 1.6), y * (W + 1.6))).map((p) => ({ p, far: besideLine(p, near.line).far })).filter((q) => q.far > near.w + 0.8 && !built(q.p)).sort((x, y) => x.far - y.far)[0];
+        if (spots) { const [x, y] = spots.p, e = ground(x, y), U = (d, h) => [x + b.u[0] * d, e + h, -(y + b.u[1] * d)]; for (const t of both) { t.bar("paint #e4e2dc", U(-0.75, 0), U(-0.75, 6.4), 0.2); t.bar("paint #e4e2dc", U(0.75, 0), U(0.75, 6.4), 0.2); t.bar(band, U(-0.95, 5.7), U(0.95, 5.7), 0.3, 1.5); t.bar("paint #f1efe9", U(-0.85, 4), U(0.85, 4), 0.24, 1.7); } }
+      }
+    });
+    if (o.shop) { const r = ccw(meters(o.shop)), { side } = facing(r, midOf(ccw(meters(o.canopies[0])))); classrooms(s, light, r, 3.8, ["paint #ece9e1", band], { side, plain: true }); }
+  }
+  return { s, light, at: xy(group.at) };
+};
+/** The color of a dealership's band, and of the frame around its door. */
+const MAKES = { ford: "#23508f", audi: "#2a2c2e", bmw: "#2f74b5", mini: "#232527", chrysler: "#2f3336", gmc: "#a8322e", chevrolet: "#c9a13a", cadillac: "#2a2c2e", vw: "#1f3f73", hyundai: "#1f4a7f", jac: "#b8322e", kia: "#24282b", mazda: "#24282b", mg: "#b8322e", mitsubishi: "#c4302b", nissan: "#b52d34", peugeot: "#23344f", renault: "#2b2d2f", suzuki: "#2a56a0", toyota: "#c4302b", honda: "#c23a34", mercedes: "#26292c", acura: "#2f3336", otra: "#56636c" };
+const dealer = (e, i) => () => {
+  const s = shape(), light = shape(), both = [s, light], r = ccw(meters(e.ring)), band = `paint ${MAKES[e.brand] ?? MAKES.otra}`, H = min(12, max(5.2, e.top ?? 6)), gs = r.map((q) => ground(...q)), G = max(...gs), low = min(...gs) - 0.6, up = (h) => r.map((q) => [q[0], h, -q[1]]), { side, near } = facing(r, xy(e.at)), W = "metal #d9dbda";
+  for (const t of both) { t.skin(W, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #aaa59a", r, G + H); parapet([t], r, G + H, W, 0.6); }
+  for (const q of sidesOf(r)) {
+    const main = side && q.a[0] === side.a[0] && q.a[1] === side.a[1], P = (t, o, h) => q.P(t, o, G + h), h1 = min(H - 1.5, 5); if (q.l < 5) continue;
+    if (main || (side && q.l > 6 && q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.3)) { const l0 = main ? 0.5 : q.l * 0.05, l1 = main ? q.l - 0.5 : q.l * 0.95; for (const t of both) block(t, "glass #3d5160", P, l0, 0, l1, 0.08, 0.15, h1); const n = max(1, Math.round((l1 - l0) / 2.4)); for (let k = 0; k <= n; k++) { const t = l0 + ((l1 - l0) * k) / n; s.bar("metal #c9cdce", P(t, 0.12, 0.15), P(t, 0.12, h1), 0.07); } s.bar("metal #c9cdce", P(l0, 0.12, 2.7), P(l1, 0.12, 2.7), 0.07); for (const t of both) block(t, main ? band : "metal #e9eaea", P, 0, 0, q.l, main ? 0.9 : 0.25, h1, min(H - 0.1, h1 + 1.3)); }
+    else for (let t = 2; t + 2.4 < q.l; t += 6) block(s, "glass #46545c", P, t, 0, t + 2.4, 0.06, H * 0.55, H * 0.55 + 1);
+    if (main) { const c = q.l / 2, w = min(3.4, q.l / 3); for (const t of both) { for (const k of [-1, 1]) block(t, band, P, c + k * w - 0.35, 0, c + k * w + 0.35, 2.4, -0.3, H + 0.7); block(t, band, P, c - w - 0.35, 0, c + w + 0.35, 2.4, H, H + 0.7); } block(s, "glass #26323a", P, c - 1.5, 0.08, c + 1.5, 0.2, 0.05, 2.6);
+      // New cars in a row in front, where there is room before the street.
+      for (let t = 2, k = i; t < q.l - 1.5; t += 3.1, k++) { if (Math.abs(t - c) < w + 1) continue; const p = q.flat(t, 5.6); if (besideLine(p, near.q.line).far < near.q.w + 3.4 || onStreet(p, 2.6) || [3, 5.6, 8].some((d) => built(q.flat(t, d)))) continue; car(s, p, q.n, PAINTS[k % PAINTS.length]); } }
+  }
+  return { s, light, at: midOf(r) };
+};
+
+// ---------------------------------------------------------------- Shopping plazas, fire stations, police, prosecutors and courts
+const [PLAZAS, PUBLIC] = ["plazas", "public"].map((f) => JSON.parse(readFileSync(new URL(`./culiacan-${f}.json`, import.meta.url), "utf8")));
+/** The blank bands over the shops of a plaza, and the walls of the plazas. */
+const BANDS = ["#b5443a", "#2f5f8f", "#e0a83a", "#3f7a55", "#4a4d52", "#7a4a6b", "#d8d4ca", "#c07a35", "#2b8a92"].map((c) => `paint ${c}`), FRONTS = ["#ece6d8", "#e3d2b4", "#e9e7e1", "#d9c3a2", "#e6d9c8", "#dcd9d1"].map((c) => `paint ${c}`);
+/** Where the chains' shops already have their front on a wall, so a plaza leaves that part to them. */
+const HOSTED = Object.entries(SHOPS).flatMap(([key, groups]) => groups.flatMap((g) => g.shops.filter((o) => o.host).map((o) => ({ p: xy(o.at), wide: LOOKS[key].wide, host: meters(o.host) }))));
+const plaza = (e, i) => () => {
+  const s = shape(), light = shape(), both = [s, light], wall = FRONTS[i % FRONTS.length];
+  e.buildings.forEach((b, k) => {
+    const r = ccw(meters(b.ring)), H = min(30, max(4.6, b.top ?? 5.5)), gs = r.map((q) => ground(...q)), G = max(...gs), low = min(...gs) - 0.6, up = (h) => r.map((q) => [q[0], h, -q[1]]), { side, near } = facing(r, k ? midOf(r) : xy(e.at)), shops = HOSTED.filter((o) => len(midOf(o.host), midOf(r)) < 4).map((o) => ({ ...o, q: facing(o.host, o.p).side }));
+    for (const t of both) { t.skin(wall, [up(low), up(G + H)], { cap: false }); lid(t, "concrete #aaa59a", r, G + H); parapet([t], r, G + H, wall, 0.7); } if (!side) return;
+    for (const q of sidesOf(r)) {
+      const P = (t, o, h) => q.P(t, o, G + h), main = q.a[0] === side.a[0] && q.a[1] === side.a[1], open = q.l > 6 && (main || (q.n[0] * side.n[0] + q.n[1] * side.n[1] > -0.3 && !built(q.flat(q.l / 2, 4)))); if (q.l < 3) continue;
+      if (!open) { for (let t = 4; t + 1.6 < q.l; t += 9) block(s, "metal #9da2a4", P, t, 0, t + 1.6, 0.05, 0, 2.3); continue; }
+      const n = max(1, Math.round(q.l / 5.2)), gap = q.l / n, taken = shops.filter((o) => o.q && len(o.q.a, q.a) + len(o.q.b, q.b) < 0.2).map((o) => { const w = min(o.wide, q.l - 0.4), t = min(q.l - w - 0.2, max(0.2, (o.p[0] - q.a[0]) * q.u[0] + (o.p[1] - q.a[1]) * q.u[1] - w / 2)); return [t, t + w]; }), y1 = min(H - 0.3, 4.35), y0 = 3.1;
+      for (let j = 0; j < n; j++) {
+        const a = j * gap, z = a + gap, off = taken.some(([x, y]) => x < z && y > a), band = BANDS[(i * 3 + k * 2 + j * 5 + (j >> 2)) % BANDS.length];
+        if (!off) { for (const t of both) { block(t, "glass #3d4d55", P, a + 0.3, 0, z - 0.3, 0.08, 0.35, 2.8); block(t, band, P, a + 0.25, 0, z - 0.25, 0.3, y0, y1); } block(s, "glass #26323a", P, a + gap / 2 - 0.55, 0.06, a + gap / 2 + 0.55, 0.14, 0.03, 2.4); for (const d of [-0.55, 0.55]) s.bar("metal #d5d9da", P(a + gap / 2 + d, 0.15, 0.03), P(a + gap / 2 + d, 0.15, 2.8), 0.06); s.bar("metal #c9cdce", P(a + 0.3, 0.1, 2.45), P(z - 0.3, 0.1, 2.45), 0.05); s.bar(wall, P(a, 0.12, 0), P(a, 0.12, y1), 0.36); }
+        for (let y = 4.9; y + 1.7 < H; y += 3.5) { block(s, "glass #46545c", P, a + 0.7, 0, z - 0.7, 0.07, y, y + 1.5); s.bar("metal #dfe2e2", P(a + gap / 2, 0.09, y), P(a + gap / 2, 0.09, y + 1.5), 0.06); }
+        if (j % 2 === 0 && main) { const p = q.flat(a + gap / 2, 5.8); if (besideLine(p, near.q.line).far > near.q.w + 3.2 && !onStreet(p, 2.6) && ![2.5, 5.8, 8.6].some((d) => built(q.flat(a + gap / 2, d)))) car(s, p, q.n, PAINTS[(i + j) % PAINTS.length]); }
+      }
+      for (let y = 4.9; y + 1.7 < H; y += 3.5) block(light, "glass #46545c", P, 0.7, 0, q.l - 0.7, 0.07, y, y + 1.5);
+      if (!taken.length) for (const t of both) block(t, "concrete #cfcbc1", P, 0, 0, q.l, 1.5, 2.88, 3.05); s.bar("concrete #cfcbc1", P(q.l, 0.12, 0), P(q.l, 0.12, y1), 0.36);
+    }
+    const c = midOf(r), n = min(8, 1 + Math.floor(area(r) / 260)); for (let j = 0; j < n; j++) { const p = [c[0] + side.u[0] * (j - (n - 1) / 2) * 7, c[1] + side.u[1] * (j - (n - 1) / 2) * 7]; if (holds(p, r)) s.box("metal #aab0b2", p[0], -p[1], 1.7, 1.3, G + H, G + H + 1); }
+  });
+  return { s, light, at: xy(e.at) };
+};
+/** Fire stations, police, prosecutors and courts: walls and trim. */
+const CIVIC = { b: ["paint #efe9dc", "paint #b8322c"], p: ["paint #eceeee", "paint #23406f"], f: ["paint #e9e7e0", "paint #5a2e3a"], j: ["paint #ece6d8", "paint #6b5138"] };
+const civic = (e) => () => {
+  const s = shape(), light = shape(), both = [s, light], [wall, trim] = CIVIC[e.kind];
+  e.buildings.forEach((b, k) => {
+    const r = ccw(meters(b.ring)), { side: q, near } = facing(r, k ? midOf(r) : xy(e.at)); classrooms(s, light, r, b.top, [wall, trim], { side: q, plain: true }); if (k || !q) return;
+    const g = max(ground(...q.a), ground(...q.b)), m = q.l / 2, w = min(e.kind === "j" ? 6 : 3.6, q.l / 2 - 0.3), top = max(3.3, b.top ?? 3.6), P = (t, o, h) => q.P(t, o, g + h);
+    if (e.kind === "b") { // Wide red doors for the engines, and one engine in front where there is room.
+      const n = max(1, min(4, Math.floor((q.l - 1) / 4.8))), from = m - (n * 4.8) / 2, h = min(3.9, top - 0.3); for (let i = 0; i < n; i++) { const a = from + i * 4.8 + 0.45, z = a + 3.9; for (const t of both) block(t, trim, P, a, 0, z, 0.16, -0.1, h); for (let y = 0.7; y < h - 0.2; y += 0.7) s.bar("paint #8f2621", P(a, 0.18, y), P(z, 0.18, y), 0.05); block(s, "glass #46545c", P, a + 0.4, 0.1, z - 0.4, 0.2, h * 0.55, h * 0.55 + 0.45); s.bar("paint #f1efe9", P(a - 0.2, 0.14, -0.1), P(a - 0.2, 0.14, h), 0.25); }
+      const at = (d) => q.flat(from + 2.4, d); if ([2, 5.5, 9].every((d) => !built(at(d)) && !onStreet(at(d), 0.6))) { const T = (t, o, y) => { const [x, z] = q.flat(from + 2.4 + t, o); return [x, ground(...at(5.5)) + y, -z]; }; for (const t of both) { block(t, "paint #c22f29", T, -1.2, 2.2, 1.2, 7, 0.6, 2.9); block(t, "paint #c22f29", T, -1.2, 7.1, 1.2, 9, 0.6, 2.7); } block(s, "paint #f1efe9", T, -1.23, 2.2, 1.23, 9.02, 1.2, 1.4); block(s, "glass #26323a", T, -1.1, 8.9, 1.1, 9.06, 1.6, 2.5); s.bar("metal #c9cdce", T(-0.4, 2.2, 3.1), T(-0.4, 8, 3.1), 0.1); s.bar("metal #c9cdce", T(0.4, 2.2, 3.1), T(0.4, 8, 3.1), 0.1); for (let o = 2.4; o < 8; o += 0.5) s.bar("metal #c9cdce", T(-0.4, o, 3.1), T(0.4, o, 3.1), 0.06); for (const x of [-1.15, 1.15]) for (const o of [3.4, 8]) block(s, "paint #232527", T, x - 0.15, o - 0.5, x + 0.15, o + 0.5, 0, 1); }
+      return;
+    }
+    for (const t of both) block(t, trim, P, m - w, 0, m + w, 2.4, min(3, top - 0.4), min(3.6, top + 0.2)); block(s, "glass #2c3940", P, m - w * 0.6, 0.06, m + w * 0.6, 0.18, 0.05, 2.6); for (const d of [-0.6, -0.2, 0.2, 0.6]) s.bar("metal #dfe2e2", P(m + d * w, 0.22, 0.05), P(m + d * w, 0.22, 2.6), 0.07);
+    const n = e.kind === "j" ? 5 : 2; for (let i = 0; i < n; i++) { const t = m - w + 0.25 + ((2 * w - 0.5) * i) / (n - 1); for (const v of both) v.bar(e.kind === "j" ? "stone #d8cdb8" : "concrete #c9c4b8", P(t, 2.1, -0.3), P(t, 2.1, min(3, top - 0.4)), e.kind === "j" ? 0.45 : 0.28); } for (let i = 0; i < 3; i++) block(s, "concrete #c9c4b8", P, m - w, 0, m + w, 2.4 + i * 0.35, -0.5, 0.02 - i * 0.12);
+    for (let t = 2.5; t < q.l - 2; t += 3.2) { if (Math.abs(t - m) < w + 1.4) continue; const p = q.flat(t, 6); if (besideLine(p, near.q.line).far < near.q.w + 3.4 || onStreet(p, 2.6) || [3, 6, 8.5].some((d) => built(q.flat(t, d)))) continue; car(s, p, q.n, e.kind === "p" ? "paint #eceeee" : PAINTS[Math.round(t) % PAINTS.length]); }
+  });
+  return { s, light, at: xy(e.at) };
+};
+
+// ---------------------------------------------------------------- Bus stops
+/** The stops that OpenStreetMap has, each group within 430 m as one model. */
+const STOPS = JSON.parse(readFileSync(new URL("./culiacan-bus.json", import.meta.url), "utf8"));
+const busStops = (group) => () => {
+  const s = shape(), light = shape(), GREEN = "paint #2f6b52", M = "metal #8d9396";
+  for (const o of group.stops) {
+    const p = xy(o.at), { near } = facing([[p[0] - 5, p[1] - 5], [p[0] + 5, p[1] - 5], [p[0] + 5, p[1] + 5], [p[0] - 5, p[1] + 5]], p), l = near.q.line.slice(1).map((b, i) => [near.q.line[i], b]).sort((a, b) => besideLine(p, a).far - besideLine(p, b).far)[0], u = [(l[1][0] - l[0][0]) / len(...l), (l[1][1] - l[0][1]) / len(...l)]; let n = [-u[1], u[0]]; if ((p[0] - l[0][0]) * n[0] + (p[1] - l[0][1]) * n[1] < 0) n = [-n[0], -n[1]];
+    const out = max(0, near.q.w + 1.6 - besideLine(p, l).far), c = [p[0] + n[0] * out, p[1] + n[1] * out], g = ground(...c), P = (t, v, h) => [c[0] + u[0] * t + n[0] * v, g + h, -(c[1] + u[1] * t + n[1] * v)];
+    for (const t of [s, light]) { t.bar(M, P(-2.4, -0.4, -0.2), P(-2.4, -0.4, 2.9), 0.09); t.bar(GREEN, P(-2.4, -0.7, 2.55), P(-2.4, -0.1, 2.55), 0.06, 0.6); } s.bar("paint #f1efe9", P(-2.4, -0.6, 2.55), P(-2.4, -0.2, 2.55), 0.08, 0.36);
+    if (o.roof) { for (const t of [s, light]) { block(t, GREEN, P, -2, -0.6, 2, 1.1, 2.55, 2.7); for (const k of [-1.8, 1.8]) t.bar(M, P(k, 0.9, -0.2), P(k, 0.9, 2.55), 0.1); } block(s, "glass #9fb2b8", P, -1.8, 0.92, 1.8, 0.98, 0.5, 2.2); s.bar("metal #6d7276", P(-1.4, 0.5, 0.45), P(1.4, 0.5, 0.45), 0.4, 0.07); for (const k of [-1.1, 1.1]) s.bar(M, P(k, 0.5, 0), P(k, 0.5, 0.42), 0.08); }
+  }
+  return { s, light, at: xy(group.at) };
+};
+
 const S360 = (page) => `https://www.sinaloa360.com/${page}/ (Fotografía: Miguel Angel Victoria / Sinaloa 360, CC BY 4.0)`, FROM = "Outlines and paths are from OpenStreetMap.";
 const ALL = {
   "plazuela-obregon": { make: square, open: true, building: "w1480969314", name: "Quiosco de la Plazuela Obregón", notes: `${FROM} The bandstand's shape and colors are estimated from ${photo("Kiosko de la Obregon.jpg")}, and the side with its steps is a guess. The paving, planted beds and benches of the square and the paving of Paseo del Ángel are simplified, with estimated widths and colors.` },
@@ -1539,6 +2035,11 @@ const ALL = {
   "jardin-botanico-senderos": { make: garden, open: true, building: "w293249494", name: "Jardín Botánico Culiacán", notes: `${FROM} The paths and the car park are the map's. The pergola, the mound under a white disc, the red gate and the bamboo follow photos at ${S360("jardin-botanico-culiacan")}. The mound stands where Google Open Buildings 2.5D Temporal (2023) shows a roof of about 10 m. The spots of the pergola, the gate and the bamboo are estimated. The garden's artworks are left out.` },
   "palacio-gobierno-explanada": { make: palaceSquare, open: true, building: "w292128694", name: "Explanada del Palacio de Gobierno", notes: `${FROM} The lawns, the walks and the edge of the square are the map's. The dark plates, the low walls and the steps follow an aerial photo at ${S360("palacio-de-gobierno-de-sinaloa")}. The lamps, the clipped trees and the size of the plates are estimated. The flagpole stands bare.` },
   "ayuntamiento-jardin": { make: cityHallGarden, open: true, building: "w292374363", name: "Jardín del Ayuntamiento", notes: `The two fountains, the white fence, the brick walk, the lamps and the paved side under palms follow photos at ${S360("palacio-municipal-de-culiacan")}. Sizes and spacing are estimated. The advertising screen is left out, and the flagpole stands bare.` },
+  "hotel-san-luis-lindavista": { make: hillHotel, building: "w292109049", replaces: ["w292109049", "w292109051"], name: "Hotel San Luis Lindavista", notes: `${FROM} The tower with its bands of glass, slanted bays and blue roof, the upper wing with its hanging glass box, and the pool follow aerial photos at ${S360("la-lomita")}, without the lettering. Heights follow Google Open Buildings 2.5D Temporal (2023). The inner courts, the back and the number of windows are estimated.` },
+  "la-lomita-ladera": { make: lomitaHill, open: true, building: "w190387319", name: "Escalinata de La Lomita", notes: `${FROM} The stone wall with its lamps, the wide steps at the street, the lamp posts, the tents and the fence follow photos at ${S360("la-lomita")}. Their sizes and spacing are estimated. The wall looks lower than it is, since the ground here is smoother than the real hill.` },
+  "galerias-san-miguel": { make: galerias, building: "w177421432", name: "Galerías San Miguel", notes: `${FROM} The plain pale boxes, the glass pyramids and the steel shades follow the background of aerial photos at ${S360("la-lomita")}, without signs. The heights of the parts follow Google Open Buildings 2.5D Temporal (2023). No open photo of the front was found, so the way in, the base and the parking deck are estimated.` },
+  "puente-peatonal-galerias": { make: () => overpass([[3007.4, -1434.1], [3005.7, -1428.8], [3031.4, -1420.1], [3036, -1418.4]], [0, 63.6, 65.4, 70.8]), open: true, building: "w130718883", name: "Puente peatonal de Galerías", notes: `${FROM} Its height, posts and railings are estimated.` },
+  "tecnologico-culiacan-frente": { make: itcFront, open: true, building: "w140045355", name: "Acceso del Tecnológico de Culiacán", notes: `${FROM} The edge of the campus and the service roads are the map's. No openly licensed photo was found, so the fence, the gates, the bays, the trees and the plain cars are estimated.` },
   "ley-tres-rios-estacionamiento": { make: leyPark, open: true, building: "w190387320", name: "Estacionamiento de Ley Tres Ríos", notes: `${FROM} The aisles are the map's. The shades over the bays follow an aerial photo at ${S360("parque-las-riberas-de-culiacan")}. Their places, the bays, the lamps and the plain cars are estimated.` },
   ...Object.fromEntries(Object.entries(ZONES.underpasses).map(([k, u]) => [`paso-${k}`, { make: underpass(k), open: true, building: u.way, name: u.name, notes: `${FROM} The covered stretch is as long as the map's tunnel. The map gives no depth, so the 7.2 m, the ramps of 62 to 70 m, the walls, the railings and the lamps are estimated.` }])),
   ...Object.fromEntries(Object.entries(ZONES.bridges).map(([k, b]) => [`vial-${k}`, { make: roadBridge(k), open: true, building: b.way, name: b.name, notes: `${FROM} The road's height is the map's estimate. Beams, wall piers and railings follow aerial photos of the city's river bridges at ${S360("parque-las-riberas-de-culiacan")}. The piers' places, the lamps and all sizes are estimated.` }])),
@@ -1553,8 +2054,38 @@ const ALL = {
   "aguaruto-lopez-mateos": { make: avenue, open: true, building: "w765951831", name: "Avenida Adolfo López Mateos", notes: `${FROM} The map has two roadways 6 to 9 m apart. The grass between them is estimated.` },
   "aguaruto-carretera": { make: highway("west"), open: true, building: "w776254366", name: "Carretera Culiacán - Altata", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
   "aguaruto-carretera-oriente": { make: highway("east"), open: true, building: "w129171259", name: "Carretera Culiacán - Altata", notes: `${FROM} The planted medians are from INEGI's Marco Geoestadístico (2025).` },
+  "teatro-pablo-de-villavicencio": { make: theater, building: "w196585090", name: "Teatro Pablo de Villavicencio", notes: `The outline is from OpenStreetMap, and the heights of the hall and the stage are from Google Open Buildings 2.5D Temporal (2023). The closed ribbed block, the concrete eave, the glass and the steps follow a photo by the Instituto Sinaloense de Cultura at isic.gob.mx/con-mas-de-4-millones-de-pesos-remodelaran-camerinos-del-teatro-pablo-de-villavicencio. Its lettering is left out. The other sides and the forecourt are estimated.` },
+  "explanada-culiacan": { make: explanada, open: true, building: "w1455082415", name: "Explanada Culiacán", notes: `The outline is from OpenStreetMap, and every hall's height is from Google Open Buildings 2.5D Temporal (2023), which also shows the open patios and the balloon. The glass front, dark steel and blue ribbed panels follow a news photo at bieninformado.mx/abre-sus-puertas-explanada-culiacan. The balloon is named at centrourbano.com/revista/inmobiliario/gicsa-explanada-culiacan-malltertainment. Its colors, the shades and the other walls are estimated. Signs are left out.` },
+  "explanada-estacionamiento": { make: explanadaLots, open: true, building: "w773555480", name: "Estacionamiento de Explanada Culiacán", notes: `${FROM} The edges, bays, lamps, trees and plain cars are estimated around the aisles.` },
+  "paseo-azahares": { make: azahares, open: true, building: "w1071943819", name: "Plaza Paseo Azahares", notes: `OpenStreetMap has only its aisles, so this uses the number of one of them. The plaza's spot is from Overture Maps' places and its address, Calzada Aeropuerto 7071, from arcomexico.com/arco-mexico-paseo-azahares. Outlines are from Overture Maps and heights from Google Open Buildings 2.5D Temporal (2023). Colors, umbrellas, lattice and the tall slab follow photos on that page. Signs are left out, and the sides that no photo shows are estimated.` },
+  "hospital-angeles": { make: hospital, building: "w290641332", name: "Hospital Ángeles Culiacán", notes: `The outline and its six floors are from OpenStreetMap, and the height of each wing from Google Open Buildings 2.5D Temporal (2023). The white walls with long rows of windows follow a photo at tusbuenasnoticias.com/noticias/sinaloa/2026/10/01/65184-hospital-angeles-culiacan-inaugura-nueva-torre-de-alta-especialidad, where only one side shows. The rest is estimated.` },
+  "hospital-angeles-torres": { make: hospitalTowers, building: "w290641334", name: "Torres de consultorios del Hospital Ángeles", notes: `The older tower's outline is from OpenStreetMap and its height from Google Open Buildings 2.5D Temporal (2023). The second tower opened in October 2026 and no open map has it yet, so its place, size and height are estimated from photos at tusbuenasnoticias.com/noticias/sinaloa/2026/10/01/65184-hospital-angeles-culiacan-inaugura-nueva-torre-de-alta-especialidad and noroeste.com.mx. They also show the dark shaft and the square windows. The sign is left out.` },
+  "cinepolis-sendero": { make: cineFront("casa-ley-2", [-160, 2790], [0.58, -0.81], 14), open: true, building: "n12551976436", name: "Cinépolis Sendero", notes: `The mall's outline and the cinema's spot are from OpenStreetMap, and the height is from Google Open Buildings 2.5D Temporal (2023). Which wall holds its front, and the front itself, are estimated. Signs are left out.` },
+  "cinepolis-san-isidro": { make: cineFront("casa-ley-san-isidro", [2311, -4800], [0.0168, -0.9999], 13), open: true, building: "n13431519158", name: "Cinépolis Paseo San Isidro", notes: `The mall's outline and the cinema's spot are from OpenStreetMap, and the height is from Google Open Buildings 2.5D Temporal (2023). The front is estimated. Signs are left out.` },
   "iglesia-del-carmen": { make: carmen, building: "w131846676", name: "Iglesia del Carmen", notes: `${FROM} The pointed arch, its colors and the screen behind it are drawn from photos at ${S360("parroquia-de-nuestra-senora-del-carmen")}. The height of about 20 m is estimated from its width, and the length of the vault is a guess. The picture over the door is left out.` },
 };
+/** The stores and their car parks, each from its own row of the file. */
+const CHAINS = { walmart: `The tan walls, blue band and gabled porches follow openly licensed photos of other stores of the chain: ${photo("Walmart avila camacho .jpg")} and ${photo("Walmart Valle real.jpg")}.`, soriana: `The cream walls, the gray panel over the doors and the porch follow openly licensed photos of other stores of the chain: ${photo("Soriana San Jose del Cabo.jpg")} and ${photo("SorianaOriente.jpg")}.`, ley: `The red band on pale walls follows an aerial photo of Ley Tres Ríos at ${S360("parque-las-riberas-de-culiacan")}.`, sams: "Its colors are estimated, since no openly licensed photo was found.", homedepot: "The orange band on pale walls is the chain's usual color. No openly licensed photo of a store of the chain in the region was found, so its look is estimated.", cinepolis: "The cinema shares this building with shops. The pale walls and blue band are estimated." };
+for (const e of STORES) {
+  if (e.key !== "ley-explanada") ALL[`tienda-${e.key}`] = { make: () => store(e), building: e.id, name: e.name, notes: `${e.street ? "The outline is from Overture Maps, and the number is that of the street beside it, since the map has only a point for the store." : "The outline is from OpenStreetMap."} ${e.top ? "The height is from Google Open Buildings 2.5D Temporal (2023)." : "It was built after the satellite heights of 2023, so its height is estimated."} ${CHAINS[e.brand]} Signs are left out. The doors, porches, roof and windows of this store are estimated.${e.mall ? " The building holds other shops too, and the store's place in it is approximate." : ""}` };
+  e.lots.forEach((l, i) => { ALL[`tienda-${e.key}-estacionamiento${i ? `-${i + 1}` : ""}`] = { make: () => storeLot(e, l), open: true, building: l.id, name: `Estacionamiento de ${e.name}`, notes: `${l.drawn ? "The aisles are from OpenStreetMap, and the edge of the car park is estimated around them." : "The car park and its aisles are from OpenStreetMap."} ${l.shades.length ? "The shades stand where Overture Maps has long narrow outlines, and their height and colors are estimated. " : ""}The bays, lamps, trees and plain cars are estimated.` }; });
+}
+/** The three river boulevards, in stretches that stay within reach of one model. */
+const RIVERS = {
+  viejo: { name: "Malecón Viejo", ids: ["w1357644302", "w130846668", "w286557476", "w130846667"], notes: "The two roadways are from OpenStreetMap. Photos by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0) at https://www.sinaloa360.com/rio-tamazula/ show the walk with trees and lamps along it. The paving, benches, lamps and the size of the trees are estimated." },
+  nuevo: { name: "Malecón Nuevo", ids: ["w131258357", "w288319892", "w1065370907", "w1065370908", "w1065370909"], notes: "Boulevard Diego Valadés Ríos, whose two roadways are from OpenStreetMap. A photo on Wikimedia Commons calls it the Malecón Nuevo. The planted strip, palms, paving, benches and lamps are estimated." },
+  izquierdo: { name: "Malecón Margen Izquierdo", ids: ["w1590607497", "w193020652", "w1592185211", "w1592185213"], notes: "The two roadways are from OpenStreetMap. The state government says its first 4.5 of 6 km opened on December 6, 2026, 32 m wide with a 4 m walk by the river, a cycleway, benches and LED lamps: https://sinaloa.gob.mx/con-el-malecon-margen-izquierdo-no-solo-buscamos-la-materializacion-sino-impulsar-obras-que-reconstruyan-el-tejido-social-gobernadora-graciela-dominguez/. Where each part lies within that width is estimated." },
+};
+for (const [key, r] of Object.entries(RIVERS)) { const l = track(MALECON[key].river.map(xy)).l, n = r.ids.length; r.ids.forEach((id, i) => { ALL[`malecon-${key}-${i + 1}`] = { make: malecon(key, (l * i) / n, (l * (i + 1)) / n), open: true, building: id, name: r.name, notes: r.notes }; }); }
+const SEEN = { caffenio: "Most are small drive-through coffee shops. The dark band with a red line is estimated.", panama: "The cream walls and red awnings follow news photos of other restaurants of the chain, which served for the general look only.", oxxo: "The red and yellow band is the chain's usual color.", coppel: `The pale walls, the yellow band and the blue canopy follow openly licensed photos: ${photo("Coppel Obregón, Culiacán, 14 de julio de 2022.jpg")} and ${photo("Coppel Aviación.jpg")}.`, calzzapato: "No openly licensed photo of a shop was found. Red and white are the colors of its own website.", pizzeta: "No openly licensed photo of a shop was found. Black and red are the colors of its own website." };
+for (const [key, groups] of Object.entries(SHOPS)) groups.forEach((group, i) => { ALL[`${key}-${i + 1}`] = { make: chainShops(key, group), open: true, building: group.id, replaces: group.replaces, name: LOOKS[key].name, notes: `The shops' spots, and the outlines of those that have one, are from OpenStreetMap, and some spots from Overture Maps' places. ${SEEN[key]} Doors and windows are estimated, and so is which wall holds the shop where only a spot is known. Signs are left out.` }; });
+const INEGI = "Its name and spot are from INEGI's business directory, DENUE (November 2026), or from OpenStreetMap, and heights from Google Open Buildings 2.5D Temporal (2023).";
+SCHOOLS.forEach((e, i) => { ALL[`${e.kind === "h" ? "salud" : "escuela"}-${e.key}`] = { make: school(e, i), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} ${e.plot ? "The buildings are the open outlines inside its plot on OpenStreetMap." : "Its plot isn't on the map, so it stands on the nearest large open outlines, and which ones belong to it is estimated."} No openly licensed photo was found, so colors, windows, doors${e.plot ? ", the fence and the gate" : ""} are estimated.${e.courts.length ? " The courts are the map's." : ""} Signs are left out.` }; });
+FUEL.forEach((g, i) => { ALL[`gasolinera-${i + 1}`] = { make: fuel(g), open: true, building: g.id, replaces: g.replaces, name: "Gasolinera", notes: "The stations' spots are from OpenStreetMap or INEGI's business directory, DENUE (November 2026), and so are most canopies' outlines. Where no roof is on any open map, a canopy of the usual size stands beside the street. Pumps, posts, colors and the blank price board are estimated. Signs are left out." }; });
+PLAZAS.forEach((e, i) => { ALL[`plaza-${e.key}`] = { make: plaza(e, i), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} Where the map doesn't say, the building is the open outline that holds most of the plaza's shops in that directory. No openly licensed photo was found, so the shop fronts, colors and parked cars are estimated. Signs are left out.` }; });
+PUBLIC.forEach((e) => { ALL[`publico-${e.key}`] = { make: civic(e), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} Where the map doesn't say, which outline is the building is estimated from that spot. No openly licensed photo was found, so colors, doors and vehicles are estimated. Signs and flags are left out.` }; });
+STOPS.forEach((g, i) => { ALL[`paradas-${i + 1}`] = { make: busStops(g), open: true, building: g.id, name: "Parada de autobús", notes: "The spots, and which stops have a roof, are from OpenStreetMap, which has only a few of the city's stops. The post, the blank sign and the roof are typical ones." }; });
+DEALERS.forEach((e, i) => { ALL[`agencia-${i + 1}`] = { make: dealer(e, i), open: true, building: e.id, replaces: e.replaces, name: e.name, notes: `${INEGI} Which outline is the showroom is estimated where the map doesn't say. No openly licensed photo was found, so the glass front, the band and the cars are estimated. Signs are left out.` }; });
 for (const d of ["models", "near"]) mkdirSync(folder + d, { recursive: true });
 const chosen = process.argv.slice(2), facts = read("facts.json");
 for (const [id, o] of Object.entries(ALL)) {

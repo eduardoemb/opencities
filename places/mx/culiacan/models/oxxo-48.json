@@ -1,0 +1,18 @@
+{
+  "id": "oxxo-48",
+  "building": "n3208453648",
+  "name": "Oxxo",
+  "by": "eduardoemb",
+  "at": [
+    24.799102,
+    -107.432827
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/node/3208453648",
+  "license": "ODbL-1.0",
+  "notes": "The shops' spots, and the outlines of those that have one, are from OpenStreetMap, and some spots from Overture Maps' places. The red and yellow band is the chain's usual color. Doors and windows are estimated, and so is which wall holds the shop where only a spot is known. Signs are left out.",
+  "corners": [70,5,-16,-116,0,-38,0,24,0,116,0,38,-116,-24,-39,0,24,0,116,-24,38,0,24,0,2,2,5,-123,0,-40,0,11,0,123,0,40,-122,-11,-45,0,11,0,124,-11,40,0,11,0,-2,-13,6,-123,0,-41,123,2,41,-122,-2,-46,124,0,40],
+  "faces": [["#3a474c","glass",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6],["#c4302b","plain",8,9,10,8,10,11,9,12,13,9,13,10,12,14,15,12,15,13,14,8,11,14,11,15,13,11,10,13,15,11,9,14,12,9,8,14],["#e9b43a","plain",16,17,9,16,9,18,17,19,12,17,12,9,19,20,14,19,14,12,20,16,18,20,18,14,12,18,9,12,14,18,19,17,16,19,16,20]]
+}
