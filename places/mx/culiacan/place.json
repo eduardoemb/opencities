@@ -1,0 +1,226 @@
+{
+  "id": "mx/culiacan",
+  "name": "Culiacán",
+  "region": "Sinaloa",
+  "country": "Mexico",
+  "names": {
+    "zh": {
+      "name": "库利亚坎",
+      "region": "锡那罗亚州"
+    },
+    "es": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "fr": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "ja": {
+      "name": "クリアカン",
+      "region": "シナロア州"
+    },
+    "de": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "pt": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "it": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "ko": {
+      "name": "쿨리아칸",
+      "region": "Sinaloa"
+    },
+    "hi": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "pl": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "ru": {
+      "name": "Кульякан",
+      "region": "Синалоа"
+    },
+    "he": {
+      "name": "קוליאקאן",
+      "region": "Sinaloa"
+    },
+    "fi": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "ar": {
+      "name": "كولياكان",
+      "region": "سينالوا"
+    },
+    "id": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "tr": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "vi": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "ne": {
+      "name": "Culiacán",
+      "region": "Sinaloa"
+    },
+    "th": {
+      "name": "กูเลียกัน",
+      "region": "Sinaloa"
+    }
+  },
+  "kind": "city",
+  "center": [
+    24.799,
+    -107.4245
+  ],
+  "reach": 6000,
+  "population": 808416,
+  "populationSource": "https://www.openstreetmap.org/node/273590692",
+  "qualifies": "Culiacán has about 808,416 people.",
+  "osm": "node/273590692",
+  "wikidata": "Q211760",
+  "style": "culiacan",
+  "maintainers": [
+    "eduardoemb"
+  ],
+  "photos": null,
+  "counts": {
+    "mapped": 1600,
+    "drawn": 1600,
+    "recorded": 1318,
+    "floors": 218,
+    "guessed": 64,
+    "sections": 31,
+    "bridges": 520,
+    "trees": 60647,
+    "mappedTrees": 647,
+    "joined": 215277,
+    "blocks": 60608,
+    "canopy": 326464
+  },
+  "relief": 87,
+  "built": "2026-12-29",
+  "added": "2026-12-28",
+  "view": {
+    "at": [
+      24.80866,
+      -107.39505
+    ],
+    "facing": 75,
+    "distance": 240,
+    "rise": 0.3
+  },
+  "walk": {
+    "at": [
+      24.80868,
+      -107.39475
+    ],
+    "facing": 85
+  },
+  "landmarks": [
+    {
+      "id": "w139261069",
+      "name": "Catedral de Culiacán",
+      "wikidata": "Q5648854",
+      "names": {
+        "es": "Catedral de San Miguel Arcángel de Culiacán",
+        "fr": "Cathédrale de Culiacán",
+        "de": "Kathedrale von Culiacán",
+        "id": "Katedral Culiacán"
+      }
+    },
+    {
+      "id": "w281789881",
+      "name": "La Lomita"
+    },
+    {
+      "id": "w665630739",
+      "name": "Estadio Dorados",
+      "wikidata": "Q3058796",
+      "names": {
+        "es": "Estadio Banorte",
+        "fr": "Estadio Carlos González",
+        "de": "Estadio Banorte",
+        "pt": "Estádio Carlos González",
+        "pl": "Estadio Carlos González"
+      }
+    },
+    {
+      "id": "w469328712",
+      "name": "Parque Constitución"
+    },
+    {
+      "id": "w27033890",
+      "name": "Culiacán International Airport",
+      "names": {
+        "zh": "库利亚坎国际机场",
+        "es": "Aeropuerto Internacional de Culiacán",
+        "fr": "Aéroport international de Culiacán",
+        "ja": "クリアカン国際空港",
+        "de": "Flughafen Culiacán",
+        "hi": "फ़ेडरल दे बाचिगुआलातो अंतरराष्ट्रीय हवाई अड्डा",
+        "pl": "Port lotniczy Culiacán",
+        "id": "Bandar Udara Internasional Federal de Bachigualato",
+        "vi": "Sân bay quốc tế Federal de Bachigualato"
+      },
+      "wikidata": "Q2231716"
+    }
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings, with heights from Google Open Buildings 2.5D Temporal (2023)",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have, and heights that nobody recorded"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Rows of trees. The royal palms of Boulevard Gabriel Leyva Solano are from https://commons.wikimedia.org/wiki/File:Boulevard_Gabriel_Leyva_Solano,_Culiac%C3%A1n,_14_de_julio_de_2022.jpg (CC0)"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2025; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where the ground is green, how close trees stand, and where there is farmland"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/",
+      "used": "Outlines and paths of the landmarks with a 3D model"
+    }
+  ]
+}
