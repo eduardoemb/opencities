@@ -236,7 +236,7 @@ function bridge(K, t, P, R, D, fine) {
   flight(K, s, P, [R[0] + 1.6, R[1] - 9.4, 0.08], [R[0] + 1.6, R[1] - 2.1, 4.45], 1.1); const rail = [[R[0] - 2, R[1] + 2.9], [R[0] + 2.8, R[1] + 2.9], [R[0] + 3.4, R[1] - 2.4]];
   for (let i = 0; i < 2; i++) { const [a, b] = [rail[i], rail[i + 1]], q = max(2, whole(K.len(a, b) / 0.55)); for (let j = 0; j < q; j++) s.bar(j % 2 ? "dull #2a2c2e" : YELLOW, P(...K.lerp(a, b, j / q), 1), P(...K.lerp(a, b, (j + 1) / q), 1), 0.09); s.bar(YELLOW, P(...a, 0.5), P(...b, 0.5), 0.06); for (const j of [0, 0.5, 1]) s.bar(YELLOW, P(...K.lerp(a, b, j), 0), P(...K.lerp(a, b, j), 1), 0.09); }
 }
-/** A plain narrow-body airliner with two engines, 37.6 m long and 35.8 m wide, white all over but its engines and its dark tail. Its nose is at (0, 0) and it looks toward -v. */
+/** A plain narrow-body airliner with two engines, 37.6 m long and 35.8 m wide, white with gray engines and a gray tail that has one muted band. That is nobody's livery: keep it so. Its nose is at (0, 0) and it looks toward -v. */
 function airliner(K, t, P, tail, fine) {
   const { away } = K, BODY = "paint #f0f2f2", GREY = "paint #c5cbce", EDGE = "metal #dadedf", n = fine ? 24 : 8;
   // Rings of the body as [v, height of the middle, half height, half width, across].
@@ -248,7 +248,8 @@ function airliner(K, t, P, tail, fine) {
   slabs(GREY, [[1.6, 11.8, 2.75, 0.62], [6.4, 14.7, 3.1, 0.5], [6.4, 19, 3.1, 0.3], [1.6, 19.1, 2.75, 0.5]]); slabs(GREY, [[6.4, 14.7, 3.1, 0.5], [16.4, 20.9, 3.95, 0.2], [16.4, 22.6, 3.95, 0.14], [6.4, 19, 3.1, 0.3]]); slabs(BODY, [[16.4, 20.9, 3.95, 0.16], [17.3, 21.9, 4.35, 0.12], [17.3, 23, 4.35, 0.1], [16.4, 22.6, 3.95, 0.12]]);
   for (const e of [-1, 1]) { const q = [[17.25, 21.9, 4.3], [17.9, 23.2, 6.3], [17.9, 23.75, 6.3], [17.25, 23, 4.3]]; for (const o of [-0.05, 0.05]) away(t, GREY, P(e * (17.5 - o * 40), 22.8, 5.3), ...q.map(([u, v, h]) => P(e * (u + o), v, h))); }
   slabs(GREY, [[0.7, 31.9, 5.05, 0.34], [6.2, 35.3, 5.5, 0.14], [6.2, 36.7, 5.5, 0.1], [0.7, 35.4, 5.05, 0.24]]);
-  { const q = [[27.6, 5.55], [30.2, 6.2], [34.3, 11.75], [36.6, 11.75], [35.7, 5.2]]; for (const e of [-1, 1]) for (let i = 1; i < 4; i++) away(t, tail, P(-e, 33, 7.5), P(e * 0.15, ...q[0]), P(e * 0.15, ...q[i]), P(e * 0.1, ...q[i + 1]), P(e * 0.1, ...q[i + 1])); q.forEach((a, i) => { const b = q[(i + 1) % 5]; away(t, tail, P(0, 33.4, 7.6), P(-0.15, ...a), P(0.15, ...a), P(0.15, ...b), P(-0.15, ...b)); }); }
+  { const q = [[27.6, 5.55], [30.2, 6.2], [34.3, 11.75], [36.6, 11.75], [35.7, 5.2]]; for (const e of [-1, 1]) for (let i = 1; i < 4; i++) away(t, tail, P(-e, 33, 7.5), P(e * 0.15, ...q[0]), P(e * 0.15, ...q[i]), P(e * 0.1, ...q[i + 1]), P(e * 0.1, ...q[i + 1])); q.forEach((a, i) => { const b = q[(i + 1) % 5]; away(t, tail, P(0, 33.4, 7.6), P(-0.15, ...a), P(0.15, ...a), P(0.15, ...b), P(-0.15, ...b)); });
+    const band = [[31.97, 8.6], [32.64, 9.5], [36.29, 9.5], [36.17, 8.6]]; for (const e of [-1, 1]) away(t, "paint #a39c8f", P(0, 34, 9), ...band.map(([v, h]) => P(e * 0.17, v, h))); }
   for (const e of [-1, 1]) {
     const u = e * 5.75, k = fine ? 24 : 8; if (!fine) { tube(tail, [[11, 1.75, 1], [15.2, 1.9, 0.7]].map(([v, h, r]) => [v, h, r, r, u]), k); continue; }
     tube("metal #d7dbdc", [[10.72, 1.78, 0.98], [10.62, 1.78, 1.06], [10.95, 1.78, 1.17]].map(([v, h, r]) => [v, h, r, r, u]), k, { ends: false }); tube(tail, [[10.95, 1.78, 1.17], [12.4, 1.78, 1.24], [13.8, 1.8, 1.14], [14.7, 1.86, 0.94]].map(([v, h, r]) => [v, h, r, r, u]), k); tube("metal #8d9194", [[14.6, 1.88, 0.62], [15.5, 1.92, 0.5], [16.3, 1.94, 0.12]].map(([v, h, r]) => [v, h, r, r, u]), 14);
@@ -280,7 +281,7 @@ export function apron(K) {
   for (const [t, fine] of [[s, true], [light, false]]) {
     lay(t, ring, "concrete #7a7674", 0.05);
     // One plane at every other stand, so their wings stay apart. Three are at a bridge.
-    [[44.3, "paint #3f4349"], [7.2, "paint #5a6a78"], [-64.8, "paint #44545f"], [164.5, "paint #6d5a52"], [108.6, "paint #3f4349"], [-128.8, "paint #5a6a78"]].forEach(([g, tail]) => { const [u, v] = stand(g).at(-1), Q = from(u, v + 18); airliner(K, t, (a, b, h) => Q(u + a, v + b, h + 0.06), tail, fine); });
+    [44.3, 7.2, -64.8, 164.5, 108.6, -128.8].forEach((g) => { const [u, v] = stand(g).at(-1), Q = from(u, v + 18); airliner(K, t, (a, b, h) => Q(u + a, v + b, h + 0.06), "paint #c3c7c9", fine); });
     for (const g of GATES) { const [u, v] = stand(g).at(-1), Q = from(u, v); bridge(K, t, Q, [g + 14, 66.2], [u + 3.7, v + 5.6], fine); }
     tower(K, t, from(-93.4, 30), fine);
     // A gray steel mast with rungs and dishes beside the hall, and yellow ones with a basket of floodlights along the lawns.
