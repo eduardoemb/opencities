@@ -21,3 +21,19 @@
 - **Leave `tiles` out of `style.json` where houses have flat concrete roofs.** With it, the viewer gives every small house a sloped roof, and Aguaruto looked like a village in another climate.
 - **Houses without a map id got no street details at all.** Nearly every house here comes from open outlines, so the viewer's cornices and doors skipped them. `homes` in `style.json` dresses them: iron, gates, tanks, porches and fences, with other shares inside Aguaruto.
 - **The map draws streets wider than they are,** so many fronts stand on the drawn sidewalk. A porch or fence goes up only where the sidewalk stays clear.
+- **Satellites take parked planes, buses and awnings for houses.** Overture has dozens of small outlines on the airport's apron and parking lots. List such plots in `DRAWN`, so the houses go when the place is built.
+- **Draw the models first, then build the place again.** The builder keeps trees off everything a model paves. Paths, runways and courts drawn after the build have trees on them until the next one.
+- **A city's park has no paths on the map.** The builder draws footpaths only in national parks. The cycle path and walks of Parque Las Riberas are models, cut into stretches because one may reach 500 m.
+- **A stray outline can be a landmark.** One of 17 by 3.5 m on a median of Bulevar Xicoténcatl is the brick fountain with four arches. Compare odd outlines with photos before removing them.
+- **The aqueduct, its fountain, El Pitón and the prison aren't outlined on OpenStreetMap.** The models use the number of the street beside them. Add them there first, with the number of arches, and then give each its own number.
+- **A prison shows only its outside.** The wall and the blocks are what anyone sees from the highway and in open outlines. Leave out watchtowers, gates and its plan.
+- **An underpass is two cuts and a way through.** `cuts` in `site/scripts/art/culiacan.mjs` writes `pits` for the ramps and `tunnels` for the covered stretch into `place.json`, and the models draw walls, lamps and lanes. The viewer keeps 7 m open above a tunnel's floor, so the floor lies 7.2 m below the lowest street above it. At 6 m, the street over the tunnel would have holes.
+- **The two underpasses at Eje Federalismo aren't dug yet.** The ground falls 4 m across them, and one comes out right before a bridge, so there is no room for a ramp. They need measured heights first.
+- **Parking aisles are on the map, bays aren't.** `carPark` lays bays along each aisle wherever 5 m stay free of other aisles, buildings and the edge.
+- **Check which building a photo shows.** The hotel with the blue middle had been drawn on a house of 7 m across the street. The satellites' heights show it at 27 m beside the Forum.
+- **A drawing's frame can be mirrored.** Stands and planes drawn in one had their faces turned inward and looked dark. `shape` in the script now turns level rings the right way by itself.
+- **A model takes its building off the map.** A model of paths or a car park must use the number of its own plot, never that of a building beside it. Otherwise that building is gone, and its file fails the check with "sits more than 15 m outside".
+- **Two models can't share a number.** The second one replaces the first in `scene.json`.
+- **`hall` in `culiacan-buildings.mjs` draws a whole campus.** It turns each outline and its satellite height from `culiacan-campus.json` into floors, windows, posts and an open corridor. Give it a `look` for each school, then draw the best-known buildings by hand.
+- **There are two government buildings in Tres Ríos and Insurgentes.** The Unidad de Servicios Estatales (USE) is beside the state palace. The Unidad de Gobierno is a later one beside the Dorados stadium.
+- **Still missing:** the garden's long channel between date palms, because no map says where it is, and photos of the Tecnológico de Culiacán and the USE.
