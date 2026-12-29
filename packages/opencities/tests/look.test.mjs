@@ -42,7 +42,7 @@ test("window profiles travel with local palettes, even when the shared map uses 
 test("a window profile needs all five measurements and only accepts a boolean balcony flag", () => {
   const { front } = STYLES.tokyo, check = (front) => checkStyle({ ...STYLES.city, front });
   assert.deepEqual(check(front), []);
-  assert.deepEqual(check(STYLES.paris.front), []);
+  assert.deepEqual(check(STYLES.bordeaux.front), []);
   for (const field of ["bay", "inset", "sill", "frame", "brick"]) {
     const partial = { ...front };
     delete partial[field];

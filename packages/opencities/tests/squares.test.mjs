@@ -44,11 +44,11 @@ for (const id of ["us/hanover", "us/scottsdale"]) test(`squares of ${id} hold ex
 });
 
 test("regional bays fit whole walls without changing contributed buildings or towers", () => {
-  const [london, paris, tokyo] = ["london", "paris", "tokyo"].map((style) => lookOf({ style }));
+  const [london, bordeaux, tokyo] = ["london", "bordeaux", "tokyo"].map((style) => lookOf({ style }));
   const ring = [0, 0, 120, 0, 120, 20, 0, 20], ground = () => 0;
   const block = (style, index, kind = 0, height = 24) => buildingGeometry({ buildings: [["w1", height, ...ring]], stadiums: [] }, ground, () => kind, style, [index]);
   const bays = (g) => g.attributes.aWall.getX(1) - g.attributes.aWall.getX(0);
-  const counts = [london, paris, tokyo].map((style) => bays(block(style, 1)));
+  const counts = [london, bordeaux, tokyo].map((style) => bays(block(style, 1)));
   assert.ok(counts.every(Number.isInteger));
   assert.ok(counts[0] > counts[1] && counts[1] > counts[2]);
   assert.notEqual(bays(block(london, 2)), counts[0]);
