@@ -131,53 +131,11 @@
     "facing": 85
   },
   "landmarks": [
-    {
-      "id": "w139261069",
-      "name": "Catedral de Culiacán",
-      "wikidata": "Q5648854",
-      "names": {
-        "es": "Catedral de Nuestra Señora del Rosario",
-        "fr": "Cathédrale de Culiacán",
-        "de": "Kathedrale von Culiacán",
-        "id": "Katedral Culiacán"
-      }
-    },
-    {
-      "id": "w281789881",
-      "name": "La Lomita"
-    },
-    {
-      "id": "w665630739",
-      "name": "Estadio Dorados",
-      "wikidata": "Q3058796",
-      "names": {
-        "es": "Estadio Banorte",
-        "fr": "Estadio Carlos González",
-        "de": "Estadio Banorte",
-        "pt": "Estádio Carlos González",
-        "pl": "Estadio Carlos González"
-      }
-    },
-    {
-      "id": "w469328712",
-      "name": "Parque Constitución"
-    },
-    {
-      "id": "w27033890",
-      "name": "Culiacán International Airport",
-      "names": {
-        "zh": "库利亚坎国际机场",
-        "es": "Aeropuerto Internacional de Culiacán",
-        "fr": "Aéroport international de Culiacán",
-        "ja": "クリアカン国際空港",
-        "de": "Flughafen Culiacán",
-        "hi": "फ़ेडरल दे बाचिगुआलातो अंतरराष्ट्रीय हवाई अड्डा",
-        "pl": "Port lotniczy Culiacán",
-        "id": "Bandar Udara Internasional Federal de Bachigualato",
-        "vi": "Sân bay quốc tế Federal de Bachigualato"
-      },
-      "wikidata": "Q2231716"
-    }
+    {"id":"w139261069","name":"Catedral de Culiacán","wikidata":"Q5648854","names":{"es":"Catedral de Nuestra Señora del Rosario","fr":"Cathédrale de Culiacán","de":"Kathedrale von Culiacán","id":"Katedral Culiacán"}},
+    {"id":"w281789881","name":"La Lomita"},
+    {"id":"w665630739","name":"Estadio Dorados","wikidata":"Q3058796","names":{"es":"Estadio Banorte","fr":"Estadio Carlos González","de":"Estadio Banorte","pt":"Estádio Carlos González","pl":"Estadio Carlos González"}},
+    {"id":"w469328712","name":"Parque Constitución"},
+    {"id":"w27033890","name":"Culiacán International Airport","names":{"zh":"库利亚坎国际机场","es":"Aeropuerto Internacional de Culiacán","fr":"Aéroport international de Culiacán","ja":"クリアカン国際空港","de":"Flughafen Culiacán","hi":"फ़ेडरल दे बाचिगुआलातो अंतरराष्ट्रीय हवाई अड्डा","pl":"Port lotniczy Culiacán","id":"Bandar Udara Internasional Federal de Bachigualato","vi":"Sân bay quốc tế Federal de Bachigualato"},"wikidata":"Q2231716"}
   ],
   "tunnels": [
     {"from":[24.7969628,-107.4252376,22.87],"to":[24.7966812,-107.4261213,22.87],"levels":[0],"width":13.8,"approach":1.5,"bare":true},
