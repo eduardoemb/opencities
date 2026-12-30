@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { outlineOf } from "../blocks.mjs";
 import { GEDTM, townGround } from "../gedtm.mjs";
 import { addTops, openTops, withTops } from "../openbuildings.mjs";
@@ -68,6 +69,8 @@ const trees = {
 
 // Plots, as [longitude, latitude] corners, where a landmark's own 3D model stands and the satellites' outlines would show through it: the slide of Parque 87, Iglesia del Carmen, the terrace of La Lomita, the airport, the car park of the Forum, and the kiosk, the cemetery, a school and the prison of Aguaruto.
 const DRAWN = [
+  // The everyday places that site/scripts/art/culiacan-lugares.mjs draws: schools, clinics, fuel stations, plazas, stores and their shades.
+  ...JSON.parse(readFileSync(new URL("./data/mx-culiacan-plots.json", import.meta.url), "utf8")),
   // The hotel and the mall beside La Lomita, and the Tecnológico's car parks.
   [[-107.393456, 24.789918], [-107.393248, 24.789918], [-107.393248, 24.790807], [-107.393456, 24.790807]],
   [[-107.394752, 24.786774], [-107.394426, 24.786891], [-107.394475, 24.786999], [-107.394159, 24.787097], [-107.393822, 24.787304], [-107.393476, 24.787169], [-107.393258, 24.786585], [-107.39305, 24.786316], [-107.392922, 24.786073], [-107.393456, 24.785768], [-107.393713, 24.78557], [-107.394178, 24.785525], [-107.394545, 24.786325]],

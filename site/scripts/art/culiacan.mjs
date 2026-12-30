@@ -802,7 +802,7 @@ function wing(s, light, [x0, x1, y0, y1], h, { wall = "paint #cbc5ba", ridge = 0
 
 const S360 = (page) => `https://www.sinaloa360.com/${page}/ (Fotografía: Miguel Angel Victoria / Sinaloa 360, CC BY 4.0)`, FROM = "Outlines and paths are from OpenStreetMap.";
 /** What the files of the five best-known landmarks share with this one. Each has a file of its own: culiacan-catedral.mjs, culiacan-lomita.mjs, culiacan-dorados.mjs, culiacan-constitucion.mjs and culiacan-aeropuerto.mjs. */
-const KIT = { LAT, LON, KX, KY, xy, ground, scene, shape, plain: plainShape, pave, cut, area, ccw, inset, grow, strip, lerp, len, away, turned, frame, slab, tier, bank, railing, floods, block, pipe, bed, bench, bollard, up3: typeof up3 === "undefined" ? undefined : up3, wallAlong, clipped, fanPalm, palmTuft, car, carPark, holds, sidesOf, lid, cross, sub, round };
+const KIT = { LAT, LON, KX, KY, xy, ground, scene, shape, plain: plainShape, pave, cut, area, ccw, inset, grow, strip, lerp, len, away, turned, frame, slab, tier, bank, railing, floods, block, pipe, bed, bench, bollard, up3: typeof up3 === "undefined" ? undefined : up3, wallAlong, clipped, fanPalm, palmTuft, car, carPark, holds, sidesOf, lid, cross, sub, round, BLOCKS, PAINTS, STREETS, aisles, back, besideLine, court, midOf, openRing, parapet, photo };
 /** A model from one of those files, read only when it is drawn. */
 const { gates: TERMINAL_GATES } = await import("./culiacan-terminal.mjs");
 const from = (file, name) => async () => (await import(`./culiacan-${file}.mjs`))[name](KIT);
@@ -934,6 +934,8 @@ const RIVERS = {
 for (const [key, r] of Object.entries(RIVERS)) { const l = track(MALECON[key].river.map(xy)).l, n = r.ids.length; r.ids.forEach((id, i) => { ALL[`malecon-${key}-${i + 1}`] = { make: malecon(key, (l * i) / n, (l * (i + 1)) / n), open: true, building: id, name: r.name, notes: r.notes }; }); }
 for (const key of ["east", "south"]) ALL[`estadio-tomateros-${key}`] = { make: async () => (await import("./culiacan-tomateros.mjs")).cap(key)(KIT), partly: true, plain: true, building: "w615782484", name: "Estadio de los Tomateros de Culiacán", notes: "The walk of steel grating inside the frame that holds the boards behind a stand, with the height estimated from photos. It is a model of its own because the stadium's is open, and this one has to stop people at the top of the stand." };
 for (const key of Object.keys(CAPS)) ALL[`estadio-dorados-${key}`] = { make: async () => cap(key)(KIT), partly: true, plain: true, building: "w665630739", name: "Estadio Dorados", notes: "A narrow cap on a wall or railing that the stadium's own model draws, measured there. It is a model of its own because that one is open, and this one has to stop people at the end of the stands." };
+// Shops, fuel stations, schools, clinics, bus stops and the like. No everyday place takes the number or the block of a landmark.
+for (const [id, o] of Object.entries((await import("./culiacan-lugares.mjs")).everyday(KIT))) { if (ALL[id] || Object.values(ALL).some((m) => !m.everyday && [m.building, ...(m.replaces ?? [])].some((b) => b === o.building || o.replaces?.includes(b)))) throw new Error(`${id} is already a landmark`); ALL[id] = o; }
 for (const d of ["models", "near"]) mkdirSync(folder + d, { recursive: true });
 /** Terraces and stairs that people can walk on, model by model. The map itself keeps them as one list. */
 const PAVED = new URL("culiacan-floors.json", import.meta.url), FLOORS = existsSync(PAVED) ? JSON.parse(readFileSync(PAVED, "utf8")) : {};
@@ -947,7 +949,7 @@ for (const [id, o] of Object.entries(ALL)) {
   saveModel(folder, model); if (!o.plain) { writeFileSync(`${folder}near/${id}.bin`, full); writeFileSync(`${folder}near/${id}-small.bin`, small); }
   // The two stadiums have more than one model with the same map id. Hold the others back, or the new drawing takes the place of one of them and the old one stays beside it.
   const all = scene.models ?? [], others = all.filter((m) => m.id === o.building && m.name !== id && ALL[m.name]);
-  scene = addToScene({ ...scene, models: all.filter((m) => m.name !== id && !others.includes(m)) }, model, place.center); scene.models.push(...others); facts[o.building] = { ...facts[o.building], name: facts[o.building]?.name ?? o.name };
+  scene = addToScene({ ...scene, models: all.filter((m) => m.name !== id && !others.includes(m)) }, model, place.center); scene.models.push(...others); facts[o.building] = { ...facts[o.building], name: (!o.everyday && facts[o.building]?.name) || o.name };
   if (floors) FLOORS[id] = floors.map(({ width, line }) => [width, ...line.flatMap(([a, b, h]) => [a, b, h].map((v) => Math.round(v * 200) / 100))]);
   console.log(`${o.name}: ${faces} triangles up close (${Math.round(full.length / 1024)} KB), ${smallFaces} on a phone (${Math.round(small.length / 1024)} KB)`);
 }
