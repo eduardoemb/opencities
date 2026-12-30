@@ -67,10 +67,11 @@ const trees = {
   read: async () => [...PALMS.flatMap((l) => [-2.6, 2.6].flatMap((off) => along(l, 9, off, { tall: 14, shape: shapeOf("Roystonea") }))), ...AVENUES.flatMap((l) => along(l, 8, 0, { tall: 12, shape: shapeOf("Roystonea") })), ...ROWS.flatMap((l) => along(l, 8, 0, { tall: 7 })), ...SHADE.map(([lon, lat], i) => ({ lon, lat, tall: 6.5 + (i * 7) % 5 * 0.7 })), ...ISLAND.map(([lon, lat, tall]) => ({ lon, lat, tall }))],
 };
 
+/** What site/scripts/art/culiacan-lugares.mjs draws: the outlines of schools, clinics, fuel stations, plazas and stores, and the shades of car parks. */
+const PLACES = JSON.parse(readFileSync(new URL("./data/mx-culiacan-plots.json", import.meta.url), "utf8"));
 // Plots, as [longitude, latitude] corners, where a landmark's own 3D model stands and the satellites' outlines would show through it: the slide of Parque 87, Iglesia del Carmen, the terrace of La Lomita, the airport, the car park of the Forum, and the kiosk, the cemetery, a school and the prison of Aguaruto.
 const DRAWN = [
-  // The everyday places that site/scripts/art/culiacan-lugares.mjs draws: schools, clinics, fuel stations, plazas, stores and their shades.
-  ...JSON.parse(readFileSync(new URL("./data/mx-culiacan-plots.json", import.meta.url), "utf8")),
+  ...PLACES,
   // The hotel and the mall beside La Lomita, and the Tecnológico's car parks.
   [[-107.393456, 24.789918], [-107.393248, 24.789918], [-107.393248, 24.790807], [-107.393456, 24.790807]],
   [[-107.394752, 24.786774], [-107.394426, 24.786891], [-107.394475, 24.786999], [-107.394159, 24.787097], [-107.393822, 24.787304], [-107.393476, 24.787169], [-107.393258, 24.786585], [-107.39305, 24.786316], [-107.392922, 24.786073], [-107.393456, 24.785768], [-107.393713, 24.78557], [-107.394178, 24.785525], [-107.394545, 24.786325]],
@@ -311,14 +312,17 @@ function volumes(pieces, taken, at, [s, w, n, e]) {
 const TWO = 6.5;
 const SINGLE = 17600;
 const inTown = ([lon, lat]) => Math.hypot((lon - TOWN[0]) * KX, (lat - TOWN[1]) * KY) < TOWN[2];
-const FRAMES = DRAWN.map((r) => [0, 1].flatMap((k) => [Math.min(...r.map((p) => p[k])), Math.max(...r.map((p) => p[k]))]));
-const drawnAt = (p) => DRAWN.some((plot, i) => { const [w, e, s, n] = FRAMES[i]; return p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n && inside(p, plot); });
+/** Tells whether a point lies in one of these plots. */
+const within = (plots) => { const frames = plots.map((r) => [0, 1].flatMap((k) => [Math.min(...r.map((p) => p[k])), Math.max(...r.map((p) => p[k]))])); return (p) => plots.some((plot, i) => { const [w, e, s, n] = frames[i]; return p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n && inside(p, plot); }); };
+const drawnAt = within(DRAWN), placeAt = within(PLACES);
 /** Houses that the map lacks, and Google's satellite heights of 2023 for every building without a height or floors on the map. */
 async function roofs(buildings, box, { say }) {
   const mapped = buildings.map(lineOf).filter((l) => l.length > 3), pieces = unmapped(await overturePieces(box, say), mapped).filter((q) => !drawnAt(middle(q.ring)));
   say("Reading building heights from Google's Open Buildings 2.5D Temporal...");
   const at = await openTops({ manifest: "87_EPSG_32613_2023_06_30.json", zone: 13 }, box);
   const more = volumes([...pieces, NEW], [...mapped, ...DRAWN], at, box);
+  // The higher part of a neighbor must not stand on an everyday place.
+  more.pieces = more.pieces.filter((q) => !placeAt(middle(q.ring)));
   say(`${more.lacking} large roofs that no map has, and ${more.stepped} buildings with a higher part.`);
   const measured = withTops(more.pieces, at).map((q, i) => { const m = more.pieces[i].m ?? q.m; return { ...q, m, own: undefined, ...((q.own || m >= TWO) && { tall: true }) }; });
   // The builder keeps single houses for the nearest 17,680 only, so the town's come first and the tall ones nearest the center after them.

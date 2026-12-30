@@ -48,7 +48,7 @@
 - **Only a chain with an openly licensed photo gets its colors.** Panamá, Caffenio, Calzzapato, Pizzeta, Ley, Sam's Club, the car makers and the other fuel brands have none that we found, so they are plain.
 - **Look for someone else inside an outline before you take it.** A pharmacy, a burger place and another shop stood on roofs that seemed to belong to fuel stations and a plaza. They keep their own blocks and pages.
 - **Put the spot of a shop at its front.** The middle of a sloping plaza can be 5 m higher than the shop's door, and what is lower than the spot is pressed flat.
-- **`mx-culiacan-plots.json` holds the plots of the everyday places.** Without it the satellites' outlines show through their models after a rebuild. Update it together with the lists.
+- **`mx-culiacan-plots.json` holds the outlines that the everyday places draw.** Give it each drawn building and never a whole school plot, or the plain blocks that nobody has drawn vanish too, which `scene-check.mjs` finds. Without it the satellites' outlines show through their models after a rebuild. Update it together with the lists.
 - **A ragged outline in a car park isn't a shade.** The satellites cut some shades into triangles. Only outlines close to a rectangle are drawn as shades, and the others are left empty.
 - **A small change to the plots moves many plain blocks.** The builder joins about 284,000 satellite houses in order, so leaving a few out changes how others are grouped, all over the city, and some heights by a meter or so. Nothing is lost by it.
 - **If you draw only some models after a rebuild, draw the two stadiums too** with `node site/scripts/art/culiacan.mjs estadio-dorados estadio-tomateros`, or a plain bowl shows through them.
