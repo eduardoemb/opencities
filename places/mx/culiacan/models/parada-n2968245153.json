@@ -1,0 +1,18 @@
+{
+  "id": "parada-n2968245153",
+  "building": "n2968245153",
+  "name": "Parada de autobús, Boulevard Universitarios y Avenida Demócrito (oriente)",
+  "by": "eduardoemb",
+  "at": [
+    24.8292703,
+    -107.3823257
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/node/2968245153",
+  "license": "ODbL-1.0",
+  "notes": "Its spot, and whether it has a roof, are from OpenStreetMap. The post, the blank sign and the roof are typical ones. The nearest streets are in the name, since most stops have none on the map.",
+  "corners": [-23,-3,10,0,31,2,0,-31,0,0,31,-2,2,0,2,0,-31,0,0,31,-2,0,-31,0,0,25,3,-2,0,-5,2,0,6,-1,0,-6,-1,6,0,2,0,6,-1,0,-6,1,0,5],
+  "faces": [["#8d9396","plain",0,1,2,0,3,1,2,4,5,2,1,4,5,6,7,5,4,6,7,3,0,7,6,3,3,4,1,3,6,4,7,2,5,7,0,2],["#2f6b52","plain",8,9,10,8,11,9,10,12,13,10,9,12,13,14,15,13,12,14,15,11,8,15,14,11,11,12,9,11,14,12,15,10,13,15,8,10]]
+}

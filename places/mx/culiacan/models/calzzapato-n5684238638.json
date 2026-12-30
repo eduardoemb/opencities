@@ -1,0 +1,18 @@
+{
+  "id": "calzzapato-n5684238638",
+  "building": "n5684238638",
+  "name": "Calzzapato, Boulevard Universitarios",
+  "by": "eduardoemb",
+  "at": [
+    24.8334927,
+    -107.4005548
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/node/5684238638",
+  "license": "ODbL-1.0",
+  "notes": "Its spot is from OpenStreetMap. Which wall of the building there holds its front is estimated. No openly licensed photo was found, so it is a plain, typical shop. Doors and windows are estimated. Its street is added to a name that the map gives several places. Signs are left out.",
+  "corners": [62,6,22,-122,0,-50,0,24,0,122,0,50,-121,-24,-51,0,24,0,122,-24,50,0,24,0,2,2,5,-130,0,-52,0,11,0,130,0,52,-128,-11,-57,0,11,0,130,-11,53,0,11,0,-2,-13,5,-130,0,-53,130,2,53,-128,-2,-58,130,0,53],
+  "faces": [["#3a474c","glass",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,2,5,7,2,7,3,1,6,4,1,0,6],["#8f8c85","plain",8,9,10,8,10,11,9,12,13,9,13,10,12,14,15,12,15,13,14,8,11,14,11,15,11,10,13,11,13,15,9,14,12,9,8,14],["#dedad0","plain",16,17,9,16,9,18,17,19,12,17,12,9,19,20,14,19,14,12,20,16,18,20,18,14,18,9,12,18,12,14,17,20,19,17,16,20]]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "parada-n2960537995",
+  "building": "n2960537995",
+  "name": "Parada de autobús, Avenida General Benjamín Hill y Calle General Pablo Macías Valenzuela (oriente)",
+  "by": "eduardoemb",
+  "at": [
+    24.7606658,
+    -107.4301976
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/node/2960537995",
+  "license": "ODbL-1.0",
+  "notes": "Its spot, and whether it has a roof, are from OpenStreetMap. The post, the blank sign and the roof are typical ones. The nearest streets are in the name, since most stops have none on the map.",
+  "corners": [12,-2,-22,0,31,2,0,-31,0,0,31,-2,1,0,2,0,-31,0,0,31,-2,0,-31,0,2,24,2,-5,0,-2,0,6,0,5,0,2],
+  "faces": [["#8d9396","plain",0,1,2,0,3,1,2,4,5,2,1,4,5,6,7,5,4,6,7,3,0,7,6,3,3,4,1,3,6,4,7,2,5,7,0,2],["#2f6b52","plain",8,10,11,8,9,10,11,9,8,11,10,9]]
+}

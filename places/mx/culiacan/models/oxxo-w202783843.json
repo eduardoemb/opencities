@@ -1,0 +1,18 @@
+{
+  "id": "oxxo-w202783843",
+  "building": "w202783843",
+  "name": "Oxxo, Boulevard Francisco I. Madero y Avenida Revolución",
+  "by": "eduardoemb",
+  "at": [
+    24.8014679,
+    -107.3662906
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/202783843",
+  "license": "ODbL-1.0",
+  "notes": "Its spot is from OpenStreetMap. Which wall of the building there holds its front is estimated. The gray walls and the plain red band follow a photo of another shop of the chain: https://commons.wikimedia.org/wiki/File:Tienda_Oxxo%2C_Loma_Linda.jpg. Doors and windows are estimated. Its street is added to a name that the map gives several places. Signs are left out.",
+  "corners": [-30,5,-53,54,0,109,0,24,0,-54,0,-109,53,-24,110,0,24,0,-54,-24,-110,0,24,0,3,2,-5,56,0,116,0,11,0,-56,0,-116,52,-11,119,0,11,0,-57,-11,-117,0,11,0,5,-13,-3,57,0,117,0,2,0,-57,0,-117,52,-2,120,-57,0,-117],
+  "faces": [["#3a474c","glass",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6],["#c4333a","plain",8,9,10,8,10,11,9,12,13,9,13,10,12,14,15,12,15,13,14,8,11,14,11,15,15,11,10,15,10,13,8,12,9,8,14,12],["#5f625d","plain",16,17,18,16,18,19,17,20,12,17,12,18,20,21,14,20,14,12,21,16,19,21,19,14,18,12,14,18,14,19,17,21,20,17,16,21]]
+}

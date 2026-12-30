@@ -1,0 +1,18 @@
+{
+  "id": "caffenio-w1359441800",
+  "building": "w1359441800",
+  "name": "Caffenio, Boulevard Doctor Enrique Cabrera",
+  "by": "eduardoemb",
+  "at": [
+    24.8275072,
+    -107.4123771
+  ],
+  "near": true,
+  "open": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/1359441800",
+  "license": "ODbL-1.0",
+  "notes": "Its spot is from OpenStreetMap. Which wall of the building there holds its front is estimated. No openly licensed photo was found, so it is a plain, typical shop. Doors and windows are estimated. Its street is added to a name that the map gives several places. Signs are left out.",
+  "corners": [21,7,40,-35,0,-83,0,24,0,35,0,83,-34,-24,-84,0,24,0,35,-24,84,0,24,0,-3,2,5,-38,0,-90,0,11,0,38,0,90,-33,-11,-92,0,11,0,38,-11,91,0,11,0,-5,-13,2,-38,0,-91,38,2,91,-33,-2,-93,38,0,91],
+  "faces": [["#3a474c","glass",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6],["#8f8c85","plain",8,9,10,8,10,11,9,12,13,9,13,10,12,14,15,12,15,13,14,8,11,14,11,15,11,10,13,11,13,15,9,14,12,9,8,14],["#dedad0","plain",16,17,9,16,9,18,17,19,12,17,12,9,19,20,14,19,14,12,20,16,18,20,18,14,18,9,12,18,12,14,17,20,19,17,16,20]]
+}
