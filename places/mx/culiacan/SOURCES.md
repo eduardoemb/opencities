@@ -96,6 +96,26 @@ The same author's drone video [Hyperlapse de la Catedral de Culiacán](https://w
 - **The airport's runway** is 2,300 m long and 45 m wide according to [Airport Technology](https://www.airport-technology.com/projects/federal-de-bachigualato-international-airport-culiacn-airport/), read on December 28, 2026. Its line on OpenStreetMap is 124 m longer, so the rest is drawn as the stretch before the threshold.
 - **The Malecón Margen Izquierdo** has its widths from the [state government](https://sinaloa.gob.mx/con-el-malecon-margen-izquierdo-no-solo-buscamos-la-materializacion-sino-impulsar-obras-que-reconstruyan-el-tejido-social-gobernadora-graciela-dominguez/) (December 6, 2026), read on December 28, 2026. Its first 4.5 km are open, and the rest and a bridge are still being built.
 
+## Everyday places
+
+The shops, stores, fuel stations, schools, clinics, plazas, dealerships, public offices and bus stops that `site/scripts/art/culiacan-lugares.mjs` draws each have an OpenStreetMap number of their own, and OpenStreetMap itself says what they are (read on December 30, 2026). Their outlines are from OpenStreetMap and Overture Maps (ODbL), and their heights from Google Open Buildings 2.5D Temporal (CC BY 4.0).
+
+A few chains take their colors from openly licensed photos of the chain, most of them of a shop in another city. The photos give colors and the kind of front only, not the size or shape of a shop here. Authors and licenses as Commons gave them on December 30, 2026.
+
+| Photo | Author | License | Used for |
+| --- | --- | --- | --- |
+| [Tienda Oxxo, Loma Linda](https://commons.wikimedia.org/wiki/File:Tienda_Oxxo,_Loma_Linda.jpg) | Montse08 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Gray walls and plain red band of the Oxxo shops |
+| [Coppel Obregón, Culiacán, 14 de julio de 2022](https://commons.wikimedia.org/wiki/File:Coppel_Obreg%C3%B3n,_Culiac%C3%A1n,_14_de_julio_de_2022.jpg) | El Nuevo Doge | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Walls, band and canopy of the Coppel stores |
+| [Coppel Aviación](https://commons.wikimedia.org/wiki/File:Coppel_Aviaci%C3%B3n.jpg) | Keizers | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Walls, band and canopy of the Coppel stores |
+| [Walmart avila camacho](https://commons.wikimedia.org/wiki/File:Walmart_avila_camacho_.jpg) | Doctor Dragon 2000 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Colors and porches of the Walmart stores |
+| [Walmart Valle real](https://commons.wikimedia.org/wiki/File:Walmart_Valle_real.jpg) | Doctor Dragon 2000 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Colors, porches and shades of the Walmart stores |
+| [SorianaOriente](https://commons.wikimedia.org/wiki/File:SorianaOriente.jpg) | Alx 91 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Colors and porches of the Soriana stores |
+| [Soriana San Jose del Cabo](https://commons.wikimedia.org/wiki/File:Soriana_San_Jose_del_Cabo.jpg) | johnmarkos (Flickr) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) | Colors and porches of the Soriana stores |
+| [Gasolinera PEMEX, Mazatlán, 17 de octubre de 2019](https://commons.wikimedia.org/wiki/File:Gasolinera_PEMEX,_Mazatl%C3%A1n,_17_de_octubre_de_2019.jpg) | El Nuevo Doge | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Green and red band of the Pemex stations |
+| [Gasolinera Chevron](https://commons.wikimedia.org/wiki/File:Gasolinera_Chevron.jpg) | Joaquín Guardado | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Blue band of the Chevron stations |
+
+Every other everyday place has plain, estimated colors, since no openly licensed photo of it was found. Its doors, windows, fences, pumps, bays, lamps, plants and cars are estimated too. Names, logos, lettering, price boards and advertising are left out or blank.
+
 ## Estimated, without an open photo
 
 - **The Unidad de Servicios Estatales** has no openly licensed photo that we found, so its colors, windows and corridors are plain estimates on real outlines and heights.
