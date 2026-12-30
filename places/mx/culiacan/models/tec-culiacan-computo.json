@@ -1,0 +1,17 @@
+{
+  "id": "tec-culiacan-computo",
+  "building": "w281789866",
+  "name": "Centro de Cómputo",
+  "by": "eduardoemb",
+  "at": [
+    24.7891062,
+    -107.3988039
+  ],
+  "near": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/281789866",
+  "license": "ODbL-1.0",
+  "notes": "Outline: OpenStreetMap. Height: Google Open Buildings 2.5D Temporal (2023). Roof color: Copernicus Sentinel-2. No open photo of this building was found. The walls, windows, door, canopy, colors and what stands on the roof are typical ones for a school of this kind, not seen here.",
+  "corners": [-45,-4,-263,275,0,-48,0,113,0,-275,0,48,321,-113,216,0,113,0,-276,-113,47,0,113,0,-40,-79,-265,264,0,-45,0,15,0,-264,0,45,0,27,0,264,0,-45,0,15,0,-264,0,45,272,-57,-40,43,0,252,0,15,0,-43,0,-252,0,27,0,43,0,252,0,15,0,-43,0,-252,38,-57,259,-264,0,46,0,15,0,264,0,-46,0,27,0,-264,0,46,0,15,0,264,0,-46,-272,-57,40,-43,0,-251,0,15,0,43,0,251,0,27,0,-43,0,-251,0,15,0,43,0,251],
+  "faces": [["#ece7da","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7],["#6e7a7c","plain",8,9,10,8,10,11,12,13,14,12,14,15,16,17,18,16,18,19,20,21,22,20,22,23,24,25,26,24,26,27,28,29,30,28,30,31,32,33,34,32,34,35,36,37,38,36,38,39],["#b0604b","plain",5,7,3,3,2,5]]
+}

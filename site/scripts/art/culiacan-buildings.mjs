@@ -1,4 +1,4 @@
-// Buildings of Culiacán as sections: the Santuario, the art museum, the city hall, the state government palace, the Garmendia market, the university's old main building, the bus station, the Forum mall, the towers of Tres Ríos and the science center.
+// Buildings of Culiacán as sections: the art museum, the state government palace, the bus station, the Forum mall and the towers of Tres Ríos.
 // Outlines are from OpenStreetMap (ODbL). Shapes and colors are estimated from openly licensed photos, most by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0). Statues, coats of arms, lettering and advertising are left out.
 // Run with: node site/scripts/art/culiacan-buildings.mjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,96 +25,33 @@ const save = (id, name, d, shapeSources, notes, facts) => { writeFileSync(new UR
 const steps = (a, b, gap) => { const n = Math.max(1, Math.round((b - a) / gap)); return Array.from({ length: n }, (_, k) => a + ((b - a) * (k + 0.5)) / n); };
 const DARK = "#4a4038";
 
-// The Santuario: a wide front of pink stone with one tall bell tower and two small ones. The front faces southwest, where the map's outline is round.
+// The shop building on Avenida Obregón across from La Lonja: a blank concrete box with nine wide panels on each street, over a glass ground floor. Its signs and its billboard are blank.
 {
-  const d = draw([24.808215, -107.400559], 45.2), PINK = "#c4877b", GRAY = "#c9ccca", CREAM = "#efe9dc", GOLD = "#d2a63c", BLUE = "#31486b", AX = -0.8, F = -13.5;
-  d.box(-8, -9, 29, 9.6, 0, 13.5, "#a8674f", { windows: "separate", roofColor: "#bdb6a9" }); d.box(F, AX - 8, -7, AX + 8, 0, 17.6, GRAY, { roofColor: PINK });
-  for (const [a, b] of [[7.6, 8.2], [17, 17.9]]) d.box(F - 0.4, AX - 8.4, -6.7, AX + 8.4, a, b, PINK);
-  for (const v of [-7.6, -4.9, -2.7, 2.7, 4.9, 7.6]) d.on("u", F, AX + v, 0.42, 0, 17, PINK, 0.35);
-  // The porch with three arches, and the balcony on it.
-  d.box(F - 2.4, AX - 6.6, F, AX + 6.6, 0, 8.4, CREAM, { roofColor: PINK }); d.box(F - 2.7, AX - 6.9, F, AX + 6.9, 7.7, 8.4, PINK); d.box(F - 2.6, AX - 6.7, F - 2.2, AX + 6.7, 8.4, 9.5, PINK);
-  for (const v of [-6.2, -2.2, 2.2, 6.2]) d.on("u", F - 2.4, AX + v, 0.45, 0, 7.7, PINK, 0.3);
-  for (const [v, h, t] of [[-4.2, 1.35, 5], [0, 1.6, 5.6], [4.2, 1.35, 5]]) { d.arch("u", F - 2.4, AX + v, h + 0.35, 0, t + 0.4, PINK, 0.16); d.arch("u", F - 2.4, AX + v, h, 0, t, v ? "#8f8a82" : "#4c2f22", 0.26); }
-  d.box(F - 1, AX - 3, F, AX + 3, 8.4, 19, PINK); d.arch("u", F - 1, AX, 1.9, 9.4, 16.2, "#7d7f80", 0.2); for (const v of [-4, 4]) d.arch("u", F, AX + v, 0.95, 10.2, 14.4, "#aeb3b3", 0.2);
-  d.box(F - 1.3, AX - 3.3, -7.5, AX + 3.3, 18.6, 19.6, PINK);
-  // The bell tower.
-  const c = F + 2; d.box(c - 2.5, AX - 2.5, c + 2.5, AX + 2.5, 19.6, 25.3, PINK); for (const [side, w, t] of [["u", c - 2.5, AX], ["u", c + 2.5, AX], ["v", AX - 2.5, c], ["v", AX + 2.5, c]]) for (const e of [-1, 1]) d.arch(side, w, t + e * 0.95, 0.68, 20.6, 24.5, DARK, 0.15);
-  d.box(c - 2.8, AX - 2.8, c + 2.8, AX + 2.8, 25, 25.7, PINK); d.ring(c, AX, 2, 25.7, 29, PINK, { n: 8 }); for (let k = 0; k < 8; k++) { const a = (k / 8) * 2 * PI; d.ring(c + 1.85 * cos(a), AX + 1.85 * sin(a), 0.4, 26.2, 28.4, DARK, { n: 6 }); }
-  d.ring(c, AX, 2.3, 29, 29.5, GRAY, { n: 8 }); d.dome(c, AX, 2.05, 29.5, 31.6, GOLD); d.ring(c, AX, 0.35, 31.5, 32.2, BLUE, { n: 6 }); d.box(c - 0.07, AX - 0.07, c + 0.07, AX + 0.07, 32.2, 33.2, DARK);
-  for (const e of [-1, 1]) { const v = AX + e * 6.4, u = F + 1.7; d.ring(u, v, 1.55, 17.9, 21.4, PINK, { n: 8 }); for (let k = 0; k < 4; k++) d.ring(u + 1.35 * cos((k * PI) / 2), v + 1.35 * sin((k * PI) / 2), 0.38, 19, 20.8, DARK, { n: 6 }); d.ring(u, v, 1.75, 21.4, 21.8, GRAY, { n: 8 }); d.ring(u, v, 1.6, 21.8, 22, BLUE); d.dome(u, v, 1.5, 22, 23.5, GOLD); d.ring(u, v, 0.22, 23.4, 24.3, BLUE, { n: 6 }); }
-  save("w197867180", "Santuario del Sagrado Corazón de Jesús", d, [page("parroquia-del-sagrado-corazon-de-jesus-en-culiacan")], `All heights are estimated from a photo of the front and its width, about 33 m to the cross. That the front stands on the southwest side, and the plain nave behind it, are estimated. Its exposed brick is from https://www.tusbuenasnoticias.com/noticias/culiacan/2022/01/04/11765-santuario-del-sagrado-corazon-de-jesus. ${BY}`);
+  const d = draw([24.8098901, -107.3953275], 8), W = "#b9b2a8", PANEL = "#dcd8d2", GAP = "#4d4a48", RED = "#b2343a", GLASS = "#56605f", LIGHT = "#e8e2d4", ROOF = { roofColor: "#dedcd6" }, [L, D, H, B] = [45.4, 45, 14, 4.1];
+  d.box(0, 1.6, L - 2.4, D, 0, B, GLASS, ROOF); d.box(0, 0, L, D, B, H - 0.7, W, ROOF); for (const [a, b, e, f] of [[0, 0, L, 0.4], [0, D - 0.4, L, D], [0, 0.4, 0.4, D - 0.4], [L - 0.4, 0.4, L, D - 0.4]]) d.box(a, b, e, f, H - 0.7, H, W);
+  for (const [side, w, from] of [["u", L, 2], ["v", 0, 1]]) { d.on(side, w, from + 18.9, 19, B + 0.4, H - 1.9, GAP, 0.08); for (let k = 0; k < 9; k++) d.on(side, w, from + 4.2 * k + 2.1, 1.98, B + 0.5, H - 2, PANEL, 0.16); }
+  for (const u of [1, 9.5, 18, 26.5, 35, L - 0.5]) d.box(u - 0.35, 0.1, u + 0.35, 0.8, 0, B, W); for (const v of [8, 16, 24, 32, 40, D - 0.5]) d.box(L - 0.8, v - 0.35, L - 0.1, v + 0.35, 0, B, W);
+  d.box(27, -0.45, L + 0.45, 0, 2.9, 4, RED); d.box(L, 0, L + 0.45, 9, 2.9, 4, RED); d.box(L, 14, L + 0.4, 21, 3, 3.9, LIGHT); d.box(L, 28, L + 0.4, D, 3.2, 3.9, RED);
+  // On the roof: low skylights, a white room along the north side, and a billboard with its frame.
+  for (const [u, v] of [[14, 9], [24, 7], [34, 10], [13, 20], [23, 19], [33, 22], [20, 29]]) d.box(u - 2.2, v - 0.8, u + 2.2, v + 0.8, H - 0.7, H - 0.2, "#c6cac9"); d.box(2, 37, 30, 44, H - 0.7, H + 1.5, "#e2ded4", ROOF);
+  d.box(24.5, D - 1.2, 44.5, D - 0.7, H + 0.6, H + 8.6, "#dfe1df"); d.box(24.7, D - 1.5, 44.3, D - 1.2, H + 0.8, H + 8.4, "#5c6164"); for (const u of steps(24.5, 44.5, 4)) { d.box(u - 0.12, D - 1.9, u + 0.12, D - 1.5, H - 0.7, H + 8.2, "#6b7073"); d.box(u - 0.1, D - 4.2, u + 0.1, D - 1.9, H + 2.6, H + 2.8, "#6b7073"); d.box(u - 0.1, D - 4.3, u + 0.1, D - 4.1, H - 0.7, H + 2.8, "#6b7073"); }
+  save("w197462430", "Shops on Avenida Obregón", d, [page("catedral-de-culiacan"), page("avenida-alvaro-obregon")], `The height of about 14 m, the nine panels on both streets, the blank corner, the red strips and the billboard are read from drone photos. The shop fronts, the skylights and the plain north and west sides are estimated. Signs are blank. ${BY}`);
 }
 
-// The art museum: two floors in yellow with white frames and iron balconies.
+// The hotel tower behind it: a white slab with rows of paired windows and dark bands at the top, a stair shaft, and a lower wing to the north. Its sign is left out.
 {
-  const d = draw([24.810742, -107.394309], 8.8), Y = "#e0ab4e", W = "#f2eee6", IRON = "#2f2b2a", WOOD = "#8a4b2c", H = 10.6, [u0, v0, u1, v1] = [-22.3, -18.4, 33.4, 12.2], M = (u0 + u1) / 2;
-  d.box(u0, v0, u1, v1, 0, H, Y, { roofColor: "#c3bcae" });
-  for (const [a, b, o] of [[0, 1.2, 0.1], [5.2, 5.6, 0.14], [9.2, 9.8, 0.3], [10.4, 10.7, 0.2]]) { d.box(u0 - o, v0 - o, u1 + o, v1 + o, a, b, W, { roofColor: b > 10 ? "#c3bcae" : W }); if (b > 10) d.box(u0 + 0.4, v0 + 0.4, u1 - 0.4, v1 - 0.4, 10.6, 10.75, "#c3bcae"); }
-  const wall = (side, w, list) => { for (const t of list) { d.on(side, w, t, 1.05, 6, 9, W, 0.18); d.on(side, w, t, 0.62, 6, 8.3, WOOD, 0.26); d.on(side, w, t, 1.3, 5.6, 6.6, IRON, 0.55); d.on(side, w, t, 1, 1.2, 4.4, W, 0.18); d.on(side, w, t, 0.62, 1.4, 3.9, WOOD, 0.26); } };
-  for (const v of [v0, v1]) { wall("v", v, steps(u0, u1, 4.6).filter((t) => Math.abs(t - M) > 3)); for (const e of [-1, 1]) d.on("v", v, M + e * 2.3, 0.75, 0, 10.6, W, 0.35); d.on("v", v, M, 1.2, 0, 4.7, "#a9826f", 0.3); d.on("v", v, M, 0.95, 0, 4.4, WOOD, 0.38); d.on("v", v, M, 0.62, 6, 8.3, WOOD, 0.3); d.on("v", v, M, 5.4, 5.6, 6.6, IRON, 0.7); for (const [h, t] of [[2.4, 11.4], [1.6, 12.4], [1, 13.2]]) d.on("v", v, M, h, 10.6, t, W, 0.4); }
-  for (const u of [u0, u1]) wall("u", u, steps(v0, v1, 4.6));
-  save("w1481210272", "Museo de Arte de Sinaloa (MASIN)", d, [page("museo-de-arte-de-sinaloa")], `The front is drawn from one photo and repeated on the opposite side, with plainer sides that are estimated. The height of about 10.6 m agrees with ${TOPS}. The building's courtyard isn't on the map, so it is left out. ${BY}`);
-}
-
-// The city hall: two high floors in white around a courtyard with arches.
-{
-  const d = draw([24.807015, -107.393839], 1.6), W = "#eceaea", TRIM = "#f8f7f5", ROOF = "#c4beb2", IN = "#5b5550", H = 13.6, o = [-29.3, -30.3, 44, 20.2], c = [-18.6, -23.4, 12.1, 3.6];
-  for (const [a, b, e, f] of [[o[0], o[1], o[2], c[1]], [o[0], c[3], o[2], o[3]], [o[0], c[1], c[0], c[3]], [c[2], c[1], o[2], c[3]]]) { d.box(a, b, e, f, 0, H, W, { roofColor: ROOF }); }
-  for (const [a, b, e, f] of [[o[0], o[1], o[2], o[1]], [o[0], o[3], o[2], o[3]], [o[0], o[1], o[0], o[3]], [o[2], o[1], o[2], o[3]]]) for (const [x, h, k] of [[0.18, 7, 7.4], [0.35, 12.4, 13], [0.15, 13.6, 14.7]]) d.box(a - x, b - x, e + x, f + x, h, k, TRIM);
-  for (const u of [o[0], o[2]]) for (const v of [o[1], o[3]]) d.box(u - 0.55, v - 0.55, u + 0.55, v + 0.55, 0, 12.4, TRIM);
-  const wall = (side, w, list) => { for (const t of list) for (const h of [2, 8.4]) { d.on(side, w, t, 0.95, h - 0.3, h + 3.4, TRIM, 0.16); d.on(side, w, t, 0.6, h, h + 2.8, IN, 0.24); } };
-  for (const v of [o[1], o[3]]) wall("v", v, steps(o[0], o[2], 6)); for (const u of [o[0], o[2]]) wall("u", u, steps(o[1], o[3], 6));
-  // Each short front has a low gable, and the west one a porch.
-  for (const u of [o[0], o[2]]) for (const [h, t] of [[7, 15.2], [4.5, 16], [2, 16.8]]) d.on("u", u, -5, h, H, t, TRIM, 0.35);
-  d.box(o[0] - 3, -8.4, o[0], -1.6, 6.8, 7.4, TRIM); for (const v of [-8, -5.9, -4.1, -2]) d.ring(o[0] - 2.6, v, 0.32, 0, 6.8, TRIM, { n: 8 }); d.on("u", o[0], -5, 1.2, 0, 4.4, "#6a432c", 0.3);
-  // Arches around the courtyard, on both floors.
-  for (const [h, half] of [[0, 1.35], [7.2, 1.35]]) { for (const v of [c[1], c[3]]) for (const t of steps(c[0], c[2], 3.9)) d.arch("v", v, t, half, h, h + 5.2, IN, 0.14); for (const u of [c[0], c[2]]) for (const t of steps(c[1], c[3], 3.9)) d.arch("u", u, t, half, h, h + 5.2, IN, 0.14); }
-  save("r3826769", "Ayuntamiento de Culiacán", d, [page("palacio-municipal-de-culiacan")], `The height of about 13.6 m to the roof is from ${TOPS} and the photos. The spacing of the windows and arches, and the porch on the west side, are estimated. ${BY}`);
-}
-
-// The state government palace: a huge flat concrete roof on tall columns, over stepped floors around a courtyard.
-{
-  const d = draw([24.798029, -107.408436], 45.3), CON = "#b9b4aa", LIGHT = "#cfcac0", GLASS = "#4b555b", ROOF = "#c9c8c6", o = [-48.3, -50.1, 65.7, 64.1], c = [-8, -7, 18, 18.6];
-  const ringOf = (a, b, base, top, wall, more) => { for (const [x0, y0, x1, y1] of [[a[0], a[1], a[2], b[1]], [a[0], b[3], a[2], a[3]], [a[0], b[1], b[0], b[3]], [b[2], b[1], a[2], b[3]]]) d.box(x0, y0, x1, y1, base, top, wall, more); }, inside = (r, e) => [r[0] + e, r[1] + e, r[2] - e, r[3] - e];
-  ringOf(inside(o, 1), c, 0, 1, "#a8a095"); ringOf(inside(o, 15), c, 1, 6.4, GLASS);
-  for (const [h, e] of [[6.4, 9], [11.6, 10.5], [16.8, 12]]) { ringOf(inside(o, e), c, h, h + 2.4, LIGHT); ringOf(inside(o, e + 2), c, h + 2.4, h + 5.2, GLASS); }
-  ringOf(o, inside(c, -1), 22, 27.4, CON, { roofColor: ROOF }); ringOf(inside(o, 5), inside(c, -4), 27.4, 28, LIGHT, { roofColor: ROOF });
-  for (const u of [o[0] + 3.5, o[0] + 40, o[2] - 40, o[2] - 3.5]) for (const v of [o[1] + 3.5, o[1] + 40, o[3] - 40, o[3] - 3.5]) if (u < o[0] + 5 || u > o[2] - 5 || v < o[1] + 5 || v > o[3] - 5) d.box(u - 1.6, v - 1.6, u + 1.6, v + 1.6, 0, 22, CON);
-  // The front looks northeast: wide steps between two thick columns, a deep balcony over the door, and the floors stepping back on both sides.
-  const F = o[2], M = 3.5; for (const e of [-1, 1]) { d.box(F - 5, M + e * 18 - 1.4, F - 1.4, M + e * 18 + 1.4, 0, 22, CON); d.box(F - 14, M + e * 18 - 0.6, F - 5, M + e * 18 + 0.6, 0, 22, CON); }
-  for (let k = 0; k < 10; k++) d.box(F - 12, M - 15.5, F + 13.5 - k * 1.3, M + 15.5, 0, 0.42 * (k + 1), k % 2 ? "#c2b5a4" : "#cdc1b1"); d.box(F - 16, M - 17, F - 12, M + 17, 0, 4.4, "#c2b5a4");
-  d.box(F - 13, M - 17, F - 9.5, M + 17, 13, 15.8, LIGHT); for (const v of steps(M - 16, M + 16, 4)) d.box(F - 16.2, v - 0.25, F - 15.6, v + 0.25, 4.4, 22, "#8f8a80"); d.box(F - 16.4, M - 17, F - 16, M + 17, 4.4, 12.6, "#39434a"); d.box(F - 16.4, M - 17, F - 16, M + 17, 15.8, 22, "#39434a");
-  // On the roof: ribs toward the edge, a raised deck where helicopters land, two rooms for machines, and two thin masts.
-  for (const v of steps(o[1] + 4, o[3] - 4, 7.2)) for (const [u0, u1] of [[o[0] + 1, o[0] + 5], [o[2] - 5, o[2] - 1]]) d.box(u0, v - 0.2, u1, v + 0.2, 27.4, 27.9, "#a9a8a4"); for (const u of steps(o[0] + 4, o[2] - 4, 7.2)) for (const [v0, v1] of [[o[1] + 1, o[1] + 5], [o[3] - 5, o[3] - 1]]) d.box(u - 0.2, v0, u + 0.2, v1, 27.4, 27.9, "#a9a8a4");
-  d.box(26, 26, 50, 50, 28, 30.4, "#8b8d8c", { roofColor: "#5d7466" }); d.ring(38, 38, 9, 30.4, 30.5, "#dfe3df", { n: 24 }); d.ring(38, 38, 8.3, 30.45, 30.56, "#5d7466", { n: 24 }); d.box(24, -30, 40, -18, 28, 30.6, LIGHT, { roofColor: ROOF }); d.box(-36, 24, -22, 40, 28, 31, LIGHT, { roofColor: ROOF });
-  for (const [u, v, h] of [[-34, -14, 52], [-26, 20, 64]]) for (const [k, w] of [[0, 0.5], [1, 0.32], [2, 0.2]]) d.ring(u, v, w, 28 + (k * (h - 28)) / 3, 28 + ((k + 1) * (h - 28)) / 3, k % 2 ? "#e8e6e0" : "#b5483a", { n: 6 });
-  save("r20246015", "Palacio de Gobierno de Sinaloa", d, [page("palacio-de-gobierno-de-sinaloa")], `The height of about 28 m is from ${TOPS} and the proportions in the photos. It is a modern building, so it is a plain shape: the columns, steps and floors are simplified. The steps, the balcony, the landing deck and the two masts follow an aerial photo, with estimated sizes. ${BY}`);
-}
-
-// The Garmendia market: a high hall with an arched window at each end, and a low ring of shops around it.
-{
-  const d = draw([24.808235, -107.396358], 95.1), W = "#efece4", CREAM = "#e6d7a8", WALL = "#ddd0c2", ROOF = "#b8b1a6", M = -3.8;
-  d.add([[-31.6, 17.2], [-33, -24.8], [49.3, -24.8], [46.9, 15.4]], 3.4, 5.2, W, { roofColor: "#d3cec4" }); d.add([[-29, 14.6], [-30.2, -22.2], [46.7, -22.2], [44.4, 12.9]], 0, 3.4, "#7c6f62");
-  for (const t of steps(-31, 47.5, 6.2)) for (const v of [-24, 14.8]) d.box(t - 0.45, v - 0.45, t + 0.45, v + 0.45, 0, 3.4, CREAM); for (const u of [-31.2, 46.5]) for (const t of steps(-23, 14, 6.2)) d.box(u - 0.45, t - 0.45, u + 0.45, t + 0.45, 0, 3.4, CREAM);
-  d.box(-25, M - 14.5, 41, M + 14.5, 0, 14, WALL, { roofColor: ROOF });
-  for (const v of [M - 14.5, M + 14.5]) { for (const [x, a, b] of [[0.3, 6.2, 6.6], [0.35, 12.8, 13.4], [0.2, 14, 15.1]]) d.box(-25, v - x, 41, v + x, a, b, W); for (const t of steps(-23, 39, 3.4)) { d.on("v", v, t, 0.75, 7, 12.2, W, 0.14); d.on("v", v, t, 0.48, 7.3, 11.9, "#4c4a4a", 0.22); } }
-  for (const [u, e] of [[-25, -1], [41, 1]]) {
-    d.box(Math.min(u, u + e * 1.6), M - 9, Math.max(u, u + e * 1.6), M + 9, 0, 15, CREAM); for (const [h, t] of [[7, 16.4], [4.8, 17.6], [2.4, 18.6]]) d.box(Math.min(u, u + e * 1.4), M - h, Math.max(u, u + e * 1.4), M + h, 15, t, CREAM, { roofColor: W });
-    for (const k of [-1, 1]) { d.box(Math.min(u, u + e * 2.4), M + k * 7.6 - 1.5, Math.max(u, u + e * 2.4), M + k * 7.6 + 1.5, 0, 17, W); d.box(Math.min(u, u + e * 2.8), M + k * 7.6 - 1.9, Math.max(u, u + e * 2.8), M + k * 7.6 + 1.9, 16.2, 17.2, CREAM); }
-    d.arch("u", u + e * 1.6, M, 4.2, 6.2, 15, W, 0.14); d.arch("u", u + e * 1.6, M, 3.6, 6.4, 14.2, "#3f474c", 0.24); for (const v of [-1.8, 0, 1.8]) d.on("u", u + e * 1.6, M + v, 0.1, 6.4, 12.6, W, 0.32);
-  }
-  save("w1356281586", "Mercado Garmendia", d, [page("mercado-garmendia-en-culiacan")], `The height of about 14 m, and 18.6 m at the two ends, agrees with ${TOPS}. The photos show one end, and the other is drawn the same. The spacing of windows and posts is estimated. ${BY}`);
-}
-
-// The university's old main building: two floors of arches in white with pink stone, around three courtyards.
-{
-  const d = draw([24.8082, -107.401419], 92.3), W = "#efe9df", PINK = "#c39a88", ROOF = "#c1b9ac", IN = "#4d4743", H = 11.4, more = { roofColor: ROOF };
-  for (const [a, b, e, f] of [[-44.9, 21.7, 45, 28.7], [-36.5, 3.7, 45, 14.6], [-20.5, -12.4, 43.4, -3.4], [21.7, 14.6, 45, 21.7], [21.7, -3.4, 43.6, 3.7], [-36.5, 14.6, -4.9, 21.7], [-45, -12, -36.5, 21.7]]) d.box(a, b, e, f, 0, H, W, more); d.box(-48.3, -29.1, -20.9, -12, 0, 7, W, more);
-  const line = (side, w, a, b, e) => { for (const t of steps(a, b, 3.6)) { d.arch(side, w, t, 1.5, 0.3, 4.9, PINK, 0.14); d.arch(side, w, t, 1.12, 0.3, 4.5, IN, 0.22); d.arch(side, w, t, 1.4, 6, 10.3, PINK, 0.14); d.arch(side, w, t, 1.05, 6.3, 9.9, IN, 0.22); } side === "v" ? d.box(a, w - 0.3, b, w + 0.3, 5.3, 5.7, PINK) : d.box(w - 0.3, a, w + 0.3, b, 5.3, 5.7, PINK); side === "v" ? d.box(a, w - 0.35, b, w + 0.35, 10.9, 12.3, W) : d.box(w - 0.35, a, w + 0.35, b, 10.9, 12.3, W); };
-  line("v", 28.7, -44, 44.4); line("u", 45, -11, 28.4);
-  // The gable with the old bells over the middle of the west side.
-  for (const [h, t] of [[3.6, 13.4], [2.4, 14.6], [1.2, 15.6]]) d.on("v", 28.5, 0, h, 12.3, t, W, 0.45); d.arch("v", 28.5, 0, 0.7, 12.6, 14.6, IN, 0.55);
-  save("r20258281", "Edificio Central de la Universidad Autónoma de Sinaloa", d, [page("universidad-autonoma-de-sinaloa")], `The height of about 12 m to the parapet is estimated from the photos and ${TOPS}. The arches are drawn on the west and north sides, toward the square and the street, and their number and the place of the gable are estimated. ${BY}`);
+  const d = draw([24.8098155, -107.3958421], 9.7), W = "#e4e1db", SIDE = "#dcd9d3", BAND = "#2f3133", GLASS = "#43484b", LINE = "#cfcbc4", ROOF = { roofColor: "#c9c6bf" }, F = 3.05, [L, S0, S1, H] = [29.2, 7.7, 20, 35], [A, B, N, LOW] = [10, 21.6, 38, 23.6];
+  d.box(0, 0, L, S0, 0, 5, SIDE, ROOF); d.box(L, S0, L + 7.8, S1, 0, 5, SIDE, ROOF); d.box(0, S1, A, 43, 0, 5, SIDE, ROOF); d.box(B, S1, 26, 43, 0, 5, SIDE, ROOF); d.box(A, N, B, 43, 0, 5, SIDE, ROOF);
+  d.box(0, S0, L, S1, 0, H, W, ROOF); d.box(A, S1, B, N, 0, LOW, W, ROOF); d.box(15, S1 - 2, 20.6, S1 + 1.5, 0, H + 5, W);
+  // Two dark bands under the roof, on the long sides, and one on the end.
+  for (const [a, b, half, m] of [[H - 3.6, H - 2.2, L / 2 - 0.15, L / 2], [H - 6.6, H - 5, L / 2 - 1.2, L / 2]]) d.on("v", S0, m, half, a, b, BAND, 0.1);
+  for (const [a, b] of [[H - 3.6, H - 2.2], [H - 6.6, H - 5]]) { d.on("v", S1, 24.9, 4.2, a, b, BAND, 0.1); d.on("v", S1, 5.6, 5.4, a, b, BAND, 0.1); } d.on("u", L, (S0 + S1) / 2, (S1 - S0) / 2 - 0.15, H - 3.6, H - 2.2, BAND, 0.1);
+  d.on("v", S0, L / 2, L / 2 + 0.1, H - 4.5, H - 4.2, LINE, 0.16); d.on("u", L, (S0 + S1) / 2, (S1 - S0) / 2 + 0.1, H - 4.5, H - 4.2, LINE, 0.16);
+  for (let k = 0; k < 8; k++) { const h = H - 8.8 - F * k; for (const u of [3, 10.4, 18, 25.4]) for (const e of [-0.75, 0.75]) d.on("v", S0, u + e, 0.5, h - 0.7, h + 0.7, GLASS, 0.07); for (const u of [21.9, 26.4]) d.on("v", S1, u, 0.65, h - 0.75, h + 0.75, GLASS, 0.07); d.on("v", S1, 3.3, 0.65, h - 0.75, h + 0.75, GLASS, 0.07); }
+  // The lower wing: a band around its top and three rows of windows that look east.
+  d.on("u", B, 30.2, 7.7, LOW - 2.4, LOW - 1, BAND, 0.1); d.on("v", N, (A + B) / 2, (B - A) / 2 - 0.1, LOW - 2.4, LOW - 1, BAND, 0.1); d.on("u", B, 29.9, 8.15, LOW - 3, LOW - 2.7, LINE, 0.16); for (let k = 0; k < 6; k++) for (const v of [23.1, 30.7, 34.8]) d.on("u", B, v, 0.6, LOW - 5.8 - F * k, LOW - 4.4 - F * k, GLASS, 0.07);
+  d.box(12, 30, 14, 32, LOW, LOW + 1.4, SIDE); d.box(4, 10, 8, 14, H, H + 1.6, SIDE); d.on("v", 0, L / 2, L / 2 - 1, 0.6, 3.6, GLASS, 0.07);
+  save("w197462427", "Hotel tower", d, [page("catedral-de-culiacan"), page("avenida-alvaro-obregon")], `Drone photos from the north and the southeast show the parts, the bands and the rows of windows. The height of 35 m is counted from the floors and may be off by 3 m. The west side, the low parts at its foot and the entrance are estimated: no openly licensed photo shows them. ${BY}`);
 }
 
 // The bus station: brown block walls with a cream band, and a low canopy on pairs of steel posts all along the bus bays.
@@ -132,28 +69,6 @@ const DARK = "#4a4038";
 const GLASS = "#3f4d58";
 /** Turns meters east and north of the map's center into a drawing's own u and v. */
 const local = ([lat, lon], turn) => { const c = cos((turn * PI) / 180), s = sin((turn * PI) / 180), x0 = (lon + 107.4245) * 101050, y0 = (lat - 24.799) * KY; return (x, y) => [(x - x0) * c + (y - y0) * s, -(x - x0) * s + (y - y0) * c]; };
-// The Forum mall: halls of many heights with gray and terracotta roofs, and the brick store in the west with its round openings, green glass and white corner.
-{
-  const at = [24.814015, -107.400458], d = draw(at, 40.2), P = local(at, 40.2), WALL = "#e9e4d9", BRICK = "#b8683d", GREEN = "#4f9384", RED = { roofColor: "#96685b" }, PALE = { roofColor: "#cbc7bd" }, U = [[-118.2, -38.9], [-85, -55.3], [-86.9, -60.2], [-81, -63.8], [-70.6, -65.9], [-65.3, -74.2], [-53, -68.2], [-49.9, -72.8], [-43.3, -69], [-37.7, -78.5], [7.2, -101.1], [9.6, -96.8], [66, -128.7], [76, -125.1], [116.1, -55.6], [64.1, -26.6], [62.2, -29.6], [57.2, -27], [45.2, -11.4], [56.7, -4.7], [63.9, -12.9], [87.7, -25.5], [129.3, -51.8], [152.7, -53.1], [152.6, -24.2], [132.9, 40.3], [118, 41.5], [116.2, 78.8], [94.8, 78.4], [94.4, 97.9], [53.8, 97.4], [53.9, 91.7], [43.3, 93.1], [41.4, 93.2], [41.4, 122.4], [48.4, 122.4], [47.4, 196.7], [-58.2, 196.7], [-59, 105.6], [-63.9, 105.4], [-63.1, 29.1], [-74.3, 6.8], [-38.5, -12.9], [-41.4, -17.7], [-53.4, -10.8], [-56.2, -14.7], [-76.1, -3.7], [-77.1, -5.6], [-85, -9.9], [-83.7, -12.7], [-91.5, -16.5], [-95.5, -8.8], [-102.3, -12.5], [-104.2, -11.3]];
-  d.add(U, 0, 8.6, WALL, RED);
-  const hall = (list, top, wall = WALL, more = PALE) => d.add(list.map(([x, y]) => P(x, y)), 0, top, wall, more);
-  hall([[2366, 1572], [2400, 1577], [2428, 1575], [2437, 1588], [2450, 1590], [2442, 1648], [2412, 1656], [2380, 1650], [2376, 1620], [2362, 1597]], 16.5, WALL, RED); hall([[2378, 1586], [2424, 1590], [2420, 1640], [2388, 1634]], 17.6);
-  hall([[2450, 1632], [2494, 1640], [2490, 1662], [2447, 1655]], 12.2); hall([[2494, 1674], [2514, 1678], [2510, 1699], [2497, 1692]], 13); hall([[2505, 1604], [2562, 1617], [2553, 1668], [2500, 1657]], 9.6); hall([[2500, 1734], [2556, 1722], [2552, 1744], [2508, 1772]], 9.8);
-  // Long halls under low gables, side by side, from the store to the river.
-  for (const [u0, u1, v0, v1, top] of [[-41, -20, 10, 104, 14], [-17, 3, 8, 104, 13.2], [6, 24, 14, 92, 12.2]]) d.box(u0, v0, u1, v1, 0, top, WALL, { ...PALE, roof: "gable", roofHeight: 1.6 });
-  d.box(27, 20, 46, 66, 0, 11, WALL, RED); d.box(52, 18, 99, 88, 0, 14.6, WALL, { ...PALE, roof: "gable", roofHeight: 2.2 }); d.box(49.5, 15, 51.5, 90, 0, 15, WALL); d.box(52, 88, 97, 92, 0, 14, WALL);
-  // The brick store.
-  const [v0, v1] = [108, 196.6]; d.box(-58, v0, 47.6, v1, 0, 15.2, BRICK, PALE); d.box(-58.3, v0, 47.9, v1 + 0.3, 14.7, 15.4, "#cfc6b8", PALE); d.box(-46, v0 + 6, 30, v1 - 8, 15, 17.4, "#cfcabf", { roofColor: "#c4beb0", roof: "gable", roofHeight: 1.4 }); d.box(-56, 95, -34, 124, 0, 20, WALL, PALE);
-  for (const u of steps(-56, 40, 8)) { d.on("v", v1, u, 0.85, 12.5, 13.7, "#efe3c6", 0.14); d.on("v", v1, u, 0.6, 12.2, 14, "#efe3c6", 0.14); } for (const v of steps(112, 190, 8)) if (Math.abs(v - 152) > 8) { d.on("u", 47.6, v, 0.85, 12.5, 13.7, "#efe3c6", 0.14); d.on("u", 47.6, v, 0.6, 12.2, 14, "#efe3c6", 0.14); }
-  d.box(43.4, 192.4, 48.8, 197.8, 0, 13, "#e6ddcc"); d.box(46, 147, 48.8, 157, 0, 17.2, GREEN); for (const h of steps(1, 16, 3)) d.on("u", 48.8, 152, 5, h, h + 0.16, "#cfe0d9", 0.05); d.on("u", 48.9, 152, 3, 0, 3, GLASS, 0.1);
-  // A bowed window of green glass on the side of the large car park.
-  { const bow = Array.from({ length: 13 }, (_, i) => { const k = i / 12; return [-22 + 34 * k, v1 + 3.4 * sin(PI * k)]; }); d.add([...bow, [12, v1 - 0.5], [-22, v1 - 0.5]], 4.2, 9.4, GREEN); d.add([...bow.map(([u, v]) => [u, v + 0.15]), [12, v1 - 0.5], [-22, v1 - 0.5]], 9.4, 9.8, "#d8cdb9"); d.add([...bow.map(([u, v]) => [u, v + 0.15]), [12, v1 - 0.5], [-22, v1 - 0.5]], 3.8, 4.2, "#d8cdb9"); for (const h of [5.9, 7.6]) d.add([...bow.map(([u, v]) => [u, v + 0.06]), [12, v1 - 0.5], [-22, v1 - 0.5]], h, h + 0.12, "#cfe0d9"); }
-  // Glass doors and orange awnings of the entrances beside the hotel.
-  for (const [x, y] of [[2392, 1783], [2420, 1789]]) { const [u, v] = P(x, y); d.box(u - 5, v - 3, u + 5, v + 2, 0, 5.4, GLASS); d.box(u - 5.6, v - 3, u + 5.6, v + 3, 5.4, 6, "#d8d2c4"); }
-  for (const [u, v] of [[-30, 30], [-30, 62], [-7, 40], [15, 60], [36, 40], [70, 40], [85, 70], [-10, -30], [30, -20], [50, -45], [-60, -50], [-45, -30]]) d.box(u, v, u + 4, v + 2.6, 8, v > 0 ? 15.6 : 10.6, "#b9bcbb");
-  save("w189152801", "Forum Culiacán", d, [page("forum-culiacan"), page("parque-las-riberas-de-culiacan")], `Drawn from aerial and ground photos, without signs. Where each hall stands and how high it is are read from ${TOPS}, and simplified. ${BY}`);
-}
-
 // The towers of Tres Ríos. The satellites give where each part stands and how high it is.
 /** Panes in rows on one side of a tower. */
 const panes = (d, side, w, from, to, n, half, base, floors, storey, tall, color, out) => { for (let k = 0; k < floors; k++) for (const t of steps(from, to, (to - from) / n)) d.on(side, w, t, half, base + k * storey, base + k * storey + tall, color, out); };
@@ -174,18 +89,6 @@ const panes = (d, side, w, from, to, n, half, base, floors, storey, tall, color,
   d.box(-24, 60, -7, 76, 118, 120.43, STONE, PALE);
   save("w582752323", "Cuatro Ríos", d, [page("parque-las-riberas-de-culiacan")], `Two towers on a shopping center, drawn from a photo taken during construction. Where the towers and wings stand, and the heights of the wings, are from ${TOPS}. The satellites stop near 100 m, so the second tower may be higher. No source says which tower is Torre Miletto, so the 120.43 m is given to the western one, which was finished first. ${BY}`,
     { height: { value: 120.43, source: "https://www.luznoticias.mx/2025-06-05/sinaloa/este-es-el-edificio-mas-alto-de-culiacan-cuanto-mide-y-cuantos-pisos-tiene/247368", checked: "2026-12-28" } });
-}
-{
-  // Torre Tres Ríos: a slim cream tower with rounded balconies, a lower shoulder and a mast, on a two-storey base.
-  const d = draw([24.815717, -107.399455], -36.6), CREAM = "#e8dabf", BASE = "#e3dccd", ROOF = { roofColor: "#d5cfc3" };
-  d.add([[-43.7, -17.6], [18.5, -17.7], [19.5, 4.6], [24.9, 4.6], [24.7, 13], [-43.8, 13]], 0, 9, BASE, ROOF); d.box(-20, -14, 18, 12.4, 9, 13, BASE, ROOF); d.ring(-41, -2.3, 14, 0, 9, BASE, { n: 20, ...ROOF });
-  for (const h of [0.6, 5]) { d.on("v", -17.7, -12, 28, h, h + 3, GLASS, 0.2); d.on("v", 13, -12, 28, h, h + 3, GLASS, 0.2); }
-  for (const [u0, u1, v0, v1, top, side] of [[-12, 9, -8.5, 13, 80, 1], [9, 19, -6, 11, 49, 0]]) {
-    d.box(u0, v0, u1, v1, 0, top, CREAM, ROOF); const n = Math.round((top - 14) / 3.95);
-    for (let k = 0; k < n; k++) { const h = 14 + k * 3.95; d.on("v", v0, (u0 + u1) / 2, (u1 - u0) / 2 - 1.2, h + 1.1, h + 3, GLASS, 0.15); d.box(u0 - (side ? 1.1 : 0), v0 - 1.6, u1 + (side ? 0 : 1.1), v0 + 0.1, h, h + 0.9, CREAM); d.on("u", side ? u0 : u1, (v0 + v1) / 2 - 2, 5.5, h + 1.1, h + 3, GLASS, 0.15); if (k % 2) d.ring(side ? u0 + 1 : u1 - 1, v0 + 0.6, 2.6, h, h + 0.9, CREAM, { n: 12 }); }
-  }
-  d.box(-13, -9.6, 10, 13.6, 80, 81, CREAM, ROOF); d.ring(-4, 2, 5, 81, 84.5, CREAM, { n: 16, ...ROOF }); d.ring(-4, 2, 0.45, 84.5, 97, "#d8d8d4", { n: 6 });
-  save("w596773302", "Torre Tres Ríos", d, [page("torre-tres-rios")], `Drawn from photos. The roof at about 80 m and the shoulder at 49 m are read from ${TOPS}, and the mast is estimated from a photo. ${BY}`);
 }
 {
   // Torre Santa María: a stepped white block with green glass, on a low base.
@@ -235,14 +138,6 @@ const panes = (d, side, w, from, to, n, half, base, floors, storey, tall, color,
   const d = draw([24.818424, -107.405014], 0), W = "#d6d3cb", more = { windows: "auto", roofColor: "#c9c4b8" };
   d.add([[-24, -5.4], [38.1, -24.1], [39.8, -18.2], [47.1, -21], [55.1, 3.5], [-17.7, 26.6]], 0, 68, W, more); d.add([[-41.7, -0.4], [-24, -5.4], [-17.7, 26.6], [-26.9, 20.6], [-31.4, 8.4], [-38.4, 10]], 0, 74, W, more); d.add([[-12, -7], [14, -14], [19, 6], [-6, 15]], 68, 79, W, more);
   save("w584075853", "Torre Tres Afluencias", d, [], `No openly licensed photo was found, so only the outline and the three heights, read from ${TOPS}, are true to the place. Windows and color are typical ones.`);
-}
-{
-  // The science center: white halls around an open court.
-  const d = draw([24.829199, -107.385311], 0), W = "#efece4", R = { roofColor: "#dedad0" };
-  d.add([[-63, 14.8], [-64.4, 28.1], [-50.4, 38.9], [-35.2, 32.5], [-22.5, 41.4], [-13, 37], [-13, 13], [-42.8, 6.6]], 0, 12.5, W, R); d.add([[-13, 8], [-13, 37], [3.1, 30.3], [11, 36], [11, 3], [-6, -0.6]], 0, 15.5, W, R);
-  d.add([[11, -2], [11, 36], [25.3, 46.8], [35.7, 41.9], [45.1, 48.6], [46.6, 37.7], [51.5, 37.5], [52.7, 21.6], [50.4, 19.2], [32, 12], [30, -4]], 0, 17, W, R); d.ring(-1, 20, 7, 15.5, 21.5, "#a9adb0", { n: 16, roof: "pointed", roofHeight: 5.9, roofColor: "#a9adb0" });
-  d.add([[-48.6, -22.6], [-47.6, -25.3], [-10, -21.6], [-12.2, -4.5], [-42.6, 1.4], [-49.1, -1.3]], 0, 3.2, W, R); d.add([[32, -6], [38.8, -21.9], [50.5, -27.5], [61.4, -20.2], [59.4, -8.6], [52.7, 12]], 0, 3.2, W, R);
-  save("w185395338", "Centro de Ciencias de Sinaloa", d, [photo("Centro de Ciencias de Sinaloa.jpg"), photo("CCdeS.jpg")], `White halls and a gray cone, drawn from two photos (CC BY-SA 4.0), without its lettering. The heights of the halls are read from ${TOPS}. Which hall carries the cone is estimated.`);
 }
 
 // ---------------------------------------------------------------- Campuses
@@ -312,28 +207,27 @@ const campus = (key, names, page, look, special = {}) => { for (const [id, b] of
   campus("uadeo", "Universidad Autónoma de Occidente", from, look, { w1570572652: null, w1594780976: null, w1594780977: null, w1594780978: null, w1573154212: null, w189803239: red, w189803218: red });
 }
 
-// The Tec de Monterrey: cream buildings with rows of windows. The low student center has a plain front over round steps.
+// The Tec de Monterrey: the two halls and the café that no open photo shows from near. The student center, the covered court and two classroom buildings are models, drawn by culiacan-tecmty.mjs.
 {
-  const from = [page("campus-sinaloa-del-tec-de-monterrey")], CREAM = "#e8ddc6", look = () => ({ wall: CREAM, trim: "#efe6d3", post: "#efe6d3", glass: "#4a5a62", roof: "#cdc6b8", walk: false, every: 4 });
-  look.notes = `The outline is from OpenStreetMap and the height from ${TOPS}. The cream walls and rows of windows follow photos of the campus, which show only part of it. The number of windows is estimated. ${BY}`;
-  campus("tec", "Tecnológico de Monterrey", from, look, {
-    w584077533: (b, id) => {
-      const { d, r } = plot(b), s = sidesOf(d, r), q = s.reduce((a, c) => (c.n[0] > a.n[0] ? c : a)), m = q.l / 2, W = "#e9dfca"; d.add(r, 0, 7.4, W, { roofColor: "#cdc6b8" }); d.add(widen(r, -5), 7.4, 11, W, { roofColor: "#cdc6b8" });
-      q.put(0, q.l, 0, 1.4, 4.7, 7.7, "#efe6d2"); q.put(m - 7, m + 7, 0.02, 0.14, 0.2, 3.9, "#2f3a3f"); for (const t of steps(m - 7, m + 7, 2)) q.put(t - 0.07, t + 0.07, 0.02, 0.22, 0.2, 3.9, "#1f2527"); for (const e of [-1, 1]) q.put(m + e * 7.5 - 0.5, m + e * 7.5 + 0.5, 0, 0.8, 0, 4.7, "#efe6d2"); q.put(m - 8, m + 8, 0, 0.8, 3.9, 4.7, "#efe6d2");
-      for (let k = 0; k < 4; k++) d.add(Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * PI, w = 14 - k * 0.45; return q.at(m + w * cos(a), 0.1 + (5.6 - k * 0.42) * sin(a)); }), 0, 0.16 + k * 0.16, k % 2 ? "#cdb7a0" : "#d9c7b0");
-      for (const o of s) if (o !== q) for (const t of steps(2, o.l - 2, 6)) o.put(t - 1.4, t + 1.4, 0.02, 0.12, 1, 3.2, "#4a5a62");
-      save(id, "Tecnológico de Monterrey", d, from, `The student center, with its plain cream front, wide glass door and round steps, is drawn from a photo without its banner. Which building it is, and that its front looks east, are estimated from the height of ${TOPS} and the campus paths. ${BY}`);
-    },
-  });
+  const from = [page("campus-sinaloa-del-tec-de-monterrey")], WHITE = "#ebe7db", TAN = "#d5c6a2", GRAYLINE = "#96a0a4", PANE = "#3f4b53", RIM = "#c3c9ca", LESS = `${TOPS}, less the 2.5 m that it reads too much on the buildings of this campus that photos show`;
+  // Floors of 3.1 m like those of the classrooms that photos show: a gray line at the sills and a tan band over the windows.
+  const floors = (id, top, notes) => {
+    const { d, r } = plot(CAMPUS.tec.buildings[id]), n = Math.round((top - 1.2) / 3.1); d.add(r, 0, top - 0.6, WHITE, { roofColor: "#c9c5ba" }); d.add(widen(r, 0.02), top - 0.6, top, WHITE, { roofColor: "#c9c5ba" });
+    for (const s of sidesOf(d, r)) for (let k = 0; k < n; k++) {
+      const y = k * 3.1; if (s.l < 3) continue; s.put(0, s.l, 0.01, 0.05, y + 2.55, y + 3.1, TAN); s.put(0, s.l, 0.01, 0.05, y + 0.95, y + 1.05, GRAYLINE);
+      if (s.l > 6) for (const t of steps(0.4, s.l - 0.4, 7.1)) { const w = Math.min(3.1, s.l / 2 - 0.7); s.put(t - w, t + w, 0.01, 0.06, y + 1.05, y + 2.55, PANE); if (n < 5) { for (const m of [-0.5, 0, 0.5]) s.put(t + m * w - 0.07, t + m * w + 0.07, 0, 0.16, y + 1.05, y + 2.55, RIM); s.put(t - w, t + w, 0.03, 0.1, y + 2.05, y + 2.12, RIM); } else s.put(t - 0.07, t + 0.07, 0, 0.16, y + 1.05, y + 2.55, RIM); }
+    }
+    const long = sidesOf(d, r).reduce((a, c) => (c.l > a.l ? c : a)); for (const t of steps(3, long.l - 3, 6)) long.put(t - 0.8, t + 0.8, -4.6, -3.4, top - 0.1, top + 0.9, "#b9bdbd"); save(id, "Tecnológico de Monterrey", d, from, notes);
+  };
+  floors("w186545819", 10.5, `The outline is from OpenStreetMap. No open photo shows this building, so its bands and windows are those of the classrooms beside it, and are estimated. The height is ${LESS}. ${BY}`);
+  floors("w1482672100", 22.9, `The outline is from OpenStreetMap. No open photo shows this building, so its floors, colors and windows are estimated after the other ones of the campus. The height is ${LESS}. ${BY}`);
+  {
+    // The café's low hall, behind the turquoise umbrellas.
+    const d = draw([24.8019734, -107.4219122], -11.3), H = 3.9; d.box(-10.2, -10.7, 10.2, 10.7, 0, H, "#e8dabd", { roofColor: "#c9c5ba" }); d.box(-12, -12, 11, 11.4, H, H + 0.45, "#ddcfb2", { roofColor: "#c9c5ba" });
+    for (const w of [-10.7, 10.7]) for (const u of steps(-9.4, 9.4, 4.7)) { d.on("v", w, u, 1.95, 0.4, 3, PANE, 0.08); for (const e of [-0.65, 0.65]) d.on("v", w, u + e, 0.05, 0.4, 3, RIM, 0.12); } for (const w of [-10.2, 10.2]) for (const v of steps(-9.8, 9.8, 4.9)) { d.on("u", w, v, 2.05, 0.4, 3, PANE, 0.08); for (const e of [-0.7, 0.7]) d.on("u", w, v + e, 0.05, 0.4, 3, RIM, 0.12); }
+    save("w584077532", "Tecnológico de Monterrey", d, from, `A photo shows the tables under umbrellas beside this hall, but only its dark openings behind the trees. The outline is from OpenStreetMap, simplified to a rectangle. The walls, windows and roof are estimated, and the height is ${LESS}. That it is the café is likely, not certain. ${BY}`);
+  }
 }
-
-// The Tecnológico de Culiacán: rows of low classroom halls among trees.
-{
-  const from = [], look = (b, id) => { const k = Number(id.slice(-1)) % 3; return { wall: ["#e2dacb", "#dcd5c8", "#e6e0d3"][k], trim: ["#c9bfad", "#b9b0a2", "#cfc6b6"][k], roof: "#cbc6bb" }; };
-  look.notes = `The outline and name are from OpenStreetMap and the height from ${TOPS}. No openly licensed photo of this campus was found, so the colors, windows and corridors are the plain ones usual for such classroom halls, and are estimated.`;
-  campus("itc", "Tecnológico de Culiacán", from, look, { w1482621863: null, w292109060: null });
-}
-
 // The Unidad de Servicios Estatales: a wide office building around an open court toward the car park.
 {
   const { d, r } = plot(CAMPUS.use.buildings.w191518799), s = sidesOf(d, r), { xy } = plot(CAMPUS.use.buildings.w191518799), W = "#d9d2c4", ROOF = { roofColor: "#c8c2b6" }, P = (list) => list.map(([x, y]) => xy(x, y)), H = 15.4;

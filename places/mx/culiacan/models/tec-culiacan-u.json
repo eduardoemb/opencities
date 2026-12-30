@@ -1,0 +1,33 @@
+{
+  "id": "tec-culiacan-u",
+  "building": "w1482621857",
+  "name": "Edificio U",
+  "by": "eduardoemb",
+  "at": [
+    24.7873726,
+    -107.3986864
+  ],
+  "near": true,
+  "gates": [
+    {
+      "width": 2.0500000000000003,
+      "height": 3.8,
+      "ends": [
+        [
+          24.7869625,
+          -107.3986456
+        ],
+        [
+          24.7873617,
+          -107.3985654
+        ]
+      ]
+    }
+  ],
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/1482621857",
+  "license": "ODbL-1.0",
+  "notes": "Outline: OpenStreetMap. Height: Google Open Buildings 2.5D Temporal (2023). Roof color: Copernicus Sentinel-2. That it has one floor follows from the height. No open photo of this hall was found. The corridor, the louvered windows, doors, colors, railings, tanks are typical ones for a school of this kind, not seen here.",
+  "corners": [55,-5,-449,77,0,425,0,13,0,-77,0,-425,-55,-13,449,0,13,0,-77,-13,-425,0,13,0,73,46,431,-80,0,-435,142,0,-26,79,0,435,-79,-3,-435,79,0,435,-141,0,26,-80,0,-435,115,-43,-16,78,0,425,0,43,0,-78,0,-425,-108,0,20,77,0,425,33,-28,-441,76,0,417,0,11,0,-76,0,-417,-34,-16,437,-76,0,-417,0,16,0,76,0,417],
+  "faces": [["#b3ac9d","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6],["#96513f","plain",8,9,10,10,11,8],["#ece7da","plain",12,13,11,12,11,10,13,14,8,13,8,11,14,15,9,14,9,8,15,12,10,15,10,9,12,15,14,14,13,12,16,17,18,16,18,19,5,7,20,5,20,21,17,5,21,17,21,18,7,16,19,7,19,20],["#6e7a7c","plain",22,23,24,22,24,25,26,27,28,26,28,29]]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "tec-culiacan-biblioteca",
+  "building": "w281789854",
+  "name": "Edificio I Biblioteca",
+  "by": "eduardoemb",
+  "at": [
+    24.7890503,
+    -107.3976238
+  ],
+  "near": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/281789854",
+  "license": "ODbL-1.0",
+  "notes": "Outline and floors: OpenStreetMap. Height: Google Open Buildings 2.5D Temporal (2023). Roof color: Copernicus Sentinel-2. No open photo of this building was found. The walls, windows, door, canopy, colors and what stands on the roof are typical ones for a school of this kind, not seen here.",
+  "corners": [-53,-4,-306,394,0,-69,0,106,0,-394,0,69,447,-106,238,0,106,0,-394,-106,68,0,106,0,-47,-77,-308,382,0,-66,0,25,0,-382,0,66,0,20,0,382,0,-66,0,20,0,-382,0,66,389,-65,-61,51,0,295,0,25,0,-51,0,-295,0,20,0,51,0,295,0,20,0,-51,0,-295,46,-65,302,-382,0,67,0,25,0,382,0,-67,0,20,0,-382,0,67,0,20,0,382,0,-67,-390,-65,61,-51,0,-294,0,25,0,51,0,294,0,20,0,-51,0,-294,0,20,0,51,0,294],
+  "faces": [["#ece7da","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7],["#6e7a7c","plain",8,9,10,8,10,11,12,13,14,12,14,15,16,17,18,16,18,19,20,21,22,20,22,23,24,25,26,24,26,27,28,29,30,28,30,31,32,33,34,32,34,35,36,37,38,36,38,39],["#bd5a42","plain",5,7,3,3,2,5]]
+}

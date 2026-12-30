@@ -1,0 +1,16 @@
+{
+  "id": "tecnologico-culiacan-grada",
+  "building": "w1482621863",
+  "name": "Gradas del Tecnológico de Culiacán",
+  "by": "eduardoemb",
+  "at": [
+    24.7871987,
+    -107.399916
+  ],
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/1482621863",
+  "license": "ODbL-1.0",
+  "notes": "Outline: OpenStreetMap. The wall at the back of the stand, whose steps are part of the grounds. It is a model of its own because the grounds are open, and this one has to stop people at the top. Its height is Google Open Buildings 2.5D Temporal (2023).",
+  "corners": [-56,-3,2,20,0,577,0,55,0,-20,0,-577,11,-55,577,0,55,0,-20,-55,-577,0,55,0],
+  "faces": [["#ece7da","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6]]
+}

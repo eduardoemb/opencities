@@ -1,0 +1,17 @@
+{
+  "id": "tec-culiacan-x",
+  "building": "w446930366",
+  "name": "Edificio X",
+  "by": "eduardoemb",
+  "at": [
+    24.7864707,
+    -107.3965708
+  ],
+  "near": true,
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/446930366",
+  "license": "ODbL-1.0",
+  "notes": "Outline: OpenStreetMap. Height: Google Open Buildings 2.5D Temporal (2023). Roof color: Copernicus Sentinel-2. No open photo of this building was found. The walls, windows, door, canopy, colors and what stands on the roof are typical ones for a school of this kind, not seen here.",
+  "corners": [427,-4,150,-386,0,71,0,61,0,386,0,-71,-427,-61,-150,0,61,0,387,-61,-71,0,61,0,34,-21,223,-374,0,69,0,11,0,374,0,-69,-382,-11,64,-39,0,-210,0,11,0,39,0,210,-33,-11,-218,375,0,-69,0,11,0,-375,0,69,382,-11,-63,39,0,209,0,11,0,-39,0,-209],
+  "faces": [["#ece7da","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7],["#6e7a7c","plain",8,9,10,8,10,11,12,13,14,12,14,15,16,17,18,16,18,19,20,21,22,20,22,23],["#b0604b","plain",5,7,3,3,2,5]]
+}

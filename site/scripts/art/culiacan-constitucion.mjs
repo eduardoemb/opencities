@@ -1,4 +1,4 @@
-// Parque Constitución in Culiacán, in three models: the park with its courts, the zoo, and the baseball ground.
+// Parque Constitución in Culiacán, in two models: the park with its courts, and the baseball ground. The zoo beside it is in culiacan-zoologico.mjs, which borrows the tools below.
 // Outlines and paths are from OpenStreetMap (ODbL). Colors, roofs, and what stands between them follow an aerial photo by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0), which was laid over the map with its courts and roofs.
 // All points are meters east and north of the map's center. `culiacan.mjs` hands over its drawing tools as K.
 const { PI, cos, sin, min, max, hypot, abs } = Math;
@@ -6,7 +6,7 @@ const WHITE = "paint #f0efe9", GRAY = "concrete #a9a59b", PALE = "concrete #aaa2
 const quad = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 /** The tools of one model: `s` is the full shape and `light` the one for far away. */
-function tools(K) {
+export function tools(K) {
   const { ground, pave, strip, lerp, len, up3, away, ccw, grow, area } = K, s = K.shape(), light = K.shape(), both = [s, light], solid = [];
   const mid = (r) => r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0]);
   /** A four-sided outline in its own directions, from its middle: u runs along its first side, or along its longer one. */
@@ -274,69 +274,6 @@ export function park(K) {
   for (let k = 0; k < 7; k++) { const P = (o, h) => up3([4088.6 + k * 0.9, 1738.6 + o], h), M = "metal #aeb4b6"; s.bar(M, P(0, 0), P(0, 0.8), 0.05); s.bar(M, P(0, 0.8), P(0.9, 0.8), 0.05); s.bar(M, P(0.9, 0.8), P(0.9, 0), 0.05); }
   void grow; void lamp; void bin;
   return { s, light, at: [4194, 1601] };
-}
-
-// ---------------------------------------------------------------- the zoo
-/** The big aviary: a square frame of dusky red beams on posts, in four parts, each with wires that slope in to a lower square. */
-function aviary(T, c, deg, U, H) {
-  const { s, both, frame, lay, box, rod, solid } = T, a = (deg * PI) / 180, q = (u, v) => [c[0] + u * cos(a) - v * sin(a), c[1] + u * sin(a) + v * cos(a)], f = frame([q(-U, -U), q(U, -U), q(U, U), q(-U, U)], false), RUST = "paint #8f4d42", WIRE = "metal #66786a", BAR = "metal #4d5b50";
-  solid.push(f.box(-U - 0.5, -U - 0.5, U + 0.5, U + 0.5)); for (const t of both) lay(t, f.box(-U, -U, U, U), "dull #8c7a5e", 0.05); lay(s, f.box(-1.2, -U, 1.2, U), GRAY, 0.075); lay(s, f.box(-U, -1.2, U, 1.2), GRAY, 0.075);
-  for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) lay(s, f.box(...(x > 0 ? [2.6, y > 0 ? 2.6 : -U + 2, U - 2, y > 0 ? U - 2 : -2.6] : [-U + 2, y > 0 ? 2.6 : -U + 2, -2.6, y > 0 ? U - 2 : -2.6])), PLANT, 0.09);
-  for (const v of [-U, 0, U]) for (const t of both) { t.bar(RUST, f.P(-U - 0.3, v, H), f.P(U + 0.3, v, H), 0.75, 0.5); t.bar(RUST, f.P(v, -U - 0.3, H), f.P(v, U + 0.3, H), 0.75, 0.5); }
-  const side = [[(k) => [k, -U]], [(k) => [U, k]], [(k) => [k, U]], [(k) => [-U, k]]].map(([g]) => g), n = 8;
-  for (const g of side) { for (let k = 0; k <= n; k++) { const [u, v] = g(-U + (2 * U * k) / n); s.bar(RUST, f.up(u, v, -0.2), f.P(u, v, H), 0.22); } const A = g(-U), B = g(U); T.wallAlong(both, f.at(...A), f.at(...B), "concrete #a8a094", 0.9, 0.25); for (const h of [2.4, 3.9, 5.4]) s.bar(BAR, f.P(...A, h), f.P(...B, h), 0.07); for (let k = 1; k < U * 2.5; k++) { const [u, v] = g(-U + k * 0.8); if (abs(-U + k * 0.8) < U) rod(s, WIRE, f.up(u, v, 0.8), f.g + H - f.up(u, v, 0.8)[1], 0.018); } }
-  for (const x of [-1, 1]) for (const y of [-1, 1]) {
-    const m = [(x * U) / 2, (y * U) / 2], R = U / 2 - 0.4, r = 2.2, low = H - 1.7, at = (u, v, h) => f.P(m[0] + u, m[1] + v, h), edge = (k, w, h) => [at(w, k, h), at(-w, k, h), at(k, w, h), at(k, -w, h)];
-    for (let i = 0; i <= 8; i++) { const t = -1 + i / 4, a = [edge(t * R, R, H - 0.1), edge(t * r, r, low)]; for (let j = 0; j < 4; j++) s.bar(WIRE, a[0][j], a[1][j], 0.05); }
-    for (let i = 1; i <= 5; i++) { const w = R + ((r - R) * i) / 5, h = H - 0.1 + ((low - H + 0.1) * i) / 5, q = [[-w, -w], [w, -w], [w, w], [-w, w]]; q.forEach((p, j) => s.bar(WIRE, at(...p, h), at(...q[(j + 1) % 4], h), 0.04)); }
-  }
-  box([s], "dull #4b5a4c", f, -0.6, -U - 0.12, 0.6, -U + 0.1, 0, 2.2);
-}
-
-/** An open yard for animals: sandy ground, a low wall with bars on it, a shelter, a trough and rocks. */
-function yard(T, ring, { shade, rocks = [], wall = 1 } = {}) {
-  const { s, both, lay, wallAlong, lerp, len, up3, rod, mid, frame, round, solid, ground } = T, W = "concrete #a39c8f"; solid.push(ring); for (const t of both) lay(t, ring, "dull #a48f6d", 0.05);
-  ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length], n = max(1, Math.round(len(a, b) / 3)); wallAlong(both, a, b, W, wall, 0.25); for (let k = 0; k < n; k++) { const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n); s.bar(PIPE, up3(p, wall), up3(p, wall + 1.7), 0.09); for (const h of [0.15, 1.65]) s.bar(PIPE, up3(p, wall + h), up3(q, wall + h), 0.05); const c = Math.round(len(p, q) / 0.3); for (let j = 1; j < c; j++) rod(s, PIPE, up3(lerp(p, q, j / c), wall), 1.65, 0.014); } });
-  const c = mid(ring); if (shade) { const [x, y] = shade, f = frame(quad(x - 3, y - 2, x + 3, y + 2)); shed(T, f, 2.8, 2, 0.4); }
-  const [x, y] = [c[0] + 3, c[1] - 3], g = ground(x, y); s.skin("concrete #b5ada0", [round(1.5, g - 0.1, 14, x, -y), round(1.45, g + 0.35, 14, x, -y)]); s.skin("paint #5f97a3", [round(1.2, g + 0.36, 14, x, -y), round(1.2, g + 0.38, 14, x, -y)]);
-  rocks.forEach(([x, y, r], k) => { const g = ground(x, y); s.skin("stone #8f867a", [[1, -0.2], [0.92, 0.35], [0.5, 0.75]].map(([w, h]) => round(1, g + h * r, 7, 0, 0).map(([a, b, c], i) => [x + a * r * w * (1 + 0.18 * sin(i * 2.3 + k)), b, -y + c * r * w * (1 + 0.15 * cos(i * 1.7 + k))])), { cap: true }); });
-}
-
-const ZOO = [[4088.6, 1794], [4082.8, 1604.7], [3962.5, 1602.4], [3965, 1502.3], [3930.2, 1503.4], [3885.8, 1504.7], [3858, 1629.1], [3862.2, 1636.1]];
-export function zoo(K) {
-  const T = tools(K), { s, light, both, frame, lay, box, walk, furnish, house, solid, bed, up3, ccw, away, lerp, rod } = T;
-  // The entrance hall: a wide cream roof on posts, from the outline and height that the map has, with a counter and turnstiles that are typical ones.
-  { const f = frame([[4063, 1724.5], [4093.5, 1745], [4080.5, 1765], [4050, 1744.5]]), { U, V } = f, CREAM = "paint #e6dbc5", H = 8.4; solid.push(f.box(-U, -V, U, V)); for (const t of both) lay(t, f.box(-U, -V, U, V), "concrete #a59d8f", 0.09);
-    for (const t of both) for (const [d, e] of [[0, -90], [-0.3, 90]]) for (const k of [-1, 1]) away(t, CREAM, f.P(0, 0, e), f.P(0, -V, H + 0.6 + d), f.P(0, V, H + 0.6 + d), f.P(k * U, V, H + d), f.P(k * U, -V, H + d));
-    for (const e of [-1, 1]) { for (const t of both) { t.bar(CREAM, f.P(-U, e * V, H - 0.05), f.P(0, e * V, H + 0.55), 0.25, 0.6); t.bar(CREAM, f.P(0, e * V, H + 0.55), f.P(U, e * V, H - 0.05), 0.25, 0.6); t.bar(CREAM, f.P(e * U, -V, H - 0.05), f.P(e * U, V, H - 0.05), 0.25, 0.6); } for (let k = 1; k < 22; k++) { const u = (e * U * k) / 22, h = H + 0.6 - (0.6 * k) / 22 + 0.03; s.bar("paint #d6cab2", f.P(u, -V, h), f.P(u, V, h), 0.08); } }
-    for (let i = 0; i < 4; i++) for (const v of [-V + 2, V - 2]) { const u = -U + 3 + ((2 * U - 6) * i) / 3; for (const t of both) t.bar("metal #6a7073", f.up(u, v, -0.2), f.P(u, v, H - 0.2), 0.4); } for (let i = 0; i < 4; i++) { const u = -U + 3 + ((2 * U - 6) * i) / 3; s.bar("metal #6a7073", f.P(u, -V + 0.6, H - 0.35), f.P(u, V - 0.6, H - 0.35), 0.22, 0.45); } for (const v of [-V + 2, 0, V - 2]) s.bar("metal #6a7073", f.P(-U + 0.6, v, H - 0.4), f.P(U - 0.6, v, H - 0.4), 0.18, 0.3);
-    // u runs along the long side. The way in is at the end by the car park, on the northeast.
-    const w = f.d[0] > 0 ? 1 : -1, B = (m, u0, v0, u1, v1, h0, h1, t = [s]) => box(t, m, f, min(w * u0, w * u1), v0, max(w * u0, w * u1), v1, h0, h1); B("concrete #b5ab9b", 6, -V + 3, 9, -1.8, -0.2, 3, both); B("concrete #b5ab9b", 6, 5, 9, V - 3, -0.2, 3, both); for (const v of [-6.6, -4.4]) { B("glass #46545b", 8.98, v - 0.7, 9.06, v + 0.7, 1.05, 2.2); B("stone #cbbfa9", 8.9, v - 0.9, 9.35, v + 0.9, 0.95, 1.05); }
-    for (let k = 0; k < 4; k++) { const v = -0.9 + k * 1.7; B("metal #b4babc", 6.9, v - 0.12, 8.1, v + 0.12, 0, 1); for (const r of [0.55, 0.85]) s.bar("metal #c9cdce", f.P(w * 7.5, v + 0.1, r), f.P(w * 7.5, v + 0.85, r), 0.05); } }
-  // Behind it, the cream block with its grid of roof panels, the low red-roofed rooms with a small court, and the ribbed roof with skylights.
-  { const r = ccw([[4062, 1699], [4076, 1709.5], [4063.5, 1729], [4050.5, 1720.5]]), y = house(r, 4.4, { wall: "paint #ddd3c0", roof: "concrete #e0d6c4", edge: "paint #efe8da" }), f = frame(r); for (let k = 1; k < 5; k++) { const u = -f.U + (2 * f.U * k) / 5; s.bar("concrete #c5b9a4", f.P(u, -f.V, 4.42), f.P(u, f.V, 4.42), 0.14, 0.05); } for (let k = 1; k < 4; k++) { const v = -f.V + (2 * f.V * k) / 4; s.bar("concrete #c5b9a4", f.P(-f.U, v, 4.42), f.P(f.U, v, 4.42), 0.14, 0.05); } void y; box([s], "metal #d7d5cd", f, 3, 3, 4.6, 4.4, 4.4, 5.3); for (let k = 0; k < 5; k++) for (const e of [-1, 1]) { const u = -f.U + 2 + k * ((2 * f.U - 4) / 4); box([s], "glass #4a5a60", f, u - 1, e * f.V - 0.05, u + 1, e * f.V + 0.05, 0.9, 2.7); } }
-  { const r = ccw([[4080, 1705.4], [4086.2, 1709.3], [4080.4, 1718.6], [4074.6, 1715]]), f = frame(r); house(r, 3.4, { wall: "paint #d9c9b2", roof: "paint #b5483c", edge: "paint #ece4d6" }); box([s], "concrete #a8a49b", f, -2.4, -1.6, 1.4, 2, 3.4, 3.44); for (const u of [-1.6, 0.4]) { box([s], "metal #dcdedb", f, u - 0.5, -0.8, u + 0.5, 0.3, 3.44, 4.3); s.skin("dull #4f5557", [T.round(0.32, f.g + 4.31, 10, f.P(u, 0, 0)[0], f.P(u, -0.25, 0)[2]), T.round(0.32, f.g + 4.33, 10, f.P(u, 0, 0)[0], f.P(u, -0.25, 0)[2])]); }
-    const g = [[4074.6, 1715], [4080.4, 1718.6], [4073.8, 1731], [4066.5, 1727.6]]; for (const t of both) lay(t, g, "stone #8f7a68", 0.06); T.wallAlong(both, g[1], g[2], "brick #b06f52", 2.2, 0.3); for (const [k, c] of [[0.35, 0.3], [0.65, 0.7]]) { const p = lerp(lerp(g[0], g[3], k), lerp(g[1], g[2], k), 0.5); bed(s, quad(p[0] - 1.6, p[1] - 0.9, p[0] + 1.6, p[1] + 0.9), "concrete #b9ae9d", PLANT); void c; } }
-  { const r = ccw([[4071, 1678.5], [4064.5, 1689.5], [4081, 1704], [4086.8, 1692.5], [4084.6, 1682]]), g = T.ground(...T.mid(r)), H = 4.6, RIB = "metal #8b9c8b", c = [4082.5, 1690]; solid.push(r); for (const t of both) { lay(t, r, "concrete #9d968a", 0.07); T.slab(t, { p: ([x, y], h) => [x, g + h, -y] }, "metal #9aa898", r, H, H + 0.22); }
-    for (const [x, y] of r) for (const t of both) t.bar("concrete #a79f91", up3([x + (c[0] - 6 - x) * 0.06, y + (c[1] - y) * 0.06], -0.2), [x + (c[0] - 6 - x) * 0.06, g + H, -(y + (c[1] - y) * 0.06)], 0.35);
-    const on = (p) => K.holds(p, r), slant = (a, off, m, w, h, skip) => { const d = [cos(a), sin(a)], n = [-d[1], d[0]], pts = []; for (let k = -40; k <= 40; k++) { const p = [4076 + d[0] * k * 0.5 + n[0] * off, 1691 + d[1] * k * 0.5 + n[1] * off]; if (on(p)) pts.push(p); } if (pts.length < 3) return; if (!skip) s.bar(m, [pts[0][0], g + H + h, -pts[0][1]], [pts.at(-1)[0], g + H + h, -pts.at(-1)[1]], w, 0.08); return pts; };
-    for (let k = -13; k <= 13; k++) slant(0.72, k * 0.95, RIB, 0.1, 0.25); for (const off of [-6, -1.5, 3.5]) { const pts = slant(0.72, off, "", 0, 0, true) ?? []; for (let i = 3; i < pts.length - 3; i += 4) { const [x, y] = pts[i]; s.bar("glass #dfe8e6", [x - 0.5, g + H + 0.33, -y], [x + 0.5, g + H + 0.33, -y], 0.9, 0.16); } }
-    const [x, y] = [4074, 1670.5], q = T.ground(x, y); solid.push(T.round(6.6, 0, 16, x, -y).map(([a, , b]) => [a, -b])); for (const t of both) lay(t, T.round(6.2, 0, 24, x, -y).map(([a, , b]) => [a, -b]), "concrete #a08d78", 0.08); for (let k = 0; k < 24; k++) { const p = (j, r) => up3([x + r * cos((j * PI) / 12), y + r * sin((j * PI) / 12)], 0.4); s.bar("concrete #cabf6f", p(k, 6.3), p(k + 1, 6.3), 0.35, 0.85); } s.skin("concrete #b7a48d", [T.round(1.6, q - 0.1, 16, x, -y), T.round(1.5, q + 0.3, 16, x, -y)]); }
-  // The orange roof beside the fence, on posts, with a green side.
-  { const f = frame([[4071.5, 1615], [4083, 1615.5], [4082.6, 1625.4], [4071, 1625]]), { U, V } = f, g = 2.7; solid.push(f.box(-U, -V, U, V)); for (const t of both) { lay(t, f.box(-U, -V, U, V), "concrete #a59d8f", 0.07); for (const [d, e] of [[0, -60], [-0.1, 60]]) for (const k of [-1, 1]) { away(t, "paint #d0703a", f.P(0, 0, e), f.P(-U * 0.4, 0, 4 + d), f.P(U * 0.4, 0, 4 + d), f.P(U, k * V, g + d), f.P(-U, k * V, g + d)); away(t, "paint #d0703a", f.P(0, 0, e), f.P(k * U * 0.4, 0, 4 + d), f.P(k * U, -V, g + d), f.P(k * U, V, g + d), f.P(k * U * 0.4, 0, 4.001 + d)); } } for (const u of [-U + 0.5, 0, U - 0.5]) for (const v of [-V + 0.5, V - 0.5]) s.bar("paint #4a6b55", f.up(u, v, 0), f.P(u, v, g), 0.16); const e = f.P(U, 0, 0)[0] > f.P(-U, 0, 0)[0] ? 1 : -1; box([s], "paint #37604c", f, e > 0 ? U - 0.5 : -U + 0.4, -V + 0.5, e > 0 ? U - 0.4 : -U + 0.5, V - 0.5, 0, 2.5); box([s], "wood #a37c56", f, -2.5, -0.4, 2.5, 0.4, 0, 1.05); }
-  aviary(T, [4019, 1722.5], 34, 15.5, 7);
-  // A row of dark cages on a paved clearing, west of the ribbed roof.
-  for (const t of both) lay(t, [[4028.5, 1664.5], [4037, 1666.5], [4048, 1669], [4048, 1683], [4039, 1687], [4032, 1688], [4028, 1676]], GRAY, 0.055);
-  { const f = frame([[4034, 1671.4], [4046.5, 1674.4], [4046, 1679], [4034, 1676]]), { U, V } = f, M = "metal #474c4c"; solid.push(f.box(-U, -V, U, V)); T.wallAlong(both, f.at(-U, -V), f.at(U, -V), "concrete #a39c8f", 0.5, 0.2); T.wallAlong(both, f.at(-U, V), f.at(U, V), "concrete #a39c8f", 2.8, 0.2); for (let k = 0; k <= 4; k++) { const u = -U + (U * k) / 2; T.wallAlong(both, f.at(u, 0), f.at(u, V), "concrete #a39c8f", 2.8, 0.2); s.bar(M, f.up(u, -V, 0), f.P(u, -V, 2.8), 0.12); s.bar(M, f.P(u, -V, 2.8), f.P(u, V, 2.8), 0.12); } for (const v of [-V, 0]) s.bar(M, f.P(-U, v, 2.8), f.P(U, v, 2.8), 0.12); for (let u = -U + 0.25; u < U; u += 0.25) { rod(s, M, f.up(u, -V, 0.5), 2.3, 0.014); s.bar(M, f.P(u, -V, 2.8), f.P(u, 0, 2.8), 0.025); } for (const t of both) T.slab(t, { p: ([x, y], h) => [x, f.g + h, -y] }, "metal #7d8486", f.box(-U, 0, U, V), 2.85, 2.97); }
-  // Yards between the paths that the map has. That animals live in the open here is known, but not where each yard ends.
-  yard(T, [[3932.5, 1563.5], [3949.5, 1561.2], [3945.2, 1583.5], [3932, 1586.6], [3932.4, 1577]], { shade: [3938, 1569], rocks: [[3942, 1579, 1.3], [3939.8, 1580.4, 0.9]] }); yard(T, [[3901.4, 1551.4], [3916, 1554.2], [3903.6, 1572.2], [3892.6, 1569]], { shade: [3904, 1556.4], rocks: [[3898, 1566, 1.1]] }); yard(T, [[3912, 1590], [3928, 1595.5], [3950, 1592], [3950, 1601], [3926, 1604], [3908, 1599.5]], { shade: [3942, 1597], rocks: [[3918, 1597, 1.4], [3921, 1598.4, 0.8]] }); yard(T, [[3934, 1514], [3958, 1513.2], [3957.4, 1540], [3934, 1539]], { shade: [3951, 1517.5], rocks: [[3939, 1532, 1.5], [3941.6, 1533.6, 1]] }); yard(T, [[3897, 1512], [3926, 1511.2], [3926, 1537], [3900, 1538]], { shade: [3904, 1516], rocks: [[3920, 1531, 1.3]] });
-  const path = [[4008.5, 1554.5], [3969.4, 1554], [3954, 1558.1], [3948.7, 1587.1], [3929, 1591.7], [3913.9, 1583.8], [3927.7, 1576.6], [3929, 1560.8], [3920.4, 1552.2], [3904.6, 1575.9], [3888.8, 1571.3], [3898.7, 1547.6], [3954, 1558.1]]; walk(path, 2.6); furnish(path, 2.6, { lamps: 26, seats: 34 });
-  // The way from the entrance past the big aviary to those paths isn't on the map, so its line is a guess.
-  const guess = [[4056, 1738], [4045, 1722], [4043, 1706], [4052, 1688], [4056, 1664], [4046, 1640], [4024, 1628], [3990, 1622], [3966, 1610], [3957, 1597], [3949, 1587]]; walk(guess, 3); furnish(guess, 3, { lamps: 26, seats: 32 });
-  // The paved strip on the river side of the entrance, with its pale bands, and the edge of the zoo.
-  for (let k = 0; k < 5; k++) { const p = [4049.5 + k * 3.4, 1748.5 + k * 2.3]; for (const t of k % 2 ? [s] : both) lay(t, T.strip(p, [p[0] - 6.5, p[1] + 10.5], 3.8), k % 2 ? "concrete #b9ae9c" : "concrete #a2988a", 0.055); }
-  T.fence([ZOO[0], [4087.6, 1766]], { wall: "concrete #c4b8a3" }); T.wallAlong(both, [4087, 1742], [4082.8, 1604.7], "concrete #c4b8a3", 1.9, 0.25); T.wallAlong(both, ZOO[1], ZOO[2], "concrete #c4b8a3", 1.9, 0.25); T.fence([ZOO[2], ZOO[3], ZOO[5], ZOO[6], ZOO[7], [4046, 1762.5]], { wall: "concrete #c4b8a3", gates: [[[3963.9, 1554], 3]] });
-  return { s, light, at: [4088.8, 1794] };
 }
 
 // ---------------------------------------------------------------- the baseball ground

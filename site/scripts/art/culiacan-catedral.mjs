@@ -221,12 +221,16 @@ export function cathedral(K) {
 // ---------------------------------------------------------------- the forecourt
 /** Paving around it that the photos show: the small square on the south side and the walk behind. */
 const PLAZA = [[[-17, -52], [48, -51], [48, -33.5], [38, -33.5], [38, -36.7], [-17, -37]], [[48, -51], [80, -51], [80, -33.2], [48, -33.2]], [[75.8, -33.2], [82, -33.2], [82, 13], [75.8, 13]], [[38, 6.6], [75.8, 6.6], [75.8, 13], [38, 13]]];
+/** The trees between the walk and the street, in meters on the map. */
+const TREES = [[3058, 1026], [3066, 1030], [3074, 1033], [3082, 1036], [3090, 1037.5], [3062, 1022.5], [3078, 1027.5], [3094, 1030.5]];
 const EDGE = { u0: -12.8, u1: 38, v0: -36.7, v1: 10.4 }, RISE = 0.155, TREAD = 0.6, STEPS = 12;
 export function forecourt(K) {
   const s = K.shape(), light = K.shape(), G = tools(K), { P, wall, box, face, lathe } = G, both = [s, light], inside = (u, v) => (u > 0 && u < DEEP && v > -25 && v < 0) || (u >= DEEP && v > -21 && v < -5.4) || (u > 35 && v < -21) || (u > 39.1 && v > -5.4), gr = (u, v) => { const [x, , z] = P(u, v, 0); return K.ground(x, -z) - FLOOR; };
   const slab = (t, m, u0, v0, u1, v1, h) => face(t, m, [0, 1, 0], P(u0, v0, h), P(u1, v0, h), P(u1, v1, h), P(u0, v1, h));
   // Pink and brown flagstones, laid in rows that don't line up.
   for (const r of PLAZA) K.pave(s, r.map(([u, v]) => { const [x, , z] = P(u, v, 0); return [x, -z]; }), "stone #c6b59b", 0.045); for (const [a, b] of [[[-12, -44], [47, -43]], [[-12, -50], [47, -49]]]) { const q = [a, b].map(([u, v]) => { const [x, , z] = P(u, v, 0); return [x, -z]; }); K.pave(s, K.strip(...q, 0.4), "stone #a99379", 0.06); }
+  // The rest of the small square, down to Calle Hidalgo, where the map's outline of the plazuela ends. Its trees are in the city's builder file, each in a bed of soil. Their spots are estimated.
+  { const f = (u, v) => { const [x, , z] = P(u, v, 0); return [x, -z]; }, ring = [[3042.6, 1020], [3131.4, 1032.4], f(80, -51), f(48, -51), f(-17, -52)]; for (const t of both) K.pave(t, ring, "stone #beb39e", 0.04); for (const [x, y] of TREES) K.pave(s, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * 0.85, y + b * 0.85]), "dull #7f6c53", 0.065); }
   let row = 0; for (let v = EDGE.v0; v < EDGE.v1 - 0.01; v += 1.1, row++) for (let u = EDGE.u0 - (row % 3) * 0.7, k = 0; u < EDGE.u1; k++) { const wide = 1.5 + ((row * 5 + k * 3) % 4) * 0.35, a = max(u, EDGE.u0), b = min(u + wide, EDGE.u1), c = min(v + 1.1, EDGE.v1); u += wide; if (b - a > 0.05 && !(inside(a + 0.1, v + 0.2) && inside(b - 0.1, v + 0.9))) slab(s, pick(SLAB, row, k), a, v, b, c, 0); }
   slab(light, SLAB[0], EDGE.u0, EDGE.v0, EDGE.u1, EDGE.v1, 0);
   // The wall that holds it, down to the street.

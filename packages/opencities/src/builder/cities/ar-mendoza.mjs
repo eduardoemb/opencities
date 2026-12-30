@@ -38,7 +38,7 @@ const ON_A_HILLSIDE = [-32.884208, -68.863724, 78, 148, 139], CUT = 50;
 export const leveled = (ground) => lowered(WIDE_ROOFS.reduce((under, box) => lowered(under, box, { flat: FLAT, edge: EDGE, past: EDGE }), ground), ON_A_HILLSIDE, { flat: 0, edge: CUT, past: 0, level: true });
 
 /** Lowers the ground in one box to the plane closest to 32 spots `past` meters outside it, or to their middle height if it should be `level`. It is lowered whole up to `flat` meters around the box, and not at all from `edge`. */
-function lowered(under, [lat0, lon0, angle, long, wide], { flat, edge, past, level: even }) {
+export function lowered(under, [lat0, lon0, angle, long, wide], { flat, edge, past, level: even }) {
   const kx = K * Math.cos((lat0 * Math.PI) / 180), c = Math.cos((angle * Math.PI) / 180), s = Math.sin((angle * Math.PI) / 180);
   const around = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16 + 0.05).map((a) => {
     const u = Math.sign(Math.cos(a)) * (long / 2) + past * Math.cos(a), v = Math.sign(Math.sin(a)) * (wide / 2) + past * Math.sin(a);

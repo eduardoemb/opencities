@@ -1,0 +1,33 @@
+{
+  "id": "tec-culiacan-o",
+  "building": "w488575352",
+  "name": "Edificio O",
+  "by": "eduardoemb",
+  "at": [
+    24.7877048,
+    -107.3964691
+  ],
+  "near": true,
+  "gates": [
+    {
+      "width": 2.0500000000000003,
+      "height": 4.1,
+      "ends": [
+        [
+          24.7877321,
+          -107.3959677
+        ],
+        [
+          24.7878128,
+          -107.3964575
+        ]
+      ]
+    }
+  ],
+  "replaces": [],
+  "source": "https://www.openstreetmap.org/way/488575352",
+  "license": "ODbL-1.0",
+  "notes": "Outline: OpenStreetMap. Height: Google Open Buildings 2.5D Temporal (2023). Roof color: Copernicus Sentinel-2. That it has one floor follows from the height. No open photo of this hall was found. The corridor, the louvered windows, doors, colors, railings, tanks are typical ones for a school of this kind, not seen here.",
+  "corners": [499,-4,44,-475,0,86,0,16,0,475,0,-86,-499,-16,-44,0,16,0,475,-16,-86,0,16,0,-481,44,81,485,0,-88,26,0,140,-485,0,88,485,-3,-88,-485,0,88,-26,0,-140,485,0,-88,16,-41,114,-476,0,86,0,41,0,476,0,-86,-20,0,-107,-475,0,86,491,-26,22,-468,0,85,0,11,0,468,0,-85,-487,-16,-23,467,0,-85,0,16,0,-467,0,85],
+  "faces": [["#b3ac9d","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,3,2,5,3,5,7,1,6,4,1,0,6],["#a5a293","plain",8,9,10,10,11,8],["#ece7da","plain",12,13,11,12,11,10,13,14,8,13,8,11,14,15,9,14,9,8,15,12,10,15,10,9,12,15,14,14,13,12,16,17,18,16,18,19,5,7,20,5,20,21,17,5,21,17,21,18,7,16,19,7,19,20],["#6e7a7c","plain",22,23,24,22,24,25,26,27,28,26,28,29]]
+}

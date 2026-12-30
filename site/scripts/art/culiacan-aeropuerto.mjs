@@ -1,4 +1,4 @@
-// The airport of Culiacán: the terminal, the apron with its walkways, planes and control tower, and the car park.
+// The airport of Culiacán: the apron with its walkways, planes and control tower, and the car park. culiacan-terminal.mjs draws the terminal with the tools below.
 // Outlines, stands, service roads and aisles are from OpenStreetMap (ODbL). Shapes and sizes are measured in, or estimated from, photos by Miguel Angel Victoria / Sinaloa 360 (CC BY 4.0) and openly licensed ones on Wikimedia Commons.
 // Lettering, logos, airline colors, flags and the statue are left out. Keep them so.
 // Drawn by culiacan.mjs, which hands over its tools: node site/scripts/art/culiacan.mjs aeropuerto-terminal aeropuerto-plataforma aeropuerto-estacionamiento
@@ -6,12 +6,12 @@ import { readFileSync } from "node:fs";
 
 const { PI, cos, sin, min, max, floor, ceil, round: whole, hypot, abs, sqrt } = Math;
 const AIR = JSON.parse(readFileSync(new URL("culiacan-airport.json", import.meta.url), "utf8")), HALL = [24.766716, -107.469719], TURN = 56.8;
-/** The hall ends, the porch between its side walls, its front and the line of its window. u runs northeast along the terminal, v from the car park to the runway. */
-const WEST = -81, EAST = 70.6, END = 9, A = -29, B = 18.4, FRONT = -33.7, PANE = -25, MID = (A + B) / 2;
-const PANEL = "metal #c3c8cb", PALE = "metal #d5d9db", DARK = "metal #85898e", DIM = "metal #5f6469", ROOF = "metal #b4babe", WHITE = "paint #eceeed", GLASS = "glass #6f9f9f", TEAL = "glass #5aa3a3", FRAME = "metal #dfe3e3", TILE = "stone #615c67", TIRE = "dull #26282a", YELLOW = "paint #e2b22e", LINE = "paint #eceae2", RED = "paint #b3392f", STEEL = "metal #aeb4b6", PAVING = "stone #c4c1ba", LAWN = "lawn #5f8b43", HEDGE = "planting #4c7336";
+/** The ends of the walk beside the lawns, and the middle of the porch. u runs northeast along the terminal, v from the car park to the runway. */
+const WEST = -81, EAST = 70.6, MID = -5.3;
+const PALE = "metal #d5d9db", WHITE = "paint #eceeed", FRAME = "metal #dfe3e3", TIRE = "dull #26282a", YELLOW = "paint #e2b22e", LINE = "paint #eceae2", RED = "paint #b3392f", STEEL = "metal #aeb4b6", PAVING = "stone #c4c1ba", LAWN = "lawn #5f8b43", HEDGE = "planting #4c7336";
 
 /** The airport's own directions. `P` measures heights from the terminal's floor and `on` from the ground right there. The map's ground rises in a mound under the hall that isn't there in the photos, so the floor lies between the road under the porch and the walk toward the planes, and posts, walls and doors reach down to the ground. */
-function field(K) {
+export function field(K) {
   const f = K.turned(HALL, TURN), [x0, y0] = K.xy(HALL), a = (TURN * PI) / 180;
   const uv = (q) => { const [x, y] = K.xy(q), e = x - x0, n = y - y0; return [e * cos(a) + n * sin(a), n * cos(a) - e * sin(a)]; };
   const on = (u, v, h) => { const [x, y] = f.flat([u, v]); return [x, K.ground(x, y) + h, -y]; }, floor0 = (on(MID, -21, 0)[1] + on(MID, 41, 0)[1]) / 2;
@@ -20,16 +20,16 @@ function field(K) {
   return { ...f, uv, on, edge, P: (u, v, h) => { const [x, y] = f.flat([u, v]); return [x, floor0 + h, -y]; }, below: (u, v) => on(u, v, 0)[1] - floor0 };
 }
 /** A smooth step between two values, and a list of `n` + 1 values from one to the other. */
-const mix = (a, b, t) => a + (b - a) * t, span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n));
-const middle = (list) => list[0].map((_, k) => list.reduce((n, p) => n + p[k], 0) / list.length);
+export const mix = (a, b, t) => a + (b - a) * t, span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n));
+export const middle = (list) => list[0].map((_, k) => list.reduce((n, p) => n + p[k], 0) / list.length);
 /** Rings joined into a closed body. Every face looks away from the axis, so it doesn't matter which way around the rings run. */
-function loft(K, t, m, rings, { ends = true } = {}) {
+export function loft(K, t, m, rings, { ends = true } = {}) {
   const c = rings.map(middle);
   for (let i = 0; i + 1 < rings.length; i++) { const o = middle([c[i], c[i + 1]]); rings[i].forEach((p, k) => { const n = (k + 1) % rings[i].length; K.away(t, m, o, p, rings[i][n], rings[i + 1][n], rings[i + 1][k]); }); }
   if (ends) for (const [i, j] of [[0, 1], [rings.length - 1, rings.length - 2]]) rings[i].forEach((p, k) => K.away(t, m, c[j], c[i], p, rings[i][(k + 1) % rings[i].length], rings[i][(k + 1) % rings[i].length]));
 }
 /** A round bar between two points, for pipes and posts seen up close. */
-function rod(K, t, m, a, b, r, n = 8, r1 = r) {
+export function rod(K, t, m, a, b, r, n = 8, r1 = r) {
   const d = K.sub(b, a), l = hypot(...d) || 1, w = d.map((v) => v / l), side = abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], x = K.cross(w, side), lx = hypot(...x), e = x.map((v) => v / lx), f = K.cross(w, e);
   loft(K, t, m, [[a, r], [b, r1]].map(([p, q]) => Array.from({ length: n }, (_, i) => { const k = (i / n) * 2 * PI; return p.map((v, j) => v + (e[j] * cos(k) + f[j] * sin(k)) * q); })));
 }
@@ -39,167 +39,22 @@ function wheel(K, t, P, [u, v, h], [a, b], r, wide, hub = "metal #d9dcdc", n = 1
   loft(K, t, TIRE, n < 12 ? [ring(-wide / 2, r, n), ring(wide / 2, r, n)] : [ring(-wide / 2, r * 0.9, n), ring(-wide / 2 + wide * 0.15, r, n), ring(wide / 2 - wide * 0.15, r, n), ring(wide / 2, r * 0.9, n)]);
   loft(K, t, hub, [ring(-wide / 2 - 0.02, r * 0.5, n < 12 ? 6 : 8), ring(wide / 2 + 0.02, r * 0.5, n < 12 ? 6 : 8)]);
 }
-/** How far the arched roof has come down at a spot along the hall. Its middle is the highest. */
-const sag = (u, h) => 2.2 * ((u + 5) / 76) ** 2 * max(0, min(1, (h - 6.6) / 5.4));
-
-// ---------------------------------------------------------------- the terminal
-/** A long hall under an arched metal roof with a round lip toward the planes, a porch like a wide funnel over the road, and two joined glass drums with the stairs. */
-export function terminal(K) {
-  const F = field(K), { P, on, flat, edge, below } = F, { away, block, pipe } = K, s = K.shape(), light = K.shape(), R = (u, v, h) => P(u, v, h - sag(u, h));
-  // The roof from the street to its lip, as [v, height] in the middle of the hall, and the underside back to the glass.
-  const TOP = [[-9.4, 8.7], [-4, 9.35], [6, 10.35], [16, 11.2], [26, 11.95], [36, 12.5], [43.6, 12.75]], LIP = [90, 60, 30, 0, -30, -60, -90].map((d) => [44.4 + 0.72 * cos((d * PI) / 180), 12.03 + 0.72 * sin((d * PI) / 180)]), UNDER = [[44.2, 11.31], [41.4, 10.7], [38.8, 10.05]];
-  for (const [t, fine] of [[s, true], [light, false]]) {
-    const n = fine ? 50 : 10, U = span(WEST, EAST, n), top = [...TOP, ...(fine ? LIP : [LIP[0], LIP[3], LIP[6]])], inside = (u) => P(u, 24, 8);
-    for (let i = 0; i < n; i++) {
-      const [q, r] = [U[i], U[i + 1]], m = (q + r) / 2;
-      for (let k = 0; k + 1 < top.length; k++) { const [a, b] = [top[k], top[k + 1]]; away(t, k > 5 ? "metal #a5acb0" : ROOF, inside(m), R(q, ...a), R(r, ...a), R(r, ...b), R(q, ...b)); }
-      for (let k = 0; k + 1 < UNDER.length; k++) { const [a, b] = [UNDER[k], UNDER[k + 1]]; away(t, k ? DIM : DARK, P(m, 41, 30), R(q, ...a), R(r, ...a), R(r, ...b), R(q, ...b)); }
-      // The eave over the street, and what hangs over past the glass ends.
-      away(t, DARK, inside(m), R(q, -9.4, 8.7), R(r, -9.4, 8.7), R(r, -9.4, 8.15), R(q, -9.4, 8.15)); away(t, DARK, P(m, -8.5, 30), R(q, -9.4, 8.15), R(r, -9.4, 8.15), R(r, -7.9, 8.15), R(q, -7.9, 8.15));
-      if (m < WEST + END || m > EAST - END) for (const [a, b] of [[[-7.9, 8.15], [16, 9.9]], [[16, 9.9], [38.8, 10.05]]]) away(t, DARK, P(m, 16, 30), R(q, ...a), R(r, ...a), R(r, ...b), R(q, ...b));
-    }
-    // The edges at both ends of the roof, as thick as its lip.
-    for (const u of [WEST, EAST]) { const low = [[-9.4, 8.15], [-4, 8.7], [6, 9.4], [16, 9.9], [26, 10], [36, 10.05], [43.6, 11.3]]; for (let k = 0; k < 6; k++) away(t, "metal #a5acb0", P(-5, 20, 10), R(u, ...TOP[k]), R(u, ...TOP[k + 1]), R(u, ...low[k + 1]), R(u, ...low[k])); away(t, "metal #a5acb0", P(-5, 20, 10), R(u, 43.6, 12.75), R(u, 45.1, 12), R(u, 44.4, 11.31), R(u, 43.6, 11.3)); }
-    // The hall. Dark tiles toward the street, with glass right under the eave.
-    const [W, E] = [WEST + END, EAST - END], c = (W + E) / 2;
-    block(t, TILE, P, W, -7.9, E, 33.6, -3.4, 4.1); block(t, TILE, P, W, -7.9, E, 0, 4.1, 7.1);
-    { const k = fine ? 24 : 6, V = span(W, E, k); for (let i = 0; i < k; i++) { const [q, r] = [V[i], V[i + 1]]; away(t, "glass #587a80", P(c, 20, 7), P(q, -7.7, 7.1), P(r, -7.7, 7.1), R(r, -7.7, 8.4), R(q, -7.7, 8.4)); away(t, GLASS, P(c, 20, 7), P(q, 38.7, 5), P(r, 38.7, 5), R(r, 38.7, 10.2), R(q, 38.7, 10.2)); } }
-    for (const u of [W, E]) { const e = [[-7.9, 8.2], [6, 9.4], [16, 9.9], [28, 10], [38.7, 10.05]]; for (let k = 0; k < 4; k++) { const [a, b] = [e[k], e[k + 1]]; away(t, k ? GLASS : TILE, P(c, 16, 6), P(u, a[0], 4.1), P(u, b[0], 4.1), R(u, ...b), R(u, ...a)); } }
-    // Toward the planes: a deep ledge with a round nose over a row of leaning columns, and doors set back behind them.
-    block(t, "metal #cdd2d4", P, WEST + 1, 33, EAST - 1, 41.6, 4.1, 4.62); block(t, "metal #c2c8ca", P, WEST + 3, 36, EAST - 3, 39.6, 4.62, 5.02); away(t, "glass #3f5a5e", P(c, 20, 2), P(W, 33.75, -3), P(E, 33.75, -3), P(E, 33.75, 3.9), P(W, 33.75, 3.9));
-    for (const [v, h, r] of [[41.6, 4.36, 0.27], [39.6, 4.83, 0.21]]) rod(K, t, "metal #d3d8da", P(WEST + (r > 0.25 ? 1 : 3), v, h), P(EAST - (r > 0.25 ? 1 : 3), v, h), r, fine ? 10 : 4);
-    for (const u of [WEST + 1, EAST - 1]) block(t, "stone #57525c", P, min(u, u + (u < 0 ? 1.1 : -1.1)), 33, max(u, u + (u < 0 ? 1.1 : -1.1)), 41, -3.4, 4.1);
-    for (let u = W - 5; u <= E + 5; u += 5.9) for (const e of [-1, 1]) if (fine) rod(K, s, "paint #e4e7e7", on(u + e * 0.35, 40.3, -0.1), P(u + e * 2.35, 40.7, 4.15), 0.21, 10); else if (e > 0) t.bar("paint #e4e7e7", on(u, 40.4, 0), P(u, 40.4, 4.2), 0.4);
-    // Round columns and slanted struts carry the roof past its ends.
-    for (const [u, k] of [[W, -1], [E, 1]]) { for (const v of [38.2, 27, 15.5, 4]) pipe(t, "concrete #d8d7d1", P, u + k * 0.9, v, 0.62, 4.1, 10.1 - sag(u, 10), fine ? 16 : 6); for (const v of [36.5, 26, 15]) t.bar("metal #d3d8da", P(u + k * 1.4, v, 4.4), R(u + k * 7.6, v, 9.95), 0.5, 0.62); }
-    porch(K, t, F, fine);
-    // Closed walkways lead from the upper floor to the stands.
-    for (const g of GATES) tunnel(K, t, P, [g + 14, 38.8, 5.02], [g + 14, 64.2, 4.78 + below(...F.uv(AIR.stands.find((q) => abs(F.uv(q[0])[0] - g) < 0.6).at(-1)))], fine, { wide: 2.9, high: 2.95 });
-  }
-  roofDetails(K, s, R, P); streetFront(K, s, F); planeFront(K, s, P, R);
-  // The island in front: gray pavers in a yellow curb, with two rows of short posts.
-  const lay = (r, m, h) => K.pave(s, K.ccw(r.map(flat)), m, h), curb = (ring) => ring.forEach((p, i) => edge(s, YELLOW, p, ring[(i + 1) % ring.length], 0.06, 0.24));
-  const isle = [[-52, -36.4], [-19, -36.4], [-15.5, -39.6], [4.5, -39.6], [8, -36.4], [40, -36.4], [40, -18.4], [-52, -18.4]]; lay(isle, PAVING, 0.13); curb(isle);
-  for (let u = -50; u < 39; u += 3.1) for (const v of [-33, -27]) if (u < A - 1 || u > B + 1) lay([[u, v], [u + 0.08, v], [u + 0.08, v + 2.8], [u, v + 2.8]], "stone #aaa79f", 0.14);
-  for (let v = -38; v < -19; v += 1.6) lay([[-15, v], [4, v], [4, v + 0.06], [-15, v + 0.06]], "stone #aaa79f", 0.14);
-  const post = (u, v) => { pipe(s, "metal #b9bec0", on, u, v, 0.1, 0.1, 0.78, 8); pipe(s, "dull #2c2e30", on, u, v, 0.115, 0.78, 1.06, 8); };
-  for (let u = -14.6; u <= 3.8; u += 1.62) post(u, -38.9); for (const [q, r] of [[-51, -19.6], [8.8, 39]]) for (let u = q; u <= r; u += 2.1) post(u, -35.8); for (let u = -50; u <= 39; u += 2.4) post(u, -19);
-  // The walk along the hall, and the crossings to it.
-  lay([[W0, -13.2], [E0, -13.2], [E0, -7.8], [W0, -7.8]], PAVING, 0.13); edge(s, YELLOW, [W0, -13.2], [E0, -13.2], 0.06, 0.24); for (let u = W0 + 2; u < E0; u += 2.6) lay([[u, -13], [u + 0.07, -13], [u + 0.07, -7.9], [u, -7.9]], "stone #aaa79f", 0.14);
-  for (const c of [-50.3, -24, 42.1]) for (let k = 0; k < 6; k++) { const u = c - 2.4 + k * 0.95; lay([[u, -18.2], [u + 0.5, -18.2], [u + 0.5, -13.4], [u, -13.4]], LINE, 0.085); }
-  // White sails on posts at both sides of the porch.
-  for (const u0 of [-48.5, -41, 21.5, 29]) sail(K, [s, light], on, u0, -35, u0 + 7, -26, 3.2);
-  return { s, light, at: flat([MID, -21]) };
-}
-const W0 = WEST + 1, E0 = EAST - 1;
-/** Stands that a walkway reaches, by how far along the terminal they are. The photos show three. */
-const GATES = [-64.8, 7.2, 44.3];
+/** The stands that a walkway reaches, by how far along the terminal they are, and where each walkway leaves the hall. The first is measured in photos, and the second estimated from two others. */
+export const WALKWAYS = [[-29, -18.4], [7.2, 17.5]];
+const GATES = WALKWAYS.map(([g]) => g);
 /** A white sail pulled between four posts, with two high corners and two low ones. */
-function sail(K, both, P, u0, v0, u1, v1, h) {
+export function sail(K, both, P, u0, v0, u1, v1, h) {
   const n = 6, at = (i, j) => { const a = i / n, b = j / n; return P(mix(u0, u1, a) + 0.5 * sin(PI * b) * (0.5 - a) * 2, mix(v0, v1, b) + 0.5 * sin(PI * a) * (0.5 - b) * 2, h + 1.5 * (a * b + (1 - a) * (1 - b))); }, mid = P((u0 + u1) / 2, (v0 + v1) / 2, -30), sky = P((u0 + u1) / 2, (v0 + v1) / 2, 40);
   const [s, light] = both; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; K.away(s, "cloth #f1f0ea", mid, ...q); K.away(s, "cloth #dcdbd3", sky, ...q); }
   { const q = [at(0, 0), at(n, 0), at(n, n), at(0, n)]; K.away(light, "cloth #f1f0ea", mid, ...q); }
   for (const [i, j, u, v] of [[0, 0, u0, v0], [n, 0, u1, v0], [n, n, u1, v1], [0, n, u0, v1]]) { const c = at(i, j); rod(K, s, WHITE, [P(u, v, 0)[0], P(u, v, 0)[1], P(u, v, 0)[2]], P(u, v, i / n === j / n ? h + 1.75 : h + 0.25), 0.09, 8); s.bar(STEEL, P(u, v, i / n === j / n ? h + 1.65 : h + 0.15), c, 0.05); }
 }
-/** The outline of the two joined glass drums, `out` meters beyond the glass. */
-function drums(out, n = 9) {
-  const d = 2.63, r = 2.75 + out, q = 1.6 - out, y = sqrt((2.75 + 1.6) ** 2 - d * d), a = Math.atan2(y, -d), list = []; // From the first drum's circle to the hollow between them, and around.
-  const arc = (cx, cy, rad, from, to, k) => { for (let i = 0; i < k; i++) { const w = mix(from, to, i / k); list.push([cx + rad * cos(w), cy + rad * sin(w)]); } };
-  arc(d, 0, r, -a, a, n * 2); arc(0, y, q, a - PI, -a, n / 3 | 0 || 1); arc(-d, 0, r, PI - a, PI + a, n * 2); arc(0, -y, q, a, PI - a, n / 3 | 0 || 1);
-  return list;
-}
-function porch(K, t, { P, below }, fine) {
-  const { away, block, pipe } = K, HI = 10.3, LOW = 3, WL = A + 6.6, WR = B - 6.6, H0 = 3.55, H1 = 6.7, SKIN = 0.4;
-  // The shell has round upper corners. Its front edge is thin at the sides and 60 cm deep at the top.
-  const shell = (r, o, low, top) => { const k = fine ? 6 : 2, L = []; L.push([A + o, low]); for (let i = 0; i <= k; i++) { const w = PI - (i / k) * (PI / 2); L.push([A + o + r + r * cos(w), top - r + r * sin(w)]); } for (let i = 0; i <= k; i++) { const w = PI / 2 - (i / k) * (PI / 2); L.push([B - o - r + r * cos(w), top - r + r * sin(w)]); } L.push([B - o, low]); return L; };
-  const outer = shell(1.9, 0, LOW, HI), inner = shell(1.5, SKIN, LOW, HI - 0.6), axis = P(MID, -20, 5), front = P(MID, -20, 6);
-  for (let i = 0; i + 1 < outer.length; i++) {
-    const [a, b, c, d] = [outer[i], outer[i + 1], inner[i], inner[i + 1]], V = fine ? [FRONT, -25.2, -16.7, -8] : [FRONT, -8];
-    for (let k = 0; k + 1 < V.length; k++) away(t, PANEL, axis, P(a[0], V[k], a[1]), P(b[0], V[k], b[1]), P(b[0], V[k + 1], b[1]), P(a[0], V[k + 1], a[1]));
-    away(t, PALE, front, P(a[0], FRONT, a[1]), P(b[0], FRONT, b[1]), P(d[0], FRONT, d[1]), P(c[0], FRONT, c[1]));
-  }
-  // The funnel: a sloping ceiling and side walls that narrow to the window. Their outer halves are white, the inner ones gray.
-  const IN = -29.2, ku = 3.15, at = (e, v, h) => P(e < 0 ? A + v : B - v, h[0], h[1]), eye = P(MID, FRONT - 30, 6), ceil0 = HI - 0.6, ceil1 = mix(ceil0, H1, (IN - FRONT) / (PANE - FRONT));
-  for (const e of [-1, 1]) {
-    const face = (m, ...q) => { const c = middle(q), n = [2 * c[0] - eye[0], 2 * c[1] - eye[1], 2 * c[2] - eye[2]]; away(t, m, n, ...q); };
-    face(PALE, at(e, SKIN, [FRONT, LOW]), at(e, ku, [IN, LOW]), at(e, ku, [IN, ceil1]), at(e, SKIN, [FRONT, ceil0 - 1.2])); face(DARK, at(e, ku, [IN, LOW]), at(e, 6.6, [PANE, LOW]), at(e, 6.6, [PANE, H1]), at(e, ku, [IN, ceil1]));
-    face(PALE, at(e, SKIN, [FRONT, ceil0 - 1.2]), at(e, ku, [IN, ceil1]), at(e, 1.9, [FRONT, ceil0]), at(e, 1.9, [FRONT, ceil0]));
-    // The underside of the side walls.
-    away(t, DARK, P(MID, -20, 40), at(e, 0, [FRONT, LOW]), at(e, SKIN, [FRONT, LOW]), at(e, ku, [IN, LOW]), at(e, 0, [IN, LOW])); away(t, DARK, P(MID, -20, 40), at(e, 0, [IN, LOW]), at(e, ku, [IN, LOW]), at(e, 6.6, [PANE, LOW]), at(e, 0, [PANE, LOW]));
-  }
-  away(t, DARK, P(MID, -30, 40), P(A + 1.9, FRONT, ceil0), P(B - 1.9, FRONT, ceil0), P(B - ku, IN, ceil1), P(A + ku, IN, ceil1)); away(t, DARK, P(MID, -30, 40), P(A + ku, IN, ceil1), P(B - ku, IN, ceil1), P(WR, PANE, H1), P(WL, PANE, H1));
-  // The floor over the road, the window and the columns under it.
-  block(t, "metal #54585c", P, WL, PANE, WR, -7.9, LOW, H0); block(t, "metal #6e7377", P, A, PANE + 0.05, WL, -7.9, LOW, H0); block(t, "metal #6e7377", P, WR, PANE + 0.05, B, -7.9, LOW, H0); block(t, TEAL, P, WL, PANE + 0.02, WR, PANE + 0.5, H0, H1);
-  for (const u of [-20.9, -10.5, 0.2, 10.2]) for (const v of [-22.2, -10.6]) { pipe(t, "paint #e9e8e3", P, u, v, 0.66, below(u, v) - 0.4, LOW, fine ? 20 : 6); if (fine) pipe(t, "paint #dcdad4", P, u, v, 0.8, 2.72, LOW, 20); }
-  // The glass drums under one white cap. The stairs show through the lowest glass of the first one, and people go in under the second.
-  const X = MID - 2.15, Z = FRONT + 3.15, ring = (o, h, n) => drums(o, n).map(([a, b]) => P(X + a, Z + b, h)), N = fine ? 9 : 3, both = [2.45, 4.57, 6.65, 8.8];
-  t.skin("glass #7fbcbd", [ring(0, both[0], N), ring(0, both[3], N)], { cap: false }); t.skin(WHITE, fine ? [ring(0.05, 8.78, N), ring(0.34, 8.95, N), ring(0.34, 9.45, N), ring(0.2, 9.66, N), ring(-0.2, 9.76, N)] : [ring(0.3, 8.8, N), ring(0.3, 9.7, N)], { base: true });
-  t.skin("concrete #cfd2d1", [ring(-0.05, 2.25, N), ring(-0.05, 2.45, N)], { base: true }); block(t, "glass #6bb0b1", P, X - 1.6, Z + 2, X + 1.6, PANE, H0, H1);
-  if (!fine) return;
-  const s = t, list = drums(0.03, 9), Q = ([a, b], h) => P(X + a, Z + b, h), G = below(X, Z), post = (i) => i % 3 === 0 || i > 17 && i < 21 && i === 19;
-  list.forEach((p, i) => { const q = list[(i + 1) % list.length]; for (const h of both) s.bar(FRAME, Q(p, h), Q(q, h), 0.11, 0.1); if (p[0] < 0.1) s.bar(FRAME, Q(p, G + 0.12), Q(q, G + 0.12), 0.11, 0.2), s.bar(FRAME, Q(p, G / 2 + 1.2), Q(q, G / 2 + 1.2), 0.08); if (post(i)) s.bar(FRAME, Q(p, p[0] < 0.1 || i % 6 === 0 ? G - 0.3 : 2.45), Q(p, 8.8), 0.1); });
-  // The first drum stands on the ground. Its glass is drawn behind the stairs, since glass here isn't clear.
-  list.forEach((p, i) => { const q = list[(i + 1) % list.length]; if (max(p[0], q[0]) < 0.4 && (p[1] + q[1]) / 2 > -0.35) away(s, "glass #7fbcbd", P(X - 2.63, Z - 9, 1), Q(p, G - 0.4), Q(q, G - 0.4), Q(q, 2.3), Q(p, 2.3)); });
-  // Stairs along the front of the first drum, with a railing.
-  { const a = [X - 4.9, Z - 0.9], b = [X - 0.6, Z - 1.3], k = whole((2.35 - G) / 0.18); for (let i = 0; i < k; i++) { const c = [mix(b[0], a[0], (i + 0.5) / k), mix(b[1], a[1], (i + 0.5) / k)], h = mix(G, 2.35, (i + 1) / k); s.bar("concrete #c5c7c5", P(c[0], c[1] - 0.65, h), P(c[0], c[1] + 0.65, h), 0.34, 0.07); } for (const o of [-0.7, 0.7]) { s.bar(PALE, P(b[0], b[1] + o, G + 0.05), P(a[0], a[1] + o, 2.4), 0.07, 0.3); for (const h of [0.55, 0.8, 1.05]) s.bar(FRAME, P(b[0], b[1] + o, G + h), P(a[0], a[1] + o, 2.35 + h), 0.04); for (let i = 0; i <= 4; i++) s.bar(FRAME, P(mix(b[0], a[0], i / 4), mix(b[1], a[1], i / 4) + o, mix(G, 2.35, i / 4)), P(mix(b[0], a[0], i / 4), mix(b[1], a[1], i / 4) + o, mix(G, 2.35, i / 4) + 1.05), 0.05); } }
-  // Mullions, the rail behind the glass and a line of light over it.
-  const k = 25; for (let i = 0; i <= k; i++) s.bar(i % 5 ? "metal #8fb5b4" : FRAME, P(mix(WL, WR, i / k), PANE - 0.02, H0), P(mix(WL, WR, i / k), PANE - 0.02, H1), i % 5 ? 0.04 : 0.09); for (const [h, w] of [[H0 + 0.05, 0.12], [H0 + 1, 0.06], [H1 - 0.04, 0.12]]) s.bar(FRAME, P(WL, PANE - 0.03, h), P(WR, PANE - 0.03, h), w); s.bar("lamp #ffd9a0", P(WL + 0.3, PANE - 0.1, H1 - 0.13), P(WR - 0.3, PANE - 0.1, H1 - 0.13), 0.06);
-  // Joints between the panels: a grid on the ceiling and the side walls, and across the outside.
-  const JOINT = "metal #70757a", slope = (v) => mix(ceil0, H1, (v - FRONT) / (PANE - FRONT)), side = (v) => 6.6 * ((v - FRONT) / (PANE - FRONT)) + SKIN * ((PANE - v) / (PANE - FRONT));
-  for (let i = 1; i < 6; i++) { const v = mix(FRONT, PANE, i / 6), o = max(side(v), 0.5); s.bar(JOINT, P(A + o + (i < 2 ? 1 : 0), v, slope(v) - 0.03), P(B - o - (i < 2 ? 1 : 0), v, slope(v) - 0.03), 0.05, 0.03); } for (let i = 1; i < 16; i++) s.bar(JOINT, P(mix(A + 1.9, B - 1.9, i / 16), FRONT + 0.05, ceil0 - 0.03), P(mix(WL, WR, i / 16), PANE - 0.1, H1 - 0.02), 0.05, 0.03);
-  for (const e of [-1, 1]) for (const f of [0.25, 0.5, 0.75]) { const h = (z) => mix(LOW, z, f); s.bar(JOINT, at(e, SKIN + 0.03, [FRONT, h(ceil0 - 1.2)]), at(e, ku + 0.03, [IN - 0.03, h(ceil1)]), 0.04); s.bar("metal #6c7176", at(e, ku + 0.03, [IN - 0.03, h(ceil1)]), at(e, 6.6, [PANE - 0.05, h(H1)]), 0.04); }
-  for (const e of [-1, 1]) for (const [o, v, h] of [[1.78, mix(FRONT, IN, 0.5), mix(ceil0 - 1.2, ceil1, 0.5)], [ku, IN, ceil1], [mix(ku, 6.6, 0.33), mix(IN, PANE, 0.33), mix(ceil1, H1, 0.33)], [mix(ku, 6.6, 0.67), mix(IN, PANE, 0.67), mix(ceil1, H1, 0.67)]]) s.bar(JOINT, at(e, o + 0.03, [v - 0.02, LOW]), at(e, o + 0.03, [v - 0.02, h]), 0.045);
-  for (const u of [A - 0.02, B + 0.02]) { for (const h of [4.8, 6.6, 8.35]) s.bar("metal #9ea4a8", P(u, FRONT, h), P(u, -8, h), 0.04); for (let v = FRONT + 2.86; v < -8.5; v += 2.86) s.bar("metal #9ea4a8", P(u, v, LOW), P(u, v, 8.4), 0.04); } for (let i = 1; i < 12; i++) s.bar("metal #aab0b3", P(mix(A + 1.9, B - 1.9, i / 12), FRONT - 0.02, HI - 0.58), P(mix(A + 1.9, B - 1.9, i / 12), FRONT - 0.02, HI - 0.02), 0.04);
-  // The roof of the porch: a low edge, seams and machines.
-  for (let i = 1; i < 20; i++) s.bar("metal #a9afb2", P(mix(A + 2, B - 2, i / 20), FRONT + 0.4, HI + 0.03), P(mix(A + 2, B - 2, i / 20), -9.4, HI + 0.03), 0.07, 0.07); for (const [u, v] of [[-20, -16], [-9, -13], [4, -17], [12, -14]]) machine(K, s, (a, b, h) => P(u + a, v + b, HI + h));
-  for (const u of [-24.5, -16, -5, 5, 14]) for (const v of [-20, -15]) s.bar("lamp #fff0d2", P(u - 0.6, v, LOW - 0.02), P(u + 0.6, v, LOW - 0.02), 0.3, 0.05);
-}
 /** A cooling unit on a roof, with a round fan on top. */
 function machine(K, s, P) { K.block(s, "metal #b9bec0", P, -1.4, -0.9, 1.4, 0.9, 0.12, 1.25); K.block(s, "metal #7f868a", P, -1.42, -0.7, 1.42, 0.7, 0.4, 1); for (const a of [-0.65, 0.65]) { K.pipe(s, "metal #8c9397", P, a, 0, 0.5, 1.25, 1.42, 12); K.pipe(s, "dull #3a3e41", P, a, 0, 0.4, 1.42, 1.45, 10); } for (const a of [-1.2, 1.2]) for (const b of [-0.7, 0.7]) s.bar("metal #7f868a", P(a, b, 0), P(a, b, 0.14), 0.12); }
-/** Raised seams down the roof, joints in its lip, gutters, machines and thin rods against lightning. */
-function roofDetails(K, s, R, P) {
-  const line = [[-9.4, 8.7], [6, 10.35], [16, 11.2], [26, 11.95], [36, 12.5], [43.6, 12.75]];
-  for (let u = WEST + 1.4; u < EAST; u += 2.1) for (let k = 0; k + 1 < line.length; k++) s.bar("metal #a3aaae", R(u, line[k][0], line[k][1] + 0.03), R(u, line[k + 1][0], line[k + 1][1] + 0.03), 0.07, 0.09);
-  for (let u = WEST + 3; u < EAST; u += 3.15) for (const [a, b] of [[90, 45], [45, 0], [0, -45], [-45, -90]]) { const q = (d) => R(u, 44.4 + 0.73 * cos((d * PI) / 180), 12.03 + 0.73 * sin((d * PI) / 180)); s.bar("metal #8b9296", q(a), q(b), 0.05, 0.03); }
-  // Under the lip: a row of panels, and an open grille beside the glass.
-  for (let u = WEST + 3; u < EAST; u += 3.15) s.bar("metal #6c7277", R(u, 44, 11.24), R(u, 41.5, 10.68), 0.05, 0.03); for (const [v, h] of [[43.1, 11.03], [42.2, 10.83], [41.4, 10.66]]) for (let i = 0; i < 24; i++) s.bar("metal #6c7277", R(mix(WEST, EAST, i / 24), v, h), R(mix(WEST, EAST, (i + 1) / 24), v, h), 0.05, 0.03);
-  for (let u = WEST + 1; u < EAST; u += 1.05) s.bar("metal #9aa1a5", R(u, 41.2, 10.6), R(u, 39, 10.06), 0.12, 0.05);
-  for (let k = 0; k < 11; k++) { const u = -70 + k * 12.9; for (const v of k % 2 ? [3] : [2.4, 9.5]) { const h = v < 6 ? mix(9.35, 10.35, (v + 4) / 10) : mix(10.35, 11.2, (v - 6) / 10); machine(K, s, (a, b, z) => R(u + a, v + b, h + 0.05 + z)); } }
-  for (const [u, v] of [[-76, 40], [-52, 41], [-20, 42], [12, 42], [40, 41], [66, 40], [-60, -3], [48, -3]]) { const h = v > 0 ? 12.65 : 9.45; s.bar("metal #8c9296", R(u, v, h), P(u, v, 14.6), 0.05); s.bar(RED, P(u - 0.15, v, 14.5), P(u + 0.15, v, 14.5), 0.12); }
-}
-/** The side toward the road: glass doors, high windows, joints between the tiles and a canopy over the walk. */
-function streetFront(K, s, { P, below }) {
-  /** Heights over the walk at the foot of the wall. */
-  const L = (u, v, h) => P(u, v, below(u, -10) + h), { away } = K, V = -7.93, [W, E] = [WEST + END, EAST - END];
-  for (const h of [-1.65, -0.85, -0.05, 0.75, 1.55, 2.35, 3.15, 4.75, 5.55, 6.35]) for (const [q, r] of [[W, A], [B, E]]) s.bar("stone #4d4953", P(q, V, h), P(r, V, h), 0.03); for (let u = W + 1.6; u < E; u += 1.6) if (u < A || u > B) s.bar("stone #4d4953", P(u, V, -3), P(u, V, 7.1), 0.03);
-  for (let u = W; u <= E; u += 1.6) s.bar(FRAME, P(u, -7.74, 7.1), P(u, -7.74, 8.05 - 0.3 * abs((u + 5) / 76)), 0.06);
-  // Doors in groups of four leaves under a white frame, and dark windows between them.
-  const doors = (u, n = 4) => { const w = n * 1.05; K.block(s, "glass #7fb0b2", L, u - w, V - 0.05, u + w, V + 0.1, 0.05, 2.9); for (let i = 0; i <= n; i++) s.bar(FRAME, L(u - w + i * 2.1, V - 0.08, 0), L(u - w + i * 2.1, V - 0.08, 2.95), 0.1); for (const h of [2.25, 2.93]) s.bar(FRAME, L(u - w, V - 0.08, h), L(u + w, V - 0.08, h), 0.1); for (let i = 0; i < n; i++) s.bar("metal #7d8488", L(u - w + i * 2.1 + 1.05, V - 0.08, 0.1), L(u - w + i * 2.1 + 1.05, V - 0.08, 2.25), 0.05); };
-  for (const u of [-62, -43, 32, 51]) doors(u); for (const u of [-14, 3.5]) doors(u, 6);
-  for (const [q, r] of [[-71, -67.5], [-56.5, -48.5], [-37.5, -31], [20.5, 26.5], [37.5, 45.5], [56.5, 60.5]]) { K.block(s, "glass #4b646b", L, q, V - 0.04, r, V + 0.1, 1.1, 2.9); for (const h of [1.1, 2.9]) s.bar(FRAME, L(q, V - 0.06, h), L(r, V - 0.06, h), 0.07); for (const u of span(q, r, max(2, whole((r - q) / 1.6)))) s.bar(FRAME, L(u, V - 0.06, 1.1), L(u, V - 0.06, 2.9), 0.06); }
-  for (const [q, r] of [[-70, -32], [21.5, 59]]) { K.block(s, "glass #56737a", P, q, V - 0.04, r, V + 0.1, 5, 6.5); for (const u of span(q, r, whole((r - q) / 1.6))) s.bar(FRAME, P(u, V - 0.06, 5), P(u, V - 0.06, 6.5), 0.05); for (const h of [5, 6.5]) s.bar(FRAME, P(q, V - 0.06, h), P(r, V - 0.06, h), 0.07); }
-  // The canopy: thin white panels on slanted arms.
-  for (const [q, r] of [[-71, A - 0.6], [B + 0.6, 60.5]]) { const n = whole((r - q) / 3.7), U = span(q, r, n); for (let i = 0; i < n; i++) for (const [m, dh, sky] of [["paint #e6e8e6", 0.1, -40], ["paint #cfd3d2", 0, 40]]) away(s, m, L((q + r) / 2, -10, sky), L(U[i] + 0.04, V, 3.95 + dh), L(U[i + 1] - 0.04, V, 3.95 + dh), L(U[i + 1] - 0.04, -12.7, 3.45 + dh), L(U[i] + 0.04, -12.7, 3.45 + dh)); s.bar(WHITE, L(q, -12.72, 3.5), L(r, -12.72, 3.5), 0.12, 0.2); for (const u of U) { rod(K, s, WHITE, L(u, -11.9, 0), L(u, -11.9, 3.5), 0.09, 8); s.bar(WHITE, L(u, -11.9, 2.4), L(u, -9.4, 3.72), 0.08); s.bar(WHITE, L(u, V, 3.9), L(u, -12.7, 3.4), 0.09, 0.14); } for (let i = 0; i < n; i += 1) s.bar("lamp #fff0d2", L(U[i] + 1.4, -10.2, 3.62), L(U[i] + 2.3, -10.2, 3.62), 0.16, 0.04); }
-  // Bins and benches beside the doors.
-  for (const u of [-68, -52.5, -36, 24, 41.5, 57]) { s.bar("metal #8c9296", L(u - 1.2, -8.7, 0.55), L(u + 1.2, -8.7, 0.55), 0.5, 0.06); s.bar("metal #8c9296", L(u - 1.2, -8.45, 0.9), L(u + 1.2, -8.45, 0.9), 0.05, 0.45); for (const a of [-1, 1]) s.bar("metal #6c7276", L(u + a, -8.7, 0.1), L(u + a, -8.7, 0.55), 0.07, 0.4); K.pipe(s, "metal #5d6367", L, u + 2.2, -8.8, 0.28, 0.1, 0.95, 10); }
-}
-/** The side toward the planes: thin joints between tall panes, pale columns behind them, doors below, and gates in the glass. */
-function planeFront(K, s, P, R) {
-  const [W, E] = [WEST + END, EAST - END], V = 38.74, top = (u) => 10.1;
-  for (let u = W; u <= E + 0.1; u += 1.55) s.bar("metal #4f7476", P(u, V, 5.02), R(u, V, top(u)), 0.05, 0.03); for (const h of [6.7, 8.4]) s.bar("metal #4f7476", P(W, V, h), P(E, V, h), 0.03);
-  for (let u = W + 6; u < E; u += 12.6) s.bar("glass #a9c8c4", P(u, V - 0.01, 5.05), R(u, V - 0.01, 9.95), 0.95, 0.03);
-  // Low rail and lamps of the hall behind the glass.
-  s.bar("glass #94b8b5", P(W + 0.3, V, 5.95), P(E - 0.3, V, 5.95), 0.03, 0.07); for (let u = W + 3; u < E; u += 4.2) s.bar("lamp #fff3d6", P(u, V + 0.01, 8.95 - sag(u, 9)), P(u + 0.22, V + 0.01, 8.95 - sag(u, 9)), 0.04, 0.14);
-  for (let u = W; u <= E; u += 1.9) s.bar(FRAME, P(u, 33.8, -2.6), P(u, 33.8, 3.9), 0.08); for (const h of [2.5, 3.85]) s.bar(FRAME, P(W, 33.8, h), P(E, 33.8, h), 0.08); s.bar("paint #b9463c", P(W + 1, 33.82, 1.15), P(E - 1, 33.82, 1.15), 0.02, 0.09);
-  for (let u = W - 5; u < E + 5; u += 3) s.bar("metal #9ea5a8", P(u, 34, 4.06), P(u, 41.4, 4.06), 0.05, 0.03); for (let u = W; u < E; u += 6) K.pipe(s, "lamp #fff0d2", P, u, 37.5, 0.22, 4, 4.09, 10);
-  for (let u = WEST + 4; u < EAST - 1; u += 3) s.bar("metal #aab1b4", P(u, 41.62, 4.1), P(u, 41.9, 4.36), 0.04);
-  // Glass at both ends of the hall.
-  for (const u of [W - 0.05, E + 0.05]) { for (let v = 6; v < 38.5; v += 1.9) s.bar(FRAME, P(u, v, 4.1), R(u, v, v < 16 ? mix(9.35, 9.85, (v - 6) / 10) : 9.95), 0.07); for (const h of [5.8, 7.5]) s.bar(FRAME, P(u, 6, h), P(u, 38.6, h), 0.06); }
-}
 
 // ---------------------------------------------------------------- walkways and planes
 /** A closed walkway with glass sides, white posts and slanted braces, between two spots with the height of its floor. `P` places a spot by u, v and height. */
-function tunnel(K, t, P, a, b, fine, { wide = 2.5, high = 2.7, glass = "glass #4fa39f", gap = 1.75 } = {}) {
+export function tunnel(K, t, P, a, b, fine, { wide = 2.5, high = 2.7, glass = "glass #4fa39f", gap = 1.75 } = {}) {
   const l = K.len(a, b), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], at = (k, o, h) => { const q = K.lerp(a, b, k); return P(q[0] - d[1] * o, q[1] + d[0] * o, q[2] + h); }, w = wide / 2, mid = at(0.5, 0, high / 2);
   for (const e of [-w, w]) for (const [m, h0, h1] of [["metal #ccd1d2", 0, 0.42], [glass, 0.42, high - 0.32], ["metal #ccd1d2", high - 0.32, high]]) K.away(t, m, mid, at(0, e, h0), at(1, e, h0), at(1, e, h1), at(0, e, h1));
   for (const [h, m] of [[0, "metal #7e8589"], [high, "metal #c9cecf"]]) K.away(t, m, mid, at(0, -w, h), at(1, -w, h), at(1, w, h), at(0, w, h)); for (const k of [0, 1]) K.away(t, "metal #b4babc", mid, at(k, -w, 0), at(k, w, 0), at(k, w, high), at(k, -w, high));
@@ -276,17 +131,19 @@ function airliner(K, t, P, tail, fine) {
 export function apron(K) {
   const F = field(K), { on, uv, flat } = F, { away, block, pipe } = K, s = K.shape(), light = K.shape(), lay = (t, r, m, h) => K.pave(t, K.ccw(r.map(flat)), m, h), line = (a, b, w, m = LINE, h = 0.1) => lay(s, K.strip(a, b, w), m, h);
   const ring = AIR.apron.slice(0, -1).map(uv), stands = AIR.stands.map((q) => q.map(uv)), stand = (g) => stands.find((r) => abs(r[0][0] - g) < 0.6);
+  // The photos show a plane at the walkway toward the tower, where the map has no stand yet. It lies there like its neighbor.
+  stands.push(stand(7.2).map(([u, v]) => [u - 36.2, v]));
   /** Heights from one spot of the ground, so that nothing bends. */
   const from = (u, v) => { const base = on(u, v, 0)[1]; return (a, b, h) => { const e = on(a, b, 0); return [e[0], base + h, e[2]]; }; };
   for (const [t, fine] of [[s, true], [light, false]]) {
     lay(t, ring, "concrete #7a7674", 0.05);
-    // One plane at every other stand, so their wings stay apart. Three are at a bridge.
-    [44.3, 7.2, -64.8, 164.5, 108.6, -128.8].forEach((g) => { const [u, v] = stand(g).at(-1), Q = from(u, v + 18); airliner(K, t, (a, b, h) => Q(u + a, v + b, h + 0.06), "paint #c3c7c9", fine); });
-    for (const g of GATES) { const [u, v] = stand(g).at(-1), Q = from(u, v); bridge(K, t, Q, [g + 14, 66.2], [u + 3.7, v + 5.6], fine); }
+    // One plane at every other stand, so their wings stay apart. Two are at a bridge. Each stands on its nose wheel and its main wheels.
+    [44.3, 7.2, -29, 164.5, 108.6, -128.8].forEach((g) => { const [u, v] = stand(g).at(-1), nose = on(u, v + 5, 0)[1], legs = on(u, v + 17.5, 0)[1]; airliner(K, t, (a, b, h) => { const [x, , z] = on(u + a, v + b, 0); return [x, mix(nose, legs, (b - 5) / 12.5) + h + 0.06, z]; }, "paint #c3c7c9", fine); });
+    for (const [g, w] of WALKWAYS) { const [u, v] = stand(g).at(-1), Q = from(u, v); bridge(K, t, Q, [w, 66.2], [u + 3.7, v + 5.6], fine); }
     tower(K, t, from(-93.4, 30), fine);
     // A gray steel mast with rungs and dishes beside the hall, and yellow ones with a basket of floodlights along the lawns.
     { const Q = from(-78.5, 43); for (let k = 0; k < 7; k++) pipe(t, "metal #8f979b", Q, -78.5, 46.4, 0.52 - k * 0.055, k * 3.7, (k + 1) * 3.7, fine ? 12 : 5); if (fine) { for (let h = 3; h < 25; h += 0.45) s.bar("metal #7c8488", Q(-78.5 + 0.2, 46.95 - h * 0.012, h), Q(-78.5 + 0.62, 46.95 - h * 0.012, h), 0.035); for (let k = 1; k < 7; k++) pipe(s, "metal #767e82", Q, -78.5, 46.4, 0.62 - k * 0.055, k * 3.7 - 0.08, k * 3.7 + 0.08, 12); for (const [a, h] of [[-0.9, 23.2], [0.8, 24.3]]) { s.bar(STEEL, Q(-78.5, 46.4, h), Q(-78.5 + a, 46.4, h), 0.07); pipe(s, "metal #c9cecf", (x, y, z) => Q(-78.5 + a + (z - h) * Math.sign(a), 46.4 + y, h + x), 0, 0, 0.42, h, h + 0.3, 12, 0.2); } for (const [a, b] of [[-0.5, 0], [0.5, 0], [0, 0.5], [0, -0.5]]) { s.bar(STEEL, Q(-78.5, 46.4, 25.8), Q(-78.5 + a, 46.4 + b, 25.8), 0.05); s.bar(RED, Q(-78.5 + a, 46.4 + b, 25.8), Q(-78.5 + a, 46.4 + b, 26.3), 0.12); } } }
-    for (const u of [-136, -52, -6, 29, 92, 140, 186]) { const v = 57.2; t.bar("paint #d9a93a", on(u, v, 0), on(u, v, 17), 0.3); if (fine) { pipe(s, "concrete #c9c4b8", on, u, v, 0.55, -0.1, 0.6, 10); block(s, "metal #a08b52", on, u - 0.9, v - 0.6, u + 0.9, v + 0.6, 16.6, 16.72); for (const h of [17.2, 17.7]) for (const [a, b, c, d] of [[-0.9, -0.6, 0.9, -0.6], [0.9, -0.6, 0.9, 0.6], [0.9, 0.6, -0.9, 0.6], [-0.9, 0.6, -0.9, -0.6]]) s.bar("paint #d9a93a", on(u + a, v + b, h), on(u + c, v + d, h), 0.05); for (let h = 1; h < 16.5; h += 0.5) s.bar("paint #b98f30", on(u - 0.2, v - 0.18, h), on(u + 0.2, v - 0.18, h), 0.035); } for (const e of [-0.75, 0, 0.75]) t.bar("lamp #fff1cf", on(u + e, v + 0.65, 17.3), on(u + e, v + 1, 17.15), 0.52, 0.42); }
+    for (const u of [-136, -6, 29, 92, 140, 186]) { const v = 57.2; t.bar("paint #d9a93a", on(u, v, 0), on(u, v, 17), 0.3); if (fine) { pipe(s, "concrete #c9c4b8", on, u, v, 0.55, -0.1, 0.6, 10); block(s, "metal #a08b52", on, u - 0.9, v - 0.6, u + 0.9, v + 0.6, 16.6, 16.72); for (const h of [17.2, 17.7]) for (const [a, b, c, d] of [[-0.9, -0.6, 0.9, -0.6], [0.9, -0.6, 0.9, 0.6], [0.9, 0.6, -0.9, 0.6], [-0.9, 0.6, -0.9, -0.6]]) s.bar("paint #d9a93a", on(u + a, v + b, h), on(u + c, v + d, h), 0.05); for (let h = 1; h < 16.5; h += 0.5) s.bar("paint #b98f30", on(u - 0.2, v - 0.18, h), on(u + 0.2, v - 0.18, h), 0.035); } for (const e of [-0.75, 0, 0.75]) t.bar("lamp #fff1cf", on(u + e, v + 0.65, 17.3), on(u + e, v + 1, 17.15), 0.52, 0.42); }
   }
   markings(K, s, { lay: (r, m, h) => lay(s, r, m, h), line, stands }); gardens(K, s, light, F, lay); gear(K, s, F, stand);
   return { s, light, at: K.xy([24.767, -107.4714]) };
@@ -296,7 +153,7 @@ function tower(K, t, P, fine) {
   const { away, block } = K, PAINT = "paint #e9e9e5", SHADE = "paint #d3d5d3", TINT = "glass #2f3d43";
   block(t, PAINT, P, -128.8, 33.2, -83.4, 44.8, -0.4, 4.4); block(t, SHADE, P, -128.4, 27.2, -83.8, 42.6, 4.4, 5.6); block(t, PAINT, P, -128.8, 26, -83.4, 43.2, 5.6, 6.9); block(t, PAINT, P, -116.5, 9.6, -85.6, 27, -0.4, 5.8); block(t, TINT, P, -127.6, 44.7, -87, 44.86, 2, 3.35);
   // The long white wall between the offices and the hall, and the tall panel wall beside the tower.
-  block(t, PAINT, P, -83.4, 44.4, -72.5, 44.8, -0.4, 3.9); block(t, "metal #d2d6d6", P, -84.2, 27, -83.4, 42.8, 4.4, 9.2);
+  block(t, PAINT, P, -83.4, 44.4, -60, 44.8, -0.4, 4.1); block(t, "metal #d2d6d6", P, -84.2, 27, -83.4, 42.8, 4.4, 9.2);
   const [u0, u1, v0, v1] = [-96, -90.8, 27.2, 33], c = [(u0 + u1) / 2, (v0 + v1) / 2]; block(t, PAINT, P, u0, v0, u1, v1, 6.5, 12.2);
   // The deck and the cab have cut corners.
   const cutBox = (a, b, k) => [[-a + k, -b], [a - k, -b], [a, -b + k], [a, b - k], [a - k, b], [-a + k, b], [-a, b - k], [-a, -b + k]].map(([x, y]) => [c[0] + x, c[1] + y]), ring = (a, b, k, h) => cutBox(a, b, k).map((q) => P(...q, h)), body = (m, ...r) => loft(K, t, m, r.map((q) => ring(...q)));
@@ -350,7 +207,7 @@ function gardens(K, s, light, { on, flat, edge }, lay) {
   for (const t of both) lay(t, [[-128, 46], [-84, 46], [-84, 57.4], [-128, 57.4]], LAWN, 0.08); hedge(-127, 46.6, -120, 48, 1); hedge(-116, 46.6, -104, 48, 1); for (const u of [-99, -96.4, -93.6, -91]) ball(u, 47.8, 0.95, 1); for (const u of [-124, -110, -98]) K.clipped(s, light, flat([u, 52.5]), 1.5);
 }
 /** A low cycad: a thick stem under a crown of stiff leaves that bend down. */
-function cycad(K, s, P, u, v) { s.bar("dull #6b5640", P(u, v, 0), P(u, v, 0.8), 0.42); for (let k = 0; k < 16; k++) { const w = (k / 16) * 2 * PI + u, high = k % 3 === 0, r = high ? 1 : 1.5, q = (a, o, h) => P(u + r * a * cos(w) - o * sin(w), v + r * a * sin(w) + o * cos(w), h), h1 = high ? 1.75 : 1.25, h2 = high ? 1.5 : 0.7; for (const f of [1, -1]) { s.tri("planting #3f6c33", q(0, 0, 0.8), q(0.6, 0.17 * f, h1), q(0.6, -0.17 * f, h1)); s.tri("planting #4b7a3c", q(0.6, -0.17 * f, h1), q(0.6, 0.17 * f, h1), q(1, 0, h2)); } } }
+export function cycad(K, s, P, u, v) { s.bar("dull #6b5640", P(u, v, 0), P(u, v, 0.8), 0.42); for (let k = 0; k < 16; k++) { const w = (k / 16) * 2 * PI + u, high = k % 3 === 0, r = high ? 1 : 1.5, q = (a, o, h) => P(u + r * a * cos(w) - o * sin(w), v + r * a * sin(w) + o * cos(w), h), h1 = high ? 1.75 : 1.25, h2 = high ? 1.5 : 0.7; for (const f of [1, -1]) { s.tri("planting #3f6c33", q(0, 0, 0.8), q(0.6, 0.17 * f, h1), q(0.6, -0.17 * f, h1)); s.tri("planting #4b7a3c", q(0.6, -0.17 * f, h1), q(0.6, 0.17 * f, h1), q(1, 0, h2)); } } }
 /** Carts, tractors, loaders, steps and cones between the planes. The photos show such ones. Where they stand is made up. */
 function gear(K, s, F, stand) {
   const { block, pipe } = K, WHITEY = "paint #e9eae6", put = (u, v, deg, draw) => { const a = (deg * PI) / 180, c = cos(a), d = sin(a), base = F.on(u, v, 0)[1], P = (x, y, h) => { const e = F.on(u + x * c - y * d, v + x * d + y * c, 0); return [e[0], base + h, e[2]]; }; draw(P); };
@@ -369,7 +226,7 @@ function gear(K, s, F, stand) {
   for (const g of GATES) { const [u, v] = stand(g).at(-1); put(u, v - 2.4, 90, bar); put(u, v - 7.3, 90, pusher); put(u + 6.2, v + 9.4, 180, loader); put(u + 11.4, v + 9.6, 4, (P) => { tug((x, y, h) => P(x + 0, y, h)); for (let k = 0; k < 3; k++) cart((x, y, h) => P(x - 3.6, y, h), -k * 3.35, 2); }); }
   for (const [u, v, k, deg] of [[108.2, 84, "bar", 90], [108.2, 79.2, "pusher", 90], [102.4, 94, "steps", 0], [157.8, 90.6, "steps", 0], [-135.7, 86, "steps", 0], [172, 95, "loader", 180], [-122, 90, "loader", 180], [-30, 66, "carts", 0], [-24, 71.3, "tank", 180], [84, 66.2, "carts", 2], [-106, 66, "carts", 0], [-90, 60.4, "tug", 0], [128, 71.4, "tank", 180], [-70, 67, "tug", 178], [58, 71.2, "tug", 180]]) put(u, v, deg, { bar, pusher, steps, loader, tank, tug, carts: (P) => { tug((x, y, h) => P(x + 3.4, y, h)); for (let i = 0; i < 4; i++) cart(P, -i * 3.35, (i % 3)); } }[k]);
   const cone = (u, v) => { s.bar("paint #dd6a2c", F.on(u - 0.2, v, 0.09), F.on(u + 0.2, v, 0.09), 0.4, 0.05); pipe(s, "paint #dd6a2c", F.on, u, v, 0.15, 0.1, 0.7, 8, 0.03); pipe(s, LINE, F.on, u, v, 0.115, 0.38, 0.5, 8, 0.08); };
-  for (const g of [44.3, 7.2, -64.8, 164.5, 108.6, -128.8]) { const [u, v] = stand(g).at(-1); for (const [a, b] of [[-3.4, -1.2], [3.4, -1.2], [-18.6, 23.5], [18.6, 23.5], [-7.4, 10.4], [7.4, 9.6], [0, 39.4], [-1.6, 39]]) cone(u + a, v + b); }
+  for (const g of [44.3, 7.2, -29, 164.5, 108.6, -128.8]) { const [u, v] = stand(g).at(-1); for (const [a, b] of [[-3.4, -1.2], [3.4, -1.2], [-18.6, 23.5], [18.6, 23.5], [-7.4, 10.4], [7.4, 9.6], [0, 39.4], [-1.6, 39]]) cone(u + a, v + b); }
   for (const g of [...GATES, 108.6]) { const [u, v] = stand(g).at(-1); put(u - 7, v + 2, 0, (P) => { rod(K, s, "paint #b3322a", P(0, 0, 0.35), P(0, 0, 1.25), 0.24, 10); s.bar("dull #2d3033", P(0, 0, 1.25), P(0.25, 0, 1.45), 0.06); for (const y of [-0.3, 0.3]) wheel(K, s, P, [0, y, 0.2], [0, 1], 0.2, 0.08, "metal #d9dcdc", 9); pipe(s, "dull #3c4043", P, 1.1, 0, 0.32, 0, 1, 10, 0.38); }); }
 }
 

@@ -283,3 +283,6 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
 
 /** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
 export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);
+
+/** Spots, as [longitude, latitude], where a city keeps trees 2 m away, because the satellites' green covers a path or a landmark there. */
+export const bareSpotsIn = (center) => cityAt(center)?.trees?.bare;
